@@ -1,0 +1,274 @@
+# KYP: Know Your Payment
+
+**Version:** `kyp-verdict-0` · **Status:** working draft, not implemented · **Date:** 2026-12-01
+
+KYP specifies a signed verdict that an independent evaluator issues **before** an AI agent pays,
+and the rules by which a wallet, a merchant, a facilitator or a smart contract checks that verdict.
+KYA (Know Your Agent) answers who the agent is. KYP answers whether this payment should happen.
+
+This is a v0 draft. Section 7 (on-chain enforcement) is provisional until it is validated against
+a running implementation. Everything here may change without notice.
+
+The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as in RFC 2119.
+
+## 1. Motivation
+
+An agent with a wallet can be talked into paying. Spend caps bound the damage of one payment; they
+do not tell a legitimate invoice from a manipulated one, and they say nothing to the party on the
+other side of the payment.
+
+Three things are missing today, and KYP supplies exactly these:
+
+1. **A portable decision.** Wallet vendors evaluate policy internally and emit nothing a third
+   party can check. A merchant or facilitator cannot tell a screened payment from an unscreened one.
+2. **A decision bound to one payment.** A bearer token that says "allow" can be replayed for
+   another payer, another payee or another amount. A KYP verdict names all three and expires.
+3. **Enforcement outside the model.** If the process that runs the model can skip the check, the
+   check is advice. KYP defines how an account refuses a payment that carries no verdict.
+
+KYP does not define how an evaluator decides. A deterministic rules engine and a system that also
+verifies the merchant and reasons about intent both emit the same format, at different levels (5).
+
+## 2. Design constraints
+
+1. **Rail neutral.** The same verdict covers a Stellar transfer, an EVM transfer and a fiat payment.
+   Chains and assets use CAIP identifiers; fiat uses ISO 4217.
+2. **Verifiable offline.** SHA-256 and a signature over canonical JSON. A verifier needs the
+   verdict and the evaluator's public key, nothing else.
+3. **Not a bearer token.** A verdict is bound to payer, payee, amount, asset and expiry.
+4. **Evaluator agnostic.** Any party can be an evaluator. Relying parties choose whom they trust.
+5. **Integers only.** Amounts are decimal strings in the asset's minor units. Never floats.
+6. **No custody.** The evaluator key signs statements. It MUST NOT hold or receive funds.
+7. **Tighten only.** A higher level check MAY turn `allow` into `hold` or `block`. It MUST NOT
+   turn `block` into anything else.
+
+## 3. Roles
+
+| Role          | What it does                                                                    |
+| ------------- | ------------------------------------------------------------------------------- |
+| Payer         | The account the funds leave. Controlled by an operator, used by an agent.       |
+| Agent         | Software that proposes payments. It never holds the evaluator key.              |
+| Operator      | The human or organization that owns the payer account and sets its policy.      |
+| Evaluator     | Issues verdicts. Independent of the process that runs the agent's model.        |
+| Payee         | The party receiving the payment.                                                |
+| Relying party | Anyone that checks a verdict: account contract, facilitator, merchant, auditor. |
+
+## 4. Verdict
+
+```json
+{
+  "body": { "…": "see 4.1" },
+  "hash": "<lowercase hex sha256 of the canonical body>",
+  "signature": "<base64 signature over the payload in 4.4>"
+}
+```
+
+`hash` and `signature` sit outside `body` so that a verifier recomputes the hash from the body it
+was handed, not from a field the issuer chose.
+
+### 4.1 Body
+
+| Field        | Required | Meaning                                                                         |
+| ------------ | -------- | ------------------------------------------------------------------------------- |
+| `v`          | yes      | `"kyp-verdict-0"`                                                               |
+| `id`         | yes      | Unique per evaluator. At least 128 bits of entropy, base64url.                  |
+| `issuedAt`   | yes      | RFC 3339 timestamp, UTC                                                         |
+| `expiresAt`  | yes      | RFC 3339 timestamp, UTC. SHOULD be at most 15 minutes after `issuedAt`.         |
+| `decision`   | yes      | `"allow"`, `"hold"` or `"block"` (4.2)                                          |
+| `level`      | yes      | Integer conformance level reached: `0`, `1` or `2` (5)                          |
+| `checks`     | yes      | Array of the checks that ran (4.3). MUST NOT be empty.                          |
+| `evaluator`  | yes      | `{ id, alg, key }` (4.5)                                                        |
+| `payer`      | yes      | CAIP-10 account, or a rail scoped identifier for fiat (4.6)                     |
+| `payee`      | yes      | `{ account, domain? }`. `account` as for `payer`.                               |
+| `amount`     | yes      | `{ value, asset, decimals }` (4.7)                                              |
+| `rail`       | yes      | `{ protocol, network }`, e.g. `{ "protocol": "x402", "network": "stellar:pubnet" }` |
+| `policyHash` | yes      | SHA-256 hex of the operator policy the evaluator applied                        |
+| `offerHash`  | no       | SHA-256 hex of the payee's offer. MUST be present when the payee signed one (4.8). |
+| `mandateRef` | no       | Reference to the consent artifact (AP2 mandate, on-chain rule id) if one exists |
+| `binding`    | no       | Rail specific binding to one exact transaction (7)                              |
+| `hold`       | no       | Required when `decision` is `hold` (4.2)                                        |
+| `supersedes` | no       | `hash` of an earlier `hold` verdict this one resolves                           |
+
+### 4.2 Decisions
+
+| Decision | Meaning for a relying party                                                         |
+| -------- | ----------------------------------------------------------------------------------- |
+| `allow`  | The payment described may be made before `expiresAt`.                               |
+| `hold`   | The payment MUST NOT reach the payee yet. `hold` says where it waits.               |
+| `block`  | The payment MUST NOT be made. A `block` verdict is evidence, never an authorization. |
+
+`hold` carries `{ "route": "human" | "escrow", "ref": "<opaque>", "account"?: "<CAIP-10>" }`.
+With `route: "escrow"` the funds MAY move to `hold.account` and nowhere else. A later verdict
+with `decision: "allow"` and `supersedes` set releases the hold.
+
+An absent verdict is not an `allow`. A relying party that requires KYP treats a missing, expired
+or unverifiable verdict as `block`.
+
+### 4.3 Checks
+
+Each entry is `{ "type": "<name>", "result": "pass" | "flag" | "fail", "code"?: "<machine code>" }`.
+`code` is REQUIRED when `result` is not `pass`.
+
+Registered types in v0:
+
+| Type             | Level | What it asserts                                                    |
+| ---------------- | ----- | ------------------------------------------------------------------ |
+| `policy.limits`  | 0     | Per payment, per period and velocity limits                        |
+| `policy.payee`   | 0     | Payee allow list, deny list, new payee rule                        |
+| `policy.category`| 0     | Category or purpose restrictions                                   |
+| `offer.match`    | 0     | Amount, asset and payee equal the payee's signed offer             |
+| `payee.verify`   | 1     | The payee is who it claims to be (domain, registry, reputation)    |
+| `intent.match`   | 2     | The payment serves the task the operator delegated                 |
+
+Evaluators MAY add types under a reverse DNS prefix (`com.example.sanctions`). A verifier ignores
+types it does not know; it never treats an unknown type as a pass at a higher level.
+
+### 4.4 Signature
+
+Canonical JSON is RFC 8785 (JCS). KYP bodies contain no JSON numbers other than small integers
+(`level`, `decimals`), so JCS reduces to sorted keys with no insignificant whitespace.
+
+```
+hash      = sha256( JCS(body) )                     lowercase hex
+signature = Sign( "kyp-verdict-0" ‖ LF ‖ hash )     base64
+```
+
+The version prefix domain separates the signature from any other message the key might sign.
+
+### 4.5 Evaluator
+
+`{ "id": "<URL or CAIP-10 account>", "alg": "ed25519", "key": "<public key>" }`
+
+- `alg` MUST be `ed25519` in v0. `es256` is reserved.
+- `key` is base64 of the 32 byte public key. Profiles MAY additionally define a native encoding.
+- When `id` is an HTTPS URL, the evaluator SHOULD publish its current and retired keys at
+  `<id>/.well-known/kyp-keys.json`.
+- A relying party MUST decide trust from its own configured list of evaluator keys or from a
+  registry it chose. It MUST NOT trust a key merely because the verdict carries it.
+
+### 4.6 Accounts
+
+On chain accounts are CAIP-10 (`stellar:pubnet:G…`, `eip155:8453:0x…`). For fiat rails the form is
+`<rail>:<identifier hash>`, for example `paypal:sha256:<hex>`, so a verdict never carries an email
+address or a bank account number in the clear.
+
+### 4.7 Amount
+
+`{ "value": "12500000", "asset": "<CAIP-19 or iso4217:CODE>", "decimals": 7 }`
+
+`value` is a decimal string of an integer in minor units. `decimals` is the asset's decimals **on
+that network** (USDC is 7 on Stellar and 6 on EVM chains). A verifier MUST NOT convert between
+networks by rounding.
+
+### 4.8 Offer binding
+
+When the payee publishes a signed offer or payment demand (an x402 `PaymentRequired`, a signed
+quote, a cart with a hash), `offerHash` MUST be the SHA-256 of that document as received, and the
+`offer.match` check MUST be present. This is what stops a price that changes between quote and
+payment, which is where most of the loss from genuine merchants comes from.
+
+## 5. Conformance levels
+
+| Level | Checks required                                   | Typical evaluator                     |
+| ----- | ------------------------------------------------- | ------------------------------------- |
+| 0     | All applicable `policy.*`, plus `offer.match` when an offer exists | A deterministic rules engine |
+| 1     | Level 0 plus `payee.verify`                       | Rules plus payee verification         |
+| 2     | Level 1 plus `intent.match`                       | Rules, verification and intent review |
+
+`level` states what ran, not how good it was. Level 0 is meant to be nearly free to emit for any
+wallet that already enforces spend limits. Relying parties state the minimum level they accept.
+
+## 6. Verification
+
+A relying party MUST, in order:
+
+1. Recompute `hash` from `body` and compare.
+2. Check `v` is a version it supports.
+3. Check the evaluator key is one it trusts (4.5), then verify `signature`.
+4. Check the current time is before `expiresAt`, allowing at most 60 seconds of clock skew.
+5. Check `payer`, `payee.account`, `amount` and `rail` equal the payment actually presented.
+6. If it holds the payee's offer, check `offerHash`.
+7. Check `level` meets its minimum.
+8. Act on `decision` as in 4.2.
+9. Reject a verdict `id` it has already seen settle.
+
+Any failure is treated as `block` and SHOULD be reported with a machine readable code.
+
+## 7. Transports and enforcement
+
+### 7.1 MCP
+
+An evaluator exposes a tool named `kyp_check_payment`. Input: payer, payee, amount, rail, the
+payee's offer if any, and the task context the agent is acting under. Output: a verdict (4).
+The tool never moves money.
+
+### 7.2 x402 extension
+
+KYP rides in the x402 v2 `extensions` map under the key `kyp`.
+
+- A server that requires a verdict advertises, in `PaymentRequired.extensions.kyp.info`:
+  `{ "required": true, "minLevel": 0, "evaluators": ["<key or id>", "…"] }`.
+- A client attaches the verdict in `PaymentPayload.extensions.kyp.info.verdict`.
+- A facilitator that implements KYP lists `kyp` in `GET /supported` and runs section 6 during
+  `verify`.
+
+A JSON Schema for both shapes will be published with the first implementation.
+
+### 7.3 Stellar profile (provisional)
+
+Target: OpenZeppelin `stellar-accounts` smart accounts.
+
+- The operator installs a context rule on the asset contract that requires **two signers**: the
+  agent's session key and the evaluator key.
+- For an `allow`, the evaluator signs the Soroban authorization payload for that exact transfer.
+  `binding` is `{ "type": "stellar-auth", "payloadHash": "<hex>" }`. Without that signature the
+  network rejects the payment; no off chain component has to be honest for the block to hold.
+- For a `hold` with `route: "escrow"`, the evaluator signs a transfer to `hold.account` instead of
+  to the payee.
+- A policy contract attached to the same rule MAY enforce limits the evaluator cannot waive: a
+  per payment cap denominated in USD read from a SEP-40 oracle, and an expiry.
+
+Open question to settle first: whether hosted x402 facilitators settle a payment from a smart
+account that carries a custom policy.
+
+### 7.4 Other profiles
+
+EVM (smart accounts with a co-signer module) and fiat rails (the verdict is checked by the payment
+gateway before capture) are in scope and not yet specified.
+
+## 8. Settlement record
+
+After settlement, any party MAY issue a record `kyp-settlement-0` in the same envelope, with body
+`{ v, verdictHash, txRef, rail, amount, payee, at, issuer }`. It asserts that the transaction
+`txRef` matches the verdict: same payee, amount not above the approved amount, settled before
+`expiresAt`. This closes the loop from verdict to receipt and is what an auditor reads.
+
+## 9. Security considerations
+
+- **Evaluator compromise.** A stolen evaluator key can approve anything the on chain policy does
+  not cap. Operators SHOULD keep hard caps in the account itself and rotate evaluator keys.
+- **Evaluator and agent in one process.** If the model can reach the evaluator key, every result
+  is meaningless. The evaluator MUST run where the agent's model cannot execute code.
+- **Replay.** Binding to payer, payee, amount and expiry, plus step 9 of section 6, bounds replay
+  to one identical payment inside the validity window. The `binding` field removes that too.
+- **Privacy.** A verdict reveals payer, payee and amount to whoever holds it. Task context given to
+  the evaluator MUST NOT be copied into the verdict.
+- **Availability.** An evaluator that is down blocks payments by design. Operators choose whether
+  a second evaluator may sign.
+- **What a verdict is not.** It is not proof that the payee is honest, and not a guarantee against
+  loss. It is a signed statement of which checks ran and what they concluded.
+
+## 10. Relationship to other work
+
+- **x402.** KYP is carried as an extension (7.2). The existing `offer-receipt` extension is signed
+  by the server; a KYP verdict is signed by a third party and precedes payment.
+- **AP2 and Verifiable Intent.** Mandates prove what the human authorized. A verdict states
+  whether one concrete payment is sound under that authorization. `mandateRef` links the two.
+- **Know Your Agent.** Identity of the agent is out of scope and complementary.
+- **Other verdict formats.** Where an existing format already carries a signed allow or deny, a
+  mapping to KYP fields is preferable to a competing token. Contributions are welcome.
+
+## 11. Versioning
+
+`v` changes when a verifier written for the previous version would accept something it should
+reject, or reject something it should accept. v0 makes no compatibility promise.
