@@ -14,3 +14,5 @@ coverage/
 .stellar/
 # soroban test snapshots are regenerated on every test run
 test_snapshots/
+# local state of the testnet probe (holds testnet secrets)
+.state.json

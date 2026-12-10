@@ -1,0 +1,17 @@
+{
+  "name": "kyp-testnet-probe",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "@x402/core": "^2.33.0",
+    "@x402/stellar": "^2.33.0",
+    "kyp-protocol": "workspace:*",
+    "smart-account-kit": "0.11.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^5.9.3"
+  }
+}
