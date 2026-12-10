@@ -13,9 +13,25 @@ node probe.ts pay                          # through the x402 facilitator (needs
 ```
 
 Observed on testnet on 2026-12-10 with policy
-`CAOLDRBWI3GIFLRGM6O2UTWD3LIG4FL4U6AHCH5KTYYMISOQ6P3XCNHH` and account
-`CANFHBKWHXQWA4XWHU453CJOKL2WM5IHZQHVUHKAYKMKHWY7M3TFEQJX`: the three `--local` cases behave
-as listed. The two rejections were observed in enforcing simulation. The facilitator path has
-not been run yet.
+`CDWVVSS27JLJGDNCV3IPXEH6DFGE7QGRBNU4KSHRQNWUHIRO6HRPEEXL` and account
+`CBKNBZEI5VNJAJNARNRXI7RX6GKBGSF7NWLZTXBKAGDYAHCC27PH7OSL`:
+
+- The three `--local` cases behave as listed. The two rejections were observed in enforcing
+  simulation, not as submitted transactions.
+- `node probe.ts pay` was verified and settled by the OpenZeppelin hosted facilitator, which
+  paid the fee: transaction
+  `ffd2e535cc0d686d31124487682d39bdcbf92676b3fe043722a5db1757eea740`, ledger 6181820.
+- The two rejected cases never reach the facilitator: the probe stops when its own simulation
+  fails. What the facilitator answers to such a payload has not been tested.
+
+Two things had to be true for the facilitator to accept the payment:
+
+1. The policy emits no event in `enforce`. The facilitator rejects any contract event other
+   than the token transfer (`invalid_exact_stellar_payload_event_not_transfer`).
+2. The account had already made one payment. The first payment after deployment cost
+   1,433,401 stroops in resource fees, above the facilitator's ceiling
+   (`invalid_exact_stellar_payload_fee_exceeds_maximum`); the next one cost 18,515.
+
+`PROBE_DEBUG=1` prints the resources and contract events of each simulation.
 
 Testnet only. Keys are generated locally into `.state.json`, which is ignored by git.

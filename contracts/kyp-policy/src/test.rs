@@ -4,7 +4,7 @@ extern crate std;
 use soroban_sdk::{
     auth::{Context, ContractContext},
     contract, contractimpl, contracttype, symbol_short,
-    testutils::{Address as _, Ledger as _},
+    testutils::{Address as _, Events as _, Ledger as _},
     vec, Address, Bytes, Env, IntoVal, String, Symbol, Vec,
 };
 use stellar_accounts::smart_account::{ContextRule, ContextRuleType, Signer};
@@ -143,6 +143,16 @@ fn allows_transfer_signed_by_agent_and_evaluator() {
     let f = setup();
     f.install();
     f.policy.enforce(&f.transfer(3 * USDC), &f.both(), &f.rule, &f.account);
+}
+
+/// x402 facilitators reject a payment whose simulation shows any contract
+/// event other than the token transfer, so `enforce` must stay silent.
+#[test]
+fn enforce_emits_no_events() {
+    let f = setup();
+    f.install();
+    f.policy.enforce(&f.transfer(3 * USDC), &f.both(), &f.rule, &f.account);
+    assert!(f.e.events().all().events().is_empty());
 }
 
 #[test]

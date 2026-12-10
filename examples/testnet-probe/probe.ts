@@ -124,6 +124,23 @@ async function simulate(op: xdr.Operation, sourceId: string): Promise<rpc.Api.Si
     const summary = sim.error.split("\n")[0] ?? "";
     throw new Error(`simulation failed: ${summary}${codes.map((c) => ` Error(Contract, #${c})`).join("")}`);
   }
+  if (process.env.PROBE_DEBUG) {
+    const data = (sim as rpc.Api.SimulateTransactionSuccessResponse).transactionData.build();
+    const r = data.resources;
+    console.log("[probe] resources", JSON.stringify({
+      instructions: r.instructions, diskReadBytes: r.diskReadBytes, writeBytes: r.writeBytes,
+      readOnly: r.footprint.readOnly.length, readWrite: r.footprint.readWrite.length,
+      resourceFee: String(data.resourceFee),
+    }));
+    // Facilitators reject any contract event that is not the token transfer.
+    for (const d of (sim as rpc.Api.SimulateTransactionSuccessResponse).events ?? []) {
+      if (d.event.type.name !== "contract") continue;
+      const id = d.event.contractId
+        ? Address.fromScAddress(xdr.ScAddress.scAddressTypeContract(d.event.contractId)).toString()
+        : "?";
+      console.log("[probe] contract event", id, d.event.body.v0.topics.map((t) => String(scValToNative(t))).join(","));
+    }
+  }
   return sim as rpc.Api.SimulateTransactionSuccessResponse;
 }
 
@@ -379,7 +396,7 @@ async function pay(flags: Set<string>, amountXlm: bigint): Promise<void> {
     log("REJECTED in simulation", codes.length > 0 ? codes.join(" ") : message.split("\n")[0]);
     return;
   }
-  log("simulation accepted the signed transfer");
+  log("simulation accepted the signed transfer, resource fee", `${enforced.minResourceFee} stroops`);
 
   if (flags.has("--local")) {
     const operator = Keypair.fromSecret(state.operator!);

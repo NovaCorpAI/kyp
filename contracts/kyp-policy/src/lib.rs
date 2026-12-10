@@ -147,19 +147,6 @@ pub struct KypUninstalled {
     pub context_rule_id: u32,
 }
 
-/// One payment that carried the evaluator's signature and passed the cap.
-#[contractevent]
-#[derive(Clone, Debug)]
-pub struct KypEnforced {
-    #[topic]
-    pub smart_account: Address,
-    #[topic]
-    pub payee: Address,
-    pub context_rule_id: u32,
-    pub amount: i128,
-    pub usd_value: i128,
-}
-
 // ################## CONTRACT ##################
 
 #[contract]
@@ -186,7 +173,7 @@ impl Policy for KypPolicy {
             panic_with_error!(e, KypPolicyError::AgentSignatureMissing)
         }
 
-        let (payee, amount) = transfer_args(e, &context);
+        let (_payee, amount) = transfer_args(e, &context);
         if amount < 0 {
             panic_with_error!(e, KypPolicyError::NegativeAmount)
         }
@@ -197,14 +184,11 @@ impl Policy for KypPolicy {
             panic_with_error!(e, KypPolicyError::CapExceeded)
         }
 
-        KypEnforced {
-            smart_account,
-            payee,
-            context_rule_id: context_rule.id,
-            amount,
-            usd_value,
-        }
-        .publish(e);
+        // No event here on purpose. x402 facilitators simulate the payment and
+        // reject any contract event other than the single token transfer, so an
+        // event from `enforce` would make every KYP payment unsettleable through
+        // them. The evidence is the transaction itself: its authorization entry
+        // carries the evaluator's signature over the digest the verdict binds to.
     }
 
     fn install(

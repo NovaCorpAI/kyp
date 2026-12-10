@@ -18,7 +18,7 @@ at v0 and will change.
 | Conformance vectors (`vectors/`) | 29 cases |
 | TypeScript verifier and issuer (`packages/kyp`) | Tested against the vectors |
 | Soroban policy contract (`contracts/kyp-policy`) | Unit tested, not deployed |
-| x402 extension helpers | Shapes only; no facilitator integration yet |
+| x402 extension helpers | Shapes only; a facilitator does not read the verdict yet |
 
 ## Try it
 

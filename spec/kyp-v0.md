@@ -266,8 +266,20 @@ Reference policy contract: `contracts/kyp-policy`.
   of to the payee.
 - The policy contract is shared by any number of accounts, has no admin and cannot be upgraded.
 
-Open question to settle first: whether hosted x402 facilitators settle a payment from a smart
-account that carries a custom policy.
+Compatibility with x402 facilitators (observed on Stellar testnet, 2026-12-10, against the
+OpenZeppelin hosted facilitator, which verified and settled a payment from such an account):
+
+- The policy MUST NOT emit an event while it enforces a payment. A facilitator simulates the
+  payment and rejects it if any contract event other than the single token transfer appears.
+  The record of enforcement is the transaction itself, whose authorization entry carries the
+  evaluator's signature.
+- The payer builds the transfer transaction itself and sends it as the x402 payload, because
+  the stock x402 client signs for plain accounts only.
+- A facilitator caps the fee it will pay. The first payment after an account was deployed cost
+  about 77 times the next one (1,433,401 against 18,515 stroops) and exceeded that cap. The
+  cause was not isolated; storage lifetime extension on first use is the likely one. An operator
+  SHOULD make one self-paid payment after deployment before routing payments through a
+  facilitator.
 
 ### 7.4 Other profiles
 
