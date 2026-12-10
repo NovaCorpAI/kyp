@@ -1,6 +1,6 @@
 # KYP: Know Your Payment
 
-**Version:** `kyp-verdict-0` · **Status:** working draft, not implemented · **Date:** 2026-12-01
+**Version:** `kyp-verdict-0` · **Status:** working draft, reference implementation unaudited · **Date:** 2026-12-10
 
 KYP specifies a signed verdict that an independent evaluator issues **before** an AI agent pays,
 and the rules by which a wallet, a merchant, a facilitator or a smart contract checks that verdict.
@@ -194,6 +194,34 @@ A relying party MUST, in order:
 
 Any failure is treated as `block` and SHOULD be reported with a machine readable code.
 
+Before step 1 a verifier rejects a verdict that is malformed (4.1) or inconsistent with itself:
+an `allow` that lists a failed check, a `level` without the checks section 5 requires, an
+`offerHash` without `offer.match`, a `hold` decision without `hold` or the reverse.
+
+Under a `hold` with `route: "escrow"`, step 5 compares the presented destination with
+`hold.account` instead of `payee.account`. A `hold` with `route: "human"` authorizes nothing.
+
+### 6.1 Codes
+
+| Code                      | Step | Meaning                                              |
+| ------------------------- | ---- | ---------------------------------------------------- |
+| `KYP_MALFORMED`           | 0    | Not a verdict: missing or invalid field              |
+| `KYP_INCONSISTENT`        | 0    | The verdict contradicts itself                       |
+| `KYP_HASH_MISMATCH`       | 1    | The body does not hash to `hash`                     |
+| `KYP_UNSUPPORTED_VERSION` | 2    | Unknown `v`                                          |
+| `KYP_UNTRUSTED_EVALUATOR` | 3    | The key is not one the relying party trusts          |
+| `KYP_BAD_SIGNATURE`       | 3    | The signature does not verify                        |
+| `KYP_NOT_YET_VALID`       | 4    | `issuedAt` is in the future beyond the skew          |
+| `KYP_EXPIRED`             | 4    | Past `expiresAt` beyond the skew                     |
+| `KYP_PAYMENT_MISMATCH`    | 5    | Payer, destination, amount, asset or rail differs    |
+| `KYP_OFFER_MISMATCH`      | 6    | The offer held does not hash to `offerHash`          |
+| `KYP_LEVEL_TOO_LOW`       | 7    | Below the relying party's minimum level              |
+| `KYP_BLOCKED`             | 8    | The decision is `block`                              |
+| `KYP_HOLD_PENDING`        | 8    | Held for a human; no superseding `allow` yet         |
+| `KYP_REPLAYED`            | 9    | The verdict id has already settled                   |
+
+The vectors in `/vectors` fix the expected code for each case.
+
 ## 7. Transports and enforcement
 
 ### 7.1 MCP
@@ -216,17 +244,27 @@ A JSON Schema for both shapes will be published with the first implementation.
 
 ### 7.3 Stellar profile (provisional)
 
-Target: OpenZeppelin `stellar-accounts` smart accounts.
+Target: OpenZeppelin `stellar-accounts` smart accounts (pinned to 0.8.0, itself experimental).
+Reference policy contract: `contracts/kyp-policy`.
 
-- The operator installs a context rule on the asset contract that requires **two signers**: the
-  agent's session key and the evaluator key.
-- For an `allow`, the evaluator signs the Soroban authorization payload for that exact transfer.
-  `binding` is `{ "type": "stellar-auth", "payloadHash": "<hex>" }`. Without that signature the
+- The operator creates a context rule of type `CallContract(<asset contract>)` with two signers,
+  the agent's session key and the evaluator's key, and attaches the KYP policy to it.
+- The evaluator is a `Signer::External(<ed25519 verifier>, <public key>)`. For an `allow` it
+  signs the account's auth digest: the SHA-256 of the XDR of
+  `AuthDigestPreimage { account, signature_payload, context_rule_ids }`. That digest commits to
+  the exact transfer (asset, payee, amount, nonce and expiration ledger), so the signature cannot
+  be reused for another payment. `binding` is
+  `{ "type": "stellar-auth", "payloadHash": "<hex of that digest>" }`.
+- The policy rejects the transfer unless the evaluator is among the authenticated signers
+  together with at least one other signer of the rule. Without the evaluator's signature the
   network rejects the payment; no off chain component has to be honest for the block to hold.
-- For a `hold` with `route: "escrow"`, the evaluator signs a transfer to `hold.account` instead of
-  to the payee.
-- A policy contract attached to the same rule MAY enforce limits the evaluator cannot waive: a
-  per payment cap denominated in USD read from a SEP-40 oracle, and an expiry.
+- The policy admits `transfer` only. `approve` and every other call fail, so the rule cannot
+  be used to grant an allowance that sidesteps the check.
+- The policy enforces a cap the evaluator cannot waive: each transfer is valued in USD with a
+  SEP-40 oracle and rejected above the operator's cap. A missing or stale price rejects it.
+- For a `hold` with `route: "escrow"`, the evaluator signs a transfer to `hold.account` instead
+  of to the payee.
+- The policy contract is shared by any number of accounts, has no admin and cannot be upgraded.
 
 Open question to settle first: whether hosted x402 facilitators settle a payment from a smart
 account that carries a custom policy.

@@ -12,3 +12,5 @@ coverage/
 *.pem
 *.key
 .stellar/
+# soroban test snapshots are regenerated on every test run
+test_snapshots/

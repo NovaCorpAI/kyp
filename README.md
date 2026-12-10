@@ -9,8 +9,24 @@ happen: to whom, for what, under which policy and at what price.
 
 ## Status
 
-Working draft. **Nothing in this repository is implemented or audited yet.** The specification is
+Working draft with a reference implementation. **Nothing here is audited.** The specification is
 at v0 and will change.
+
+| Piece | State |
+| ----- | ----- |
+| Specification v0 | Draft |
+| Conformance vectors (`vectors/`) | 29 cases |
+| TypeScript verifier and issuer (`packages/kyp`) | Tested against the vectors |
+| Soroban policy contract (`contracts/kyp-policy`) | Unit tested, not deployed |
+| x402 extension helpers | Shapes only; no facilitator integration yet |
+
+## Try it
+
+```bash
+pnpm install
+pnpm test              # verifier against the conformance vectors
+cargo test -p kyp-policy
+```
 
 ## What it is
 

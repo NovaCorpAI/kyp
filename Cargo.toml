@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = ["contracts/*"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/NovaCorpAI/kyp"
+
+[workspace.dependencies]
+# stellar-accounts is experimental and breaks between minors: keep the exact pin.
+stellar-accounts = "=0.8.0"
+soroban-sdk = "28"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true

@@ -1,0 +1,2169 @@
+{
+  "format": "kyp-vectors-0",
+  "spec": "kyp-verdict-0",
+  "warning": "Test keys derived from public strings. Never trust them outside these vectors.",
+  "keys": {
+    "evaluator1": {
+      "seedDerivation": "sha256(\"kyp-verdict-0 test evaluator 1\")",
+      "seedHex": "0fc7adfb033ac76ac60571592a57d3bc3fce57906ff8f2b640befdf86cb1a6df",
+      "publicKey": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+    },
+    "evaluator2": {
+      "seedDerivation": "sha256(\"kyp-verdict-0 test evaluator 2\")",
+      "seedHex": "a94299201e2f1dd4e710f04342de424237e1707277a2231754fd4ebac5041e55",
+      "publicKey": "mZH9xkfjvKMInrn0uDZ9wJPBBdi1RQTqh8yKl1d4um8="
+    }
+  },
+  "canonicalization": [
+    {
+      "input": {
+        "b": 1,
+        "a": "x"
+      },
+      "description": "members sorted, no whitespace",
+      "canonical": "{\"a\":\"x\",\"b\":1}",
+      "sha256": "cdab067e9f3beb32d1252cfd63e492592fecbf591b0d08cadb24bb17f3864246"
+    },
+    {
+      "input": {
+        "a": {
+          "z": [
+            3,
+            2,
+            1
+          ],
+          "y": true
+        },
+        "": "empty key"
+      },
+      "description": "nested; arrays keep order",
+      "canonical": "{\"\":\"empty key\",\"a\":{\"y\":true,\"z\":[3,2,1]}}",
+      "sha256": "07dfc84d31091a6cf58c1be5443fae86061a2a1c98949d77e7e9527f167f2d9b"
+    },
+    {
+      "input": {
+        "€": "euro",
+        "\r": "cr",
+        "é": "e acute",
+        "A": "upper"
+      },
+      "description": "sorted by UTF-16 code units",
+      "canonical": "{\"\\r\":\"cr\",\"A\":\"upper\",\"é\":\"e acute\",\"€\":\"euro\"}",
+      "sha256": "946a14f14b985e04bf67d992ce7b4b1a58f9752d308a4d53181ff86b37559a5d"
+    },
+    {
+      "input": {
+        "text": "quote \" backslash \\ newline \n tab \t unit \u001f"
+      },
+      "description": "string escaping",
+      "canonical": "{\"text\":\"quote \\\" backslash \\\\ newline \\n tab \\t unit \\u001f\"}",
+      "sha256": "280bf8ce58ad8e7fd8a95dc212ac059965dd63830b5ee0525427d809f4383da8"
+    }
+  ],
+  "cases": [
+    {
+      "name": "allow-valid",
+      "description": "A level 0 allow for exactly the payment presented.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "3ab5377e879557952c88c6a88b63c14e04da05713a6e13d3936a648ce61f40ab",
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        },
+        "offer": "{\"x402Version\":2,\"accepts\":[{\"scheme\":\"exact\",\"amount\":\"12500000\"}]}"
+      },
+      "expect": {
+        "ok": true,
+        "decision": "allow",
+        "destination": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    },
+    {
+      "name": "allow-key-order-irrelevant",
+      "description": "Same verdict with body members in another order: canonical JSON makes the order irrelevant.",
+      "verdict": {
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg==",
+        "hash": "3ab5377e879557952c88c6a88b63c14e04da05713a6e13d3936a648ce61f40ab",
+        "body": {
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc",
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "level": 0,
+          "decision": "allow",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "v": "kyp-verdict-0"
+        }
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "decision": "allow",
+        "destination": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    },
+    {
+      "name": "tampered-amount",
+      "description": "The amount in the body was raised after signing. The hash no longer matches.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "99900000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "3ab5377e879557952c88c6a88b63c14e04da05713a6e13d3936a648ce61f40ab",
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_HASH_MISMATCH"
+      }
+    },
+    {
+      "name": "tampered-rehashed",
+      "description": "Payee replaced and hash recomputed by the attacker, signature left as it was.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:CESCROWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "6c7e9a569a4aec7c150e05e5c54a236fbc0f66fb31c2b46b7d30f82a8b29d107",
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:CESCROWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_BAD_SIGNATURE"
+      }
+    },
+    {
+      "name": "untrusted-evaluator",
+      "description": "Correctly signed by a key the relying party does not trust. Carrying a key grants no trust.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAB",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "mZH9xkfjvKMInrn0uDZ9wJPBBdi1RQTqh8yKl1d4um8="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "eaf171138e46b278cbdf397e338388ea14bfcbf327ec13021725a074e7b5922a",
+        "signature": "EA80GkhjBIHEwqlNZ2zDQp2TrJS8Q7IMKTBW2ux40BcX+yHCQoehMVJe8oDl4lYp/KCPQzWA32t1tyvHGjDUDw=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_UNTRUSTED_EVALUATOR"
+      }
+    },
+    {
+      "name": "claims-trusted-key-signed-by-other",
+      "description": "Names a trusted key but was signed with a different one.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAC",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "0b55c9406c995194001ab1a0b52f40ad4716dac8ab9841509901d57f13f8e7be",
+        "signature": "mA4ZwrSq71TnLxiUAOhWjVHCRks3Dj8fDeq7n+GUqmf78JfMeeBiSfY7rTZXVbB8RO/9YHiRg08cOyiRcrX8Dw=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_BAD_SIGNATURE"
+      }
+    },
+    {
+      "name": "expired",
+      "description": "Presented more than 60 seconds after expiresAt.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "3ab5377e879557952c88c6a88b63c14e04da05713a6e13d3936a648ce61f40ab",
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:11:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_EXPIRED"
+      }
+    },
+    {
+      "name": "within-clock-skew",
+      "description": "Presented 59 seconds after expiresAt: inside the allowed skew.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "3ab5377e879557952c88c6a88b63c14e04da05713a6e13d3936a648ce61f40ab",
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:10:59Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "decision": "allow",
+        "destination": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    },
+    {
+      "name": "issued-in-the-future",
+      "description": "issuedAt is more than 60 seconds ahead of the verifier's clock.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "3ab5377e879557952c88c6a88b63c14e04da05713a6e13d3936a648ce61f40ab",
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg=="
+      },
+      "context": {
+        "now": "2026-12-10T14:58:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_NOT_YET_VALID"
+      }
+    },
+    {
+      "name": "wrong-payee",
+      "description": "A valid allow replayed for another payee. A verdict is not a bearer token.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "3ab5377e879557952c88c6a88b63c14e04da05713a6e13d3936a648ce61f40ab",
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:CESCROWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_PAYMENT_MISMATCH"
+      }
+    },
+    {
+      "name": "wrong-payer",
+      "description": "A valid allow presented by another payer.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "3ab5377e879557952c88c6a88b63c14e04da05713a6e13d3936a648ce61f40ab",
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CESCROWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_PAYMENT_MISMATCH"
+      }
+    },
+    {
+      "name": "higher-amount",
+      "description": "The payment is for more than the verdict approved.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "3ab5377e879557952c88c6a88b63c14e04da05713a6e13d3936a648ce61f40ab",
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500001",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_PAYMENT_MISMATCH"
+      }
+    },
+    {
+      "name": "wrong-decimals",
+      "description": "Same digits, other decimals (USDC is 7 on Stellar, 6 on EVM). No conversion by rounding.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "3ab5377e879557952c88c6a88b63c14e04da05713a6e13d3936a648ce61f40ab",
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 6
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_PAYMENT_MISMATCH"
+      }
+    },
+    {
+      "name": "wrong-network",
+      "description": "A verdict for mainnet presented on testnet.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "3ab5377e879557952c88c6a88b63c14e04da05713a6e13d3936a648ce61f40ab",
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:testnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_PAYMENT_MISMATCH"
+      }
+    },
+    {
+      "name": "offer-changed",
+      "description": "The store changed the price between quote and payment: the offer no longer hashes to offerHash.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "3ab5377e879557952c88c6a88b63c14e04da05713a6e13d3936a648ce61f40ab",
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        },
+        "offer": "{\"x402Version\":2,\"accepts\":[{\"scheme\":\"exact\",\"amount\":\"99900000\"}]}"
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_OFFER_MISMATCH"
+      }
+    },
+    {
+      "name": "offer-held-but-not-bound",
+      "description": "The relying party holds a signed offer and the verdict carries no offerHash.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAD",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37"
+        },
+        "hash": "5e7e2b8c283580d86fb8dc9bc696033b1b193238f34757918c9cac3d7d8beb00",
+        "signature": "yUoexQKpXcmgWbDDTX5Irr63HQalO3FxlO8b4zoIMuu19pL+1PruimAatrI4kmjo8pkIfFJP5r+SRNqzi4C2Ag=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        },
+        "offer": "{\"x402Version\":2,\"accepts\":[{\"scheme\":\"exact\",\"amount\":\"12500000\"}]}"
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_OFFER_MISMATCH"
+      }
+    },
+    {
+      "name": "level-too-low",
+      "description": "The relying party requires level 1 and the verdict reached level 0.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "3ab5377e879557952c88c6a88b63c14e04da05713a6e13d3936a648ce61f40ab",
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        },
+        "minLevel": 1
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_LEVEL_TOO_LOW"
+      }
+    },
+    {
+      "name": "level-1-accepted",
+      "description": "A level 1 verdict with payee.verify satisfies a minimum of 1.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAE",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 1,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            },
+            {
+              "type": "payee.verify",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "a30edcb95ecb1bc0b47425e360aa3582d74c6d6985ea0fd7693dfc24fb93dfcb",
+        "signature": "87Q1cOm7JoMUs30fKIOi3Z3uio9p6kqCCCdtsMfFPAK8PHlDApuGG0G/J8KpVkvaF0l+8C7SyLph/Hy3sLEdBg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        },
+        "minLevel": 1
+      },
+      "expect": {
+        "ok": true,
+        "decision": "allow",
+        "destination": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    },
+    {
+      "name": "block",
+      "description": "A block is evidence, never an authorization.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAF",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "block",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "fail",
+              "code": "OFFER_AMOUNT_CHANGED"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "86bf4fdf59b3a39fac1d0732b56fba94e8e1b4325b0de82f3c560954b9ecae03",
+        "signature": "nZOIFxEuzdvbv2AcnOZMHJr4mOZur45wDtf4tbFAPhbvkUvTMyjFC73qwpqRpozqBeP60Ph82sQeXdjVphQPCQ=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_BLOCKED"
+      }
+    },
+    {
+      "name": "hold-escrow-to-escrow",
+      "description": "Held with escrow: the funds may move to the escrow account.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAG",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "hold",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "flag",
+              "code": "NEW_PAYEE"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc",
+          "hold": {
+            "route": "escrow",
+            "ref": "escrow-0001",
+            "account": "stellar:pubnet:CESCROWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          }
+        },
+        "hash": "9513de819ffef5df5ab41e285c4d5ea08712a1b99f95138c752297de6277adb2",
+        "signature": "anf57weBeOZn1rZ6K6277RSn9FFfn32VT1/YHoKZqtZIv8AD0UMYFYzHHUEH34RRAZNiQ01yqXfVC/goG0nTAg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:CESCROWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "decision": "hold",
+        "destination": "stellar:pubnet:CESCROWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    },
+    {
+      "name": "hold-escrow-to-payee",
+      "description": "Held with escrow: paying the payee directly is refused.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAG",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "hold",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "flag",
+              "code": "NEW_PAYEE"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc",
+          "hold": {
+            "route": "escrow",
+            "ref": "escrow-0001",
+            "account": "stellar:pubnet:CESCROWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          }
+        },
+        "hash": "9513de819ffef5df5ab41e285c4d5ea08712a1b99f95138c752297de6277adb2",
+        "signature": "anf57weBeOZn1rZ6K6277RSn9FFfn32VT1/YHoKZqtZIv8AD0UMYFYzHHUEH34RRAZNiQ01yqXfVC/goG0nTAg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_PAYMENT_MISMATCH"
+      }
+    },
+    {
+      "name": "hold-human",
+      "description": "Held for human approval: nothing moves until a superseding allow exists.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAH",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "hold",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "flag",
+              "code": "ABOVE_REVIEW_THRESHOLD"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc",
+          "hold": {
+            "route": "human",
+            "ref": "approval-0001"
+          }
+        },
+        "hash": "e0be438b14db1a5a232dcd5e18b90cd526ae8e690655b6197543b3feb550fb70",
+        "signature": "WMc8lwcgktSpYHE8BnjdLWqAH3DCVtDYZ72T1huAGXTXw6nnG0IOnJDNtlDFj6ATUvqgg5lHEFMHJ7FS7HGECw=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_HOLD_PENDING"
+      }
+    },
+    {
+      "name": "replayed",
+      "description": "The verdict id has already settled a payment.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "3ab5377e879557952c88c6a88b63c14e04da05713a6e13d3936a648ce61f40ab",
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        },
+        "settledIds": [
+          "AAAAAAAAAAAAAAAAAAAAAA"
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_REPLAYED"
+      }
+    },
+    {
+      "name": "unsupported-version",
+      "description": "A correctly signed verdict of a version this verifier does not implement.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-9",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "2644874de6cb9f4481aa3b8fb167d69f0b4024be3b775c5e51a2bcf11a47049c",
+        "signature": "hQvthUj5NAQbdaqq70pUxgV1S5qYge9d3nnP6TUsFO4ywm+l10ntx8riBet/8yyNpFf2+yRHL6JjekUVTLFyDQ=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_UNSUPPORTED_VERSION"
+      }
+    },
+    {
+      "name": "allow-with-failed-check",
+      "description": "Signed allow that lists a failed check. Tighten only: a verifier rejects it.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "fail",
+              "code": "OVER_LIMIT"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "92112641f4aefbbe7f2f5a1f5a5bd8bd7f99062ffecc8d92bb39f7d374c74789",
+        "signature": "dRxgyUi3YDSCg6T85PlQbHJuOH/E2kCJboMVYKOW+VQ2w8tUewMHTE+vaW3s9ReUNpS/z0g4a2JZ/jZtg0p3BQ=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_INCONSISTENT"
+      }
+    },
+    {
+      "name": "level-2-without-intent-check",
+      "description": "Claims level 2 without an intent.match check.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 2,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            },
+            {
+              "type": "payee.verify",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "0c7746dd40e1b914f65a210e234ef4835c52c00d1ccd8caf932cf4dee097d1ac",
+        "signature": "3jzER540SP42E9TSM5iWsbiLuT/mott5T+w8jKNYh4+VBvDKw4I5rmHYRL3xoNTdmmSc/Xz05hbS+sKsan/mAw=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_INCONSISTENT"
+      }
+    },
+    {
+      "name": "float-amount",
+      "description": "Amount given as a JSON number. Amounts are decimal strings of integers.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [
+            {
+              "type": "policy.limits",
+              "result": "pass"
+            },
+            {
+              "type": "policy.payee",
+              "result": "pass"
+            },
+            {
+              "type": "offer.match",
+              "result": "pass"
+            }
+          ],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": 1.25,
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37",
+          "offerHash": "56c0e211e899d02def77dccfd65a6b3500f166f4535aed133bbb20b6d32725bc"
+        },
+        "hash": "3ab5377e879557952c88c6a88b63c14e04da05713a6e13d3936a648ce61f40ab",
+        "signature": "XActdeAb0Gaz2QIVq7ION7txTlw3z6A7bORV6+VyhKgbdOOKTzSCfzEUpGuJD8WFk27xqkXkavpD5g8MFguhCg=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_MALFORMED"
+      }
+    },
+    {
+      "name": "empty-checks",
+      "description": "A verdict that lists no checks says nothing and is rejected.",
+      "verdict": {
+        "body": {
+          "v": "kyp-verdict-0",
+          "id": "AAAAAAAAAAAAAAAAAAAAAA",
+          "issuedAt": "2026-12-10T15:00:00Z",
+          "expiresAt": "2026-12-10T15:10:00Z",
+          "decision": "allow",
+          "level": 0,
+          "checks": [],
+          "evaluator": {
+            "id": "https://evaluator.example",
+            "alg": "ed25519",
+            "key": "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+          },
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": {
+            "account": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "domain": "store.example"
+          },
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          },
+          "policyHash": "f249a7456ffdce96f040ce5918e5367abb24be3cc97d21c6d631f8f40a41ca37"
+        },
+        "hash": "d9cfb0f4e8a4f9871983565e8cb74c4ddee20b96d6d188d1827d4b7ad671c4d3",
+        "signature": "8j4HHe0cphiBU/4jxIf1gUIg3KYVBFq0q23GLHiaEmd+RAx8J6n4j3818l8SAUBTFUAYLhWQ+VqCSjA5M9B1DQ=="
+      },
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_MALFORMED"
+      }
+    },
+    {
+      "name": "missing-verdict",
+      "description": "No verdict at all. An absent verdict is not an allow.",
+      "verdict": null,
+      "context": {
+        "now": "2026-12-10T15:05:00Z",
+        "trustedKeys": [
+          "vtXDWnzC0d56GFbmbU93yo6DKGImRNPyASYtj7LNJUE="
+        ],
+        "payment": {
+          "payer": "stellar:pubnet:CPAYERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "payee": "stellar:pubnet:GPAYEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": {
+            "value": "12500000",
+            "asset": "stellar:pubnet/sep41:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+            "decimals": 7
+          },
+          "rail": {
+            "protocol": "x402",
+            "network": "stellar:pubnet"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "KYP_MALFORMED"
+      }
+    }
+  ]
+}

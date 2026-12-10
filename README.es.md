@@ -9,8 +9,24 @@ qué, bajo qué política y a qué precio.
 
 ## Estado
 
-Borrador de trabajo. **Nada en este repositorio está implementado ni auditado todavía.** La
+Borrador de trabajo con una implementación de referencia. **Nada aquí está auditado.** La
 especificación está en v0 y va a cambiar.
+
+| Pieza | Estado |
+| ----- | ------ |
+| Especificación v0 | Borrador |
+| Vectores de conformidad (`vectors/`) | 29 casos |
+| Verificador y emisor en TypeScript (`packages/kyp`) | Probado contra los vectores |
+| Contrato de política Soroban (`contracts/kyp-policy`) | Con pruebas unitarias, sin desplegar |
+| Utilidades de la extensión x402 | Solo formatos; sin integración con un facilitador todavía |
+
+## Probarlo
+
+```bash
+pnpm install
+pnpm test              # verificador contra los vectores de conformidad
+cargo test -p kyp-policy
+```
 
 ## Qué es
 
