@@ -17,7 +17,9 @@ import { fileURLToPath } from "node:url";
 import {
   Account,
   Address,
+  Asset,
   hash,
+  Horizon,
   Keypair,
   nativeToScVal,
   Networks,
@@ -28,7 +30,8 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { HTTPFacilitatorClient } from "@x402/core/server";
-import { newVerdictId, sha256Hex, signVerdict, verifyVerdict, type Verdict } from "kyp-protocol";
+import { createKypFacilitator } from "@kyp/facilitator";
+import { kypVerdictExtension, newVerdictId, sha256Hex, signVerdict, verifyVerdict, type Verdict } from "kyp-protocol";
 import {
   computeEntryAuthDigest,
   Ed25519Signer,
@@ -46,6 +49,15 @@ const ED25519_VERIFIER = "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHK
 const DIGEST_SCHEME = "preimage-v1";
 const NATIVE_SAC = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 const REFLECTOR = "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63";
+// Circle's testnet USDC and its Stellar Asset Contract.
+const USDC = new Asset("USDC", "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
+const USDC_SAC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
+/** Payment assets: token contract and the symbol Reflector prices it under. */
+const ASSETS = {
+  xlm: { sac: NATIVE_SAC, oracle: "XLM" },
+  usdc: { sac: USDC_SAC, oracle: "USDC" },
+} as const;
+type AssetKey = keyof typeof ASSETS;
 const NULL_ACCOUNT = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 const POLICY_WASM = fileURLToPath(
   new URL("../../target/wasm32v1-none/release/kyp_policy.wasm", import.meta.url),
@@ -61,11 +73,19 @@ interface State {
   payee?: string;
   policy?: string;
   account?: string;
+  /** Payment rule id per asset. */
+  rules?: Partial<Record<AssetKey, number>>;
+  usdcFunded?: boolean;
+  /** Older state files: the XLM rule. */
   ruleId?: number;
 }
 
 const server = new rpc.Server(RPC_URL);
 const state: State = existsSync(STATE_PATH) ? (JSON.parse(readFileSync(STATE_PATH, "utf8")) as State) : {};
+if (state.ruleId !== undefined) {
+  state.rules = { xlm: state.ruleId, ...state.rules };
+  delete state.ruleId;
+}
 const save = (): void => writeFileSync(STATE_PATH, `${JSON.stringify(state, null, 2)}\n`);
 const log = (step: string, detail: unknown = ""): void => console.log(`[probe] ${step}`, detail);
 
@@ -105,6 +125,19 @@ async function submit(op: xdr.Operation, source: Keypair): Promise<xdr.ScVal | u
   const sent = await server.sendTransaction(prepared);
   if (sent.status === "ERROR") throw new Error(`send failed: ${sent.errorResult?.toXDR("base64")}`);
   return (await wait(sent.hash)).returnValue;
+}
+
+/** Signs and submits classic operations (trustlines, exchange). */
+async function submitClassic(ops: xdr.Operation[], source: Keypair): Promise<void> {
+  const horizon = new Horizon.Server("https://horizon-testnet.stellar.org");
+  const builder = new TransactionBuilder(await horizon.loadAccount(source.publicKey()), {
+    fee: "1000",
+    networkPassphrase: PASSPHRASE,
+  });
+  for (const op of ops) builder.addOperation(op);
+  const tx = builder.setTimeout(120).build();
+  tx.sign(source);
+  await horizon.submitTransaction(tx);
 }
 
 async function simulate(op: xdr.Operation, sourceId: string): Promise<rpc.Api.SimulateTransactionSuccessResponse> {
@@ -249,22 +282,54 @@ async function setup(): Promise<void> {
   }
   log("smart account", state.account);
 
-  if (state.ruleId === undefined) {
+  if (!state.usdcFunded) {
+    // Testnet USDC is bought with XLM on the testnet exchange; the smart
+    // account is a contract and needs no trustline, the payee does.
+    await submitClassic(
+      [
+        Operation.changeTrust({ asset: USDC }),
+        Operation.pathPaymentStrictReceive({
+          sendAsset: Asset.native(),
+          sendMax: "100",
+          destination: operator.publicKey(),
+          destAsset: USDC,
+          destAmount: "20",
+        }),
+      ],
+      operator,
+    );
+    await submitClassic([Operation.changeTrust({ asset: USDC })], payee);
+    await submit(
+      Operation.invokeContractFunction({
+        contract: USDC_SAC,
+        function: "transfer",
+        args: [addr(operator.publicKey()), addr(state.account!), nativeToScVal(15n * STROOPS, { type: "i128" })],
+      }),
+      operator,
+    );
+    state.usdcFunded = true;
+    save();
+  }
+  log("smart account funded with 15 USDC");
+
+  for (const key of Object.keys(ASSETS) as AssetKey[]) {
+    if (state.rules?.[key] !== undefined) continue;
+    const asset = ASSETS[key];
     const params = xdr.ScVal.scvMap([
       entry("asset_decimals", xdr.ScVal.scvU32(7)),
       entry("cap_usd", nativeToScVal(CAP_USD, { type: "i128" })),
       entry("evaluator", externalSigner(evaluator)),
       entry("max_price_age", nativeToScVal(3600n, { type: "u64" })),
       entry("oracle", addr(REFLECTOR)),
-      entry("oracle_asset", xdr.ScVal.scvVec([sym("Other"), sym("XLM")])),
+      entry("oracle_asset", xdr.ScVal.scvVec([sym("Other"), sym(asset.oracle)])),
     ]);
     const call = (auth?: xdr.SorobanAuthorizationEntry[]): xdr.Operation =>
       Operation.invokeContractFunction({
         contract: state.account!,
         function: "add_context_rule",
         args: [
-          xdr.ScVal.scvVec([sym("CallContract"), addr(NATIVE_SAC)]),
-          nativeToScVal("kyp-payments", { type: "string" }),
+          xdr.ScVal.scvVec([sym("CallContract"), addr(asset.sac)]),
+          nativeToScVal(`kyp-${key}`, { type: "string" }),
           xdr.ScVal.scvVoid(),
           xdr.ScVal.scvVec([externalSigner(agent), externalSigner(evaluator)]),
           xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: addr(state.policy!), val: params })]),
@@ -275,10 +340,10 @@ async function setup(): Promise<void> {
     const expiration = (await server.getLatestLedger()).sequence + 200;
     const signed = (sim.result?.auth ?? []).map((e) => signAdminEntry(e, operator, expiration));
     const ret = await submit(call(signed), operator);
-    state.ruleId = Number((scValToNative(ret!) as { id: number }).id);
+    state.rules = { ...state.rules, [key]: Number((scValToNative(ret!) as { id: number }).id) };
     save();
   }
-  log("payment rule id", state.ruleId);
+  log("payment rules", state.rules);
 }
 
 /**
@@ -292,7 +357,7 @@ async function evaluate(
   expiration: number,
   ruleId: number,
   offer: string,
-  payment: { payer: string; payee: string; amount: string },
+  payment: { payer: string; payee: string; amount: string; sac: string },
 ): Promise<{ verdict: Verdict; signer: Ed25519Signer }> {
   const evaluator = Keypair.fromSecret(state.evaluator!);
   const fn = xdr.SorobanAuthorizationEntry.fromXDR(entryB64, "base64").rootInvocation.function;
@@ -318,7 +383,7 @@ async function evaluate(
       evaluator: { id: "https://evaluator.example", alg: "ed25519", key: Buffer.from(evaluator.rawPublicKey()).toString("base64") },
       payer: `${NETWORK}:${payment.payer}`,
       payee: { account: `${NETWORK}:${payment.payee}` },
-      amount: { value: payment.amount, asset: `${NETWORK}/sep41:${NATIVE_SAC}`, decimals: 7 },
+      amount: { value: payment.amount, asset: `${NETWORK}/sep41:${payment.sac}`, decimals: 7 },
       rail: { protocol: "x402", network: NETWORK },
       policyHash: await sha256Hex("probe policy: cap 5 USD per payment"),
       offerHash: await sha256Hex(offer),
@@ -330,15 +395,17 @@ async function evaluate(
   return { verdict, signer: Ed25519Signer.fromSecret(evaluator.secret(), ED25519_VERIFIER) };
 }
 
-async function pay(flags: Set<string>, amountXlm: bigint): Promise<void> {
-  const { account, ruleId } = state;
+async function pay(flags: Set<string>, units: bigint, key: AssetKey): Promise<void> {
+  const { account } = state;
+  const ruleId = state.rules?.[key];
+  const { sac } = ASSETS[key];
   if (!account || ruleId === undefined) throw new Error("run setup first");
   const payee = Keypair.fromSecret(state.payee!).publicKey();
-  const amount = String(amountXlm * STROOPS);
+  const amount = String(units * STROOPS); // XLM and USDC both have 7 decimals on Stellar
   const requirements = {
     scheme: "exact",
     network: NETWORK,
-    asset: NATIVE_SAC,
+    asset: sac,
     amount,
     payTo: payee,
     maxTimeoutSeconds: 300,
@@ -348,7 +415,7 @@ async function pay(flags: Set<string>, amountXlm: bigint): Promise<void> {
 
   const transfer = (auth?: xdr.SorobanAuthorizationEntry[]): xdr.Operation =>
     Operation.invokeContractFunction({
-      contract: NATIVE_SAC,
+      contract: sac,
       function: "transfer",
       args: [addr(account), addr(payee), nativeToScVal(BigInt(amount), { type: "i128" })],
       ...(auth && { auth }),
@@ -369,7 +436,7 @@ async function pay(flags: Set<string>, amountXlm: bigint): Promise<void> {
   let signedB64 = await signAuthEntryWithSigners(unsigned.toXDR("base64"), [agent], options);
   let verdict: Verdict | undefined;
   if (!flags.has("--no-evaluator")) {
-    const review = await evaluate(signedB64, expiration, ruleId, offer, { payer: account, payee, amount });
+    const review = await evaluate(signedB64, expiration, ruleId, offer, { payer: account, payee, amount, sac });
     verdict = review.verdict;
     signedB64 = await signAuthEntryWithSigners(signedB64, [review.signer], options);
     const check = await verifyVerdict(verdict, {
@@ -387,16 +454,18 @@ async function pay(flags: Set<string>, amountXlm: bigint): Promise<void> {
   const signed = xdr.SorobanAuthorizationEntry.fromXDR(signedB64, "base64");
 
   // Enforcing simulation: runs __check_auth, the KYP policy and the oracle read.
-  let enforced: rpc.Api.SimulateTransactionSuccessResponse;
+  // With --force a rejected payment is sent to the facilitator anyway, as a
+  // dishonest client would, assembled from the unsigned simulation.
+  let enforced: rpc.Api.SimulateTransactionSuccessResponse = sim;
   try {
     enforced = await simulate(transfer([signed]), NULL_ACCOUNT);
   } catch (error) {
     const message = (error as Error).message;
     const codes = [...new Set(message.match(/Error\(Contract, #\d+\)/g) ?? [])];
     log("REJECTED in simulation", codes.length > 0 ? codes.join(" ") : message.split("\n")[0]);
-    return;
+    if (!flags.has("--force")) return;
   }
-  log("simulation accepted the signed transfer, resource fee", `${enforced.minResourceFee} stroops`);
+  if (enforced !== sim) log("simulation accepted the signed transfer, resource fee", `${enforced.minResourceFee} stroops`);
 
   if (flags.has("--local")) {
     const operator = Keypair.fromSecret(state.operator!);
@@ -411,31 +480,63 @@ async function pay(flags: Set<string>, amountXlm: bigint): Promise<void> {
     .build();
   const transaction = rpc.assembleTransaction(tx, enforced).build().toXDR();
 
-  const key = process.env.KYP_FACILITATOR_API_KEY;
-  if (!key) throw new Error("set KYP_FACILITATOR_API_KEY");
-  const headers = { Authorization: `Bearer ${key}` };
-  const facilitator = new HTTPFacilitatorClient({
-    url: FACILITATOR_URL,
-    createAuthHeaders: async () => ({ verify: headers, settle: headers, supported: headers }),
-  });
+  // What a dishonest client could attach instead of the verdict for this transfer.
+  let attached = verdict;
+  if (flags.has("--strip-verdict")) attached = undefined;
+  if (flags.has("--foreign-verdict")) {
+    // A genuine verdict for the same payer, payee and amount, bound to another authorization.
+    const other = await evaluate(signedB64, expiration + 1, ruleId, offer, { payer: account, payee, amount, sac });
+    attached = other.verdict;
+  }
   const payload = {
     x402Version: 2,
     resource: { url: "https://store.example/probe", description: "KYP testnet probe", mimeType: "application/json" },
     accepted: requirements,
     payload: { transaction },
-    ...(verdict && { extensions: { kyp: { info: { verdict }, schema: {} } } }),
+    ...(attached && { extensions: { kyp: kypVerdictExtension(attached) } }),
   };
+
+  let facilitator: Pick<HTTPFacilitatorClient, "verify" | "settle">;
+  if (flags.has("--own")) {
+    // The KYP facilitator of apps/facilitator, in process. The operator pays fees.
+    const evaluatorKey = Buffer.from(Keypair.fromSecret(state.evaluator!).rawPublicKey()).toString("base64");
+    const strangerKey = Buffer.from(Keypair.random().rawPublicKey()).toString("base64");
+    facilitator = createKypFacilitator({
+      network: NETWORK,
+      networkPassphrase: PASSPHRASE,
+      feePayerSecret: state.operator!,
+      trustedKeys: [flags.has("--untrusted") ? strangerKey : evaluatorKey],
+    }) as never;
+  } else {
+    const apiKey = process.env.KYP_FACILITATOR_API_KEY;
+    if (!apiKey) throw new Error("set KYP_FACILITATOR_API_KEY");
+    const headers = { Authorization: `Bearer ${apiKey}` };
+    facilitator = new HTTPFacilitatorClient({
+      url: FACILITATOR_URL,
+      createAuthHeaders: async () => ({ verify: headers, settle: headers, supported: headers }),
+    });
+  }
   const verified = await facilitator.verify(payload as never, requirements as never);
   log("facilitator verify", verified);
-  if (!verified.isValid) return;
-  const settled = await facilitator.settle(payload as never, requirements as never);
-  log("facilitator settle", settled);
+  if (!verified.isValid && !flags.has("--force")) return;
+  try {
+    const settled = await facilitator.settle(payload as never, requirements as never);
+    log("facilitator settle", settled);
+    if (settled.success && flags.has("--own")) {
+      log("same payload again, verify", await facilitator.verify(payload as never, requirements as never));
+    }
+  } catch (error) {
+    log("facilitator settle threw", (error as Error).message.split("\n")[0]);
+  }
 }
 
 const [command, ...rest] = process.argv.slice(2);
 const flags = new Set(rest.filter((a) => a.startsWith("--")));
 const amountIndex = rest.indexOf("--amount");
-const amountXlm = amountIndex >= 0 ? BigInt(rest[amountIndex + 1] ?? "1") : 1n;
+const units = amountIndex >= 0 ? BigInt(rest[amountIndex + 1] ?? "1") : 1n;
+const assetIndex = rest.indexOf("--asset");
+const assetKey = (assetIndex >= 0 ? rest[assetIndex + 1] : "xlm") as AssetKey;
+if (!(assetKey in ASSETS)) throw new Error("--asset must be xlm or usdc");
 if (command === "setup") await setup();
-else if (command === "pay") await pay(flags, amountXlm);
-else console.log("usage: node probe.ts setup | pay [--no-evaluator] [--amount N] [--local]");
+else if (command === "pay") await pay(flags, units, assetKey);
+else console.log("usage: node probe.ts setup | pay [--asset xlm|usdc] [--amount N] [--no-evaluator] [--local] [--force] [--own [--strip-verdict|--foreign-verdict|--untrusted]]");

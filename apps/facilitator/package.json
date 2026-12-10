@@ -1,0 +1,24 @@
+{
+  "name": "@kyp/facilitator",
+  "version": "0.0.1",
+  "private": true,
+  "description": "x402 facilitator for Stellar that settles only payments carrying a valid KYP verdict.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "@x402/core": "^2.33.0",
+    "@x402/stellar": "^2.33.0",
+    "kyp-protocol": "workspace:*",
+    "smart-account-kit": "0.11.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -18,7 +18,8 @@ especificación está en v0 y va a cambiar.
 | Vectores de conformidad (`vectors/`) | 29 casos |
 | Verificador y emisor en TypeScript (`packages/kyp`) | Probado contra los vectores |
 | Contrato de política Soroban (`contracts/kyp-policy`) | Con pruebas unitarias, sin desplegar |
-| Utilidades de la extensión x402 | Solo formatos; ningún facilitador lee el veredicto todavía |
+| Utilidades de la extensión x402 | Las usa el facilitador KYP de abajo |
+| Facilitador KYP (`apps/facilitator`) | La compuerta funciona en testnet, en proceso; sin servidor HTTP todavía |
 
 ## Probarlo
 

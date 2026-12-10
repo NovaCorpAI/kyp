@@ -275,11 +275,21 @@ OpenZeppelin hosted facilitator, which verified and settled a payment from such 
   evaluator's signature.
 - The payer builds the transfer transaction itself and sends it as the x402 payload, because
   the stock x402 client signs for plain accounts only.
-- A facilitator caps the fee it will pay. The first payment after an account was deployed cost
-  about 77 times the next one (1,433,401 against 18,515 stroops) and exceeded that cap. The
-  cause was not isolated; storage lifetime extension on first use is the likely one. An operator
-  SHOULD make one self-paid payment after deployment before routing payments through a
-  facilitator.
+- A facilitator caps the fee it will pay. The first payment under each payment rule cost far more
+  than the following ones (1,433,401 against 18,515 stroops for XLM, 791,621 against 18,757 for
+  USDC) and exceeded that cap. The cause was not isolated; storage lifetime extension on first
+  use is the likely one. An operator SHOULD make one self-paid payment under each rule before
+  routing payments through a facilitator.
+- A facilitator that does not implement KYP still rejects a payment the policy rejects, because
+  its own simulation fails. Sent to the hosted facilitator anyway, a payment without the
+  evaluator's signature and one above the cap were both refused at verify and at settle.
+- The cap is valued by the oracle, so it is not a count of tokens: with USDC priced at 1.0006
+  USD, a transfer of 5 USDC was rejected under a 5 USD cap and one of 4 USDC settled.
+
+A facilitator that implements KYP (`apps/facilitator`) additionally requires the verdict, takes
+the payer, payee, amount and token from the transaction itself, and requires
+`binding.payloadHash` to equal the auth digest of the payer's authorization entry. It adds the
+codes `KYP_VERDICT_MISSING`, `KYP_UNSUPPORTED_TRANSACTION` and `KYP_BINDING_MISMATCH`.
 
 ### 7.4 Other profiles
 
