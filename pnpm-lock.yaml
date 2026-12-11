@@ -32,6 +32,9 @@ importers:
       typescript:
         specifier: ^5.9.0
         version: 5.9.3
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@24.19.4)
 
   examples/testnet-probe:
     dependencies:

@@ -13,7 +13,12 @@ node probe.ts pay                             # hosted x402 facilitator (needs K
 node probe.ts pay --force --no-evaluator      # sends a rejected payment to the facilitator anyway
 node probe.ts pay --asset usdc --own          # the KYP facilitator of apps/facilitator, in process
 node probe.ts pay --asset usdc --own --strip-verdict | --foreign-verdict | --untrusted
+node probe.ts pay --asset usdc --replay       # after settling, present the same payload again
+node probe.ts sweep                           # owner takes every USDC left in the account
 ```
+
+`KYP_FACILITATOR_URL` points `pay` at another facilitator, for example the KYP facilitator
+running as a service (`apps/facilitator`, `http://127.0.0.1:4021`).
 
 `--asset usdc` works with every command; the default is XLM. `PROBE_DEBUG=1` prints the
 resources and contract events of each simulation.
@@ -40,4 +45,41 @@ Two things had to be true for a facilitator to accept a payment:
    (XLM rule) and 791,621 (USDC rule) in resource fees, above the facilitator's ceiling
    (`invalid_exact_stellar_payload_fee_exceeds_maximum`); the following ones cost about 18,700.
 
-Testnet only. Keys are generated locally into `.state.json`, which is ignored by git.
+`sweep` is signed by the operator under the account's default rule. The owner keeps full control
+of the funds; the KYP rule limits what the agent key can do, and the agent key is in no other rule.
+
+Keys are generated locally into `.state.json` (`.state.mainnet.json` on mainnet), ignored by git.
+
+## Mainnet
+
+The same script runs on mainnet with `KYP_NETWORK=mainnet`. It moves real funds and the policy
+contract is unaudited, so it refuses to start without `KYP_ALLOW_MAINNET=yes`, and it creates
+nothing out of thin air: the owner funds the operator from their own wallet and names their own
+wallet as the payee, so every payment of the demo returns to them.
+
+```bash
+node preflight-mainnet.ts        # read only: checks every address below, sends nothing
+
+export KYP_NETWORK=mainnet KYP_ALLOW_MAINNET=yes
+export KYP_PAYEE=G...            # your own wallet, with a USDC trustline
+node probe.ts setup              # prints the operator address and waits for 35 XLM
+node probe.ts setup              # opens the operator's USDC trustline and waits for 5 USDC
+node probe.ts setup              # uploads the policy, deploys both contracts, adds the USDC rule
+node probe.ts pay --amount 1 --local          # first payment under the rule, paid by the operator
+node probe.ts pay --amount 1 --own --replay   # KYP facilitator settles, then refuses the replay
+node probe.ts pay --amount 1 --no-evaluator   # rejected, #4205
+node probe.ts pay --amount 5                  # 5 USDC is worth more than 5 USD: rejected, #4211
+node probe.ts sweep                           # the rest goes back to your wallet
+```
+
+Checked on mainnet, read only, on 2026-12-10 (`preflight-mainnet.ts`):
+
+| What | Value |
+| --- | --- |
+| Smart account WASM (stellar-accounts v0.8.0) | `c514d35e…04b9e1`, already uploaded |
+| Ed25519 verifier | `CBOOZV2BK5OETGL4Q4KGEBESPRLJFN7DOFWDT7OZGLD7EQEZUVOWUEMC` |
+| USDC token contract | `CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75` |
+| Reflector feed (base USD, 14 decimals, 300 s) | `CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN`, USDC at 1.00056 USD |
+| Uploading the policy (19,400 bytes) | 23.25 XLM by simulation; deploying the account, 0.17 XLM |
+
+Nothing has been deployed on mainnet yet.

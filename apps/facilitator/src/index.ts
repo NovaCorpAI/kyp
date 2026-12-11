@@ -11,8 +11,16 @@ import { createEd25519Signer } from "@x402/stellar";
 import { ExactStellarScheme } from "@x402/stellar/exact/facilitator";
 import { readKypVerdict } from "kyp-protocol";
 import { kypGate, type GateOptions } from "./gate.ts";
+import { memoryStore, type SettledStore } from "./store.ts";
 
 export { kypGate, type GateCode, type GateOptions, type GateResult } from "./gate.ts";
+export { memoryStore, sqliteStore, type SettledStore } from "./store.ts";
+export {
+  createFacilitatorServer,
+  type FacilitatorLike,
+  type HttpErrorCode,
+  type ServerOptions,
+} from "./server.ts";
 
 export interface KypFacilitatorOptions extends Omit<GateOptions, "hasSettled"> {
   /** CAIP-2 network id: `stellar:testnet` or `stellar:pubnet`. */
@@ -21,16 +29,21 @@ export interface KypFacilitatorOptions extends Omit<GateOptions, "hasSettled"> {
   feePayerSecret: string;
   /** Ceiling for the fee of one settlement, in stroops. */
   maxTransactionFeeStroops?: number;
+  /** Custom Soroban RPC endpoint. Required on mainnet, where there is no public default. */
+  rpcUrl?: string;
+  /** Where settled verdict ids are kept. Defaults to memory. */
+  store?: SettledStore;
 }
 
-/** Builds the facilitator. Settled verdict ids are kept in memory. */
+/** Builds the facilitator. */
 export function createKypFacilitator(options: KypFacilitatorOptions): x402Facilitator {
-  const settled = new Set<string>();
-  const gate = kypGate({ ...options, hasSettled: (id, key) => settled.has(`${key}:${id}`) });
+  const store = options.store ?? memoryStore();
+  const gate = kypGate({ ...options, hasSettled: (id, key) => store.has(id, key) });
   const scheme = new ExactStellarScheme([createEd25519Signer(options.feePayerSecret, options.network)], {
     ...(options.maxTransactionFeeStroops !== undefined && {
       maxTransactionFeeStroops: options.maxTransactionFeeStroops,
     }),
+    ...(options.rpcUrl !== undefined && { rpcConfig: { url: options.rpcUrl } }),
   });
 
   const before = async (context: { paymentPayload: unknown; requirements: { network: string } }) => {
@@ -50,6 +63,6 @@ export function createKypFacilitator(options: KypFacilitatorOptions): x402Facili
         | undefined;
       const id = verdict?.body?.id;
       const key = verdict?.body?.evaluator?.key;
-      if (id && key) settled.add(`${key}:${id}`);
+      if (id && key) await store.add(id, key);
     });
 }

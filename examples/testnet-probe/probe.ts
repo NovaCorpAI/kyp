@@ -8,7 +8,8 @@
  *   node probe.ts pay --amount 900   above the cap (must be rejected)
  *   node probe.ts pay --local        submit ourselves instead of the facilitator
  *
- * Testnet only. Keys are generated locally and kept in .state.json (ignored).
+ * Testnet by default; KYP_NETWORK=mainnet with KYP_ALLOW_MAINNET=yes runs on mainnet
+ * (see README). Keys are generated locally and kept in .state.json (ignored).
  * The facilitator key is read from KYP_FACILITATOR_API_KEY.
  */
 import { randomBytes } from "node:crypto";
@@ -26,6 +27,7 @@ import {
   Operation,
   rpc,
   scValToNative,
+  StrKey,
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
@@ -39,30 +41,68 @@ import {
   type SignAuthEntryWithSignersOptions,
 } from "smart-account-kit";
 
-const RPC_URL = "https://soroban-testnet.stellar.org";
-const PASSPHRASE = Networks.TESTNET;
-const NETWORK = "stellar:testnet";
-const FACILITATOR_URL = process.env.KYP_FACILITATOR_URL ?? "https://channels.openzeppelin.com/x402/testnet";
-// stellar-accounts v0.8.0 artifacts published by stellar/smart-account-kit (demo/.env.example).
+const MAINNET = process.env.KYP_NETWORK === "mainnet";
+if (MAINNET && process.env.KYP_ALLOW_MAINNET !== "yes") {
+  throw new Error("mainnet moves real funds and this contract is unaudited: set KYP_ALLOW_MAINNET=yes to go on");
+}
+// Mainnet addresses are checked, read only, by preflight-mainnet.ts.
+const NET = MAINNET
+  ? {
+      rpcUrl: process.env.KYP_RPC_URL ?? "https://mainnet.sorobanrpc.com",
+      horizonUrl: "https://horizon.stellar.org",
+      passphrase: Networks.PUBLIC,
+      caip2: "stellar:pubnet",
+      facilitatorUrl: "https://channels.openzeppelin.com/x402",
+      ed25519Verifier: "CBOOZV2BK5OETGL4Q4KGEBESPRLJFN7DOFWDT7OZGLD7EQEZUVOWUEMC",
+      nativeSac: "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+      reflector: "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+      usdcIssuer: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      usdcSac: "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+      stateFile: "./.state.mainnet.json",
+    }
+  : {
+      rpcUrl: "https://soroban-testnet.stellar.org",
+      horizonUrl: "https://horizon-testnet.stellar.org",
+      passphrase: Networks.TESTNET,
+      caip2: "stellar:testnet",
+      facilitatorUrl: "https://channels.openzeppelin.com/x402/testnet",
+      ed25519Verifier: "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4",
+      nativeSac: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      reflector: "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+      usdcIssuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      usdcSac: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      stateFile: "./.state.json",
+    };
+const RPC_URL = NET.rpcUrl;
+const PASSPHRASE = NET.passphrase;
+const NETWORK = NET.caip2 as `${string}:${string}`;
+const FACILITATOR_URL = process.env.KYP_FACILITATOR_URL ?? NET.facilitatorUrl;
+// stellar-accounts v0.8.0 artifacts published by stellar/smart-account-kit, same hash on both networks.
 const ACCOUNT_WASM_HASH = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
-const ED25519_VERIFIER = "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4";
+const ED25519_VERIFIER = NET.ed25519Verifier;
 const DIGEST_SCHEME = "preimage-v1";
-const NATIVE_SAC = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
-const REFLECTOR = "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63";
-// Circle's testnet USDC and its Stellar Asset Contract.
-const USDC = new Asset("USDC", "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
-const USDC_SAC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
+const NATIVE_SAC = NET.nativeSac;
+const REFLECTOR = NET.reflector;
+// Circle's USDC and its Stellar Asset Contract.
+const USDC = new Asset("USDC", NET.usdcIssuer);
+const USDC_SAC = NET.usdcSac;
+/** USDC the smart account is funded with. On mainnet it comes from the owner's own wallet. */
+const FUND_USDC = BigInt(process.env.KYP_FUND_USDC ?? (MAINNET ? "5" : "15"));
 /** Payment assets: token contract and the symbol Reflector prices it under. */
 const ASSETS = {
   xlm: { sac: NATIVE_SAC, oracle: "XLM" },
   usdc: { sac: USDC_SAC, oracle: "USDC" },
 } as const;
 type AssetKey = keyof typeof ASSETS;
+/** Mainnet runs the USDC rule only: every rule costs real fees. */
+const ACTIVE_ASSETS: AssetKey[] = MAINNET ? ["usdc"] : ["xlm", "usdc"];
+/** XLM the operator needs on mainnet: about 23.3 to upload the policy, the rest for deploys, rules and fees. */
+const MAINNET_MIN_XLM = 35;
 const NULL_ACCOUNT = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 const POLICY_WASM = fileURLToPath(
   new URL("../../target/wasm32v1-none/release/kyp_policy.wasm", import.meta.url),
 );
-const STATE_PATH = fileURLToPath(new URL("./.state.json", import.meta.url));
+const STATE_PATH = fileURLToPath(new URL(NET.stateFile, import.meta.url));
 const CAP_USD = 5n * 10_000_000n; // 5 USD, 7 decimals
 const STROOPS = 10_000_000n;
 
@@ -71,6 +111,8 @@ interface State {
   agent?: string;
   evaluator?: string;
   payee?: string;
+  /** Mainnet: public address that receives the payments (the owner's own wallet). */
+  payeeAddress?: string;
   policy?: string;
   account?: string;
   /** Payment rule id per asset. */
@@ -88,6 +130,13 @@ if (state.ruleId !== undefined) {
 }
 const save = (): void => writeFileSync(STATE_PATH, `${JSON.stringify(state, null, 2)}\n`);
 const log = (step: string, detail: unknown = ""): void => console.log(`[probe] ${step}`, detail);
+
+/** Who gets paid: a throwaway account on testnet, the owner's own wallet on mainnet. */
+const payeeAddress = (): string => {
+  const address = state.payeeAddress ?? (state.payee ? Keypair.fromSecret(state.payee).publicKey() : undefined);
+  if (!address) throw new Error("run setup first");
+  return address;
+};
 
 const sym = (s: string): xdr.ScVal => xdr.ScVal.scvSymbol(s);
 const addr = (a: string): xdr.ScVal => new Address(a).toScVal();
@@ -114,7 +163,7 @@ async function wait(hashHex: string): Promise<rpc.Api.GetSuccessfulTransactionRe
 /** Simulates, assembles, signs with a classic account and submits one operation. */
 async function submit(op: xdr.Operation, source: Keypair): Promise<xdr.ScVal | undefined> {
   const tx = new TransactionBuilder(await server.getAccount(source.publicKey()), {
-    fee: "10000000",
+    fee: MAINNET ? "1000000" : "10000000",
     networkPassphrase: PASSPHRASE,
   })
     .addOperation(op)
@@ -129,7 +178,7 @@ async function submit(op: xdr.Operation, source: Keypair): Promise<xdr.ScVal | u
 
 /** Signs and submits classic operations (trustlines, exchange). */
 async function submitClassic(ops: xdr.Operation[], source: Keypair): Promise<void> {
-  const horizon = new Horizon.Server("https://horizon-testnet.stellar.org");
+  const horizon = new Horizon.Server(NET.horizonUrl);
   const builder = new TransactionBuilder(await horizon.loadAccount(source.publicKey()), {
     fee: "1000",
     networkPassphrase: PASSPHRASE,
@@ -216,31 +265,87 @@ function signAdminEntry(e: xdr.SorobanAuthorizationEntry, operator: Keypair, exp
   });
 }
 
+/** Classic balances of an account, or undefined when the account does not exist yet. */
+async function balances(publicKey: string): Promise<{ xlm: number; usdc: number | undefined } | undefined> {
+  const horizon = new Horizon.Server(NET.horizonUrl);
+  try {
+    const account = await horizon.loadAccount(publicKey);
+    const native = account.balances.find((b) => b.asset_type === "native");
+    const usdc = account.balances.find(
+      (b) => "asset_code" in b && b.asset_code === "USDC" && b.asset_issuer === NET.usdcIssuer,
+    );
+    return { xlm: Number(native?.balance ?? "0"), usdc: usdc ? Number(usdc.balance) : undefined };
+  } catch (error) {
+    if ((error as { response?: { status?: number } }).response?.status === 404) return undefined;
+    throw error;
+  }
+}
+
+/**
+ * Mainnet: nothing is created out of thin air. The owner funds the operator
+ * from their own wallet and names their own wallet as the payee, so every
+ * payment of the demo goes back to them. Returns false while funds are missing.
+ */
+async function mainnetFunding(operator: Keypair): Promise<boolean> {
+  const payee = process.env.KYP_PAYEE ?? state.payeeAddress;
+  if (!payee || !StrKey.isValidEd25519PublicKey(payee)) {
+    throw new Error("set KYP_PAYEE to the public address (G...) of your own wallet: it receives the payments");
+  }
+  if (payee === operator.publicKey()) throw new Error("KYP_PAYEE must differ from the operator");
+  state.payeeAddress = payee;
+  save();
+  log("payee (your wallet)", payee);
+  const payeeFunds = await balances(payee);
+  if (payeeFunds?.usdc === undefined) {
+    throw new Error("the payee wallet has no USDC trustline on mainnet, so it could not be paid");
+  }
+
+  const funds = await balances(operator.publicKey());
+  if (!state.policy && (funds?.xlm ?? 0) < MAINNET_MIN_XLM) {
+    log(`WAITING: send ${MAINNET_MIN_XLM} XLM to the operator from your own wallet, then run setup again`);
+    log("operator balance", funds ? `${funds.xlm} XLM` : "account not created yet");
+    return false;
+  }
+  if (state.usdcFunded) return true;
+  if (funds?.usdc === undefined) {
+    await submitClassic([Operation.changeTrust({ asset: USDC })], operator);
+    log("operator can now receive USDC");
+  }
+  if ((funds?.usdc ?? 0) < Number(FUND_USDC)) {
+    log(`WAITING: send ${FUND_USDC} USDC to the operator from your own wallet, then run setup again`);
+    log("operator balance", `${funds?.usdc ?? 0} USDC`);
+    return false;
+  }
+  return true;
+}
+
 async function setup(): Promise<void> {
   const operator = state.operator ? Keypair.fromSecret(state.operator) : Keypair.random();
   const agent = state.agent ? Keypair.fromSecret(state.agent) : Keypair.random();
   const evaluator = state.evaluator ? Keypair.fromSecret(state.evaluator) : Keypair.random();
-  const payee = state.payee ? Keypair.fromSecret(state.payee) : Keypair.random();
-  Object.assign(state, {
-    operator: operator.secret(),
-    agent: agent.secret(),
-    evaluator: evaluator.secret(),
-    payee: payee.secret(),
-  });
+  Object.assign(state, { operator: operator.secret(), agent: agent.secret(), evaluator: evaluator.secret() });
   save();
-  await Promise.all([fund(operator.publicKey()), fund(payee.publicKey())]);
+  log("network", NETWORK);
   log("operator", operator.publicKey());
-  log("payee", payee.publicKey());
+  if (MAINNET) {
+    if (!(await mainnetFunding(operator))) return;
+  } else {
+    const payee = state.payee ? Keypair.fromSecret(state.payee) : Keypair.random();
+    state.payee = payee.secret();
+    save();
+    await Promise.all([fund(operator.publicKey()), fund(payee.publicKey())]);
+    log("payee", payee.publicKey());
+  }
 
   const price = await simulate(
     Operation.invokeContractFunction({
       contract: REFLECTOR,
       function: "lastprice",
-      args: [xdr.ScVal.scvVec([sym("Other"), sym("XLM")])],
+      args: [xdr.ScVal.scvVec([sym("Other"), sym("USDC")])],
     }),
     operator.publicKey(),
   );
-  log("reflector XLM price", scValToNative(price.result!.retval));
+  log("reflector USDC price", scValToNative(price.result!.retval));
 
   if (!state.policy) {
     const wasm = readFileSync(POLICY_WASM);
@@ -271,48 +376,52 @@ async function setup(): Promise<void> {
     );
     state.account = Address.fromScVal(ret!).toString();
     save();
-    await submit(
-      Operation.invokeContractFunction({
-        contract: NATIVE_SAC,
-        function: "transfer",
-        args: [addr(operator.publicKey()), addr(state.account), nativeToScVal(200n * STROOPS, { type: "i128" })],
-      }),
-      operator,
-    );
+    if (!MAINNET) {
+      await submit(
+        Operation.invokeContractFunction({
+          contract: NATIVE_SAC,
+          function: "transfer",
+          args: [addr(operator.publicKey()), addr(state.account), nativeToScVal(200n * STROOPS, { type: "i128" })],
+        }),
+        operator,
+      );
+    }
   }
   log("smart account", state.account);
 
   if (!state.usdcFunded) {
-    // Testnet USDC is bought with XLM on the testnet exchange; the smart
-    // account is a contract and needs no trustline, the payee does.
-    await submitClassic(
-      [
-        Operation.changeTrust({ asset: USDC }),
-        Operation.pathPaymentStrictReceive({
-          sendAsset: Asset.native(),
-          sendMax: "100",
-          destination: operator.publicKey(),
-          destAsset: USDC,
-          destAmount: "20",
-        }),
-      ],
-      operator,
-    );
-    await submitClassic([Operation.changeTrust({ asset: USDC })], payee);
+    if (!MAINNET) {
+      // Testnet USDC is bought with XLM on the testnet exchange; the smart
+      // account is a contract and needs no trustline, the payee does.
+      await submitClassic(
+        [
+          Operation.changeTrust({ asset: USDC }),
+          Operation.pathPaymentStrictReceive({
+            sendAsset: Asset.native(),
+            sendMax: "100",
+            destination: operator.publicKey(),
+            destAsset: USDC,
+            destAmount: "20",
+          }),
+        ],
+        operator,
+      );
+      await submitClassic([Operation.changeTrust({ asset: USDC })], Keypair.fromSecret(state.payee!));
+    }
     await submit(
       Operation.invokeContractFunction({
         contract: USDC_SAC,
         function: "transfer",
-        args: [addr(operator.publicKey()), addr(state.account!), nativeToScVal(15n * STROOPS, { type: "i128" })],
+        args: [addr(operator.publicKey()), addr(state.account!), nativeToScVal(FUND_USDC * STROOPS, { type: "i128" })],
       }),
       operator,
     );
     state.usdcFunded = true;
     save();
   }
-  log("smart account funded with 15 USDC");
+  log(`smart account funded with ${FUND_USDC} USDC`);
 
-  for (const key of Object.keys(ASSETS) as AssetKey[]) {
+  for (const key of ACTIVE_ASSETS) {
     if (state.rules?.[key] !== undefined) continue;
     const asset = ASSETS[key];
     const params = xdr.ScVal.scvMap([
@@ -400,7 +509,7 @@ async function pay(flags: Set<string>, units: bigint, key: AssetKey): Promise<vo
   const ruleId = state.rules?.[key];
   const { sac } = ASSETS[key];
   if (!account || ruleId === undefined) throw new Error("run setup first");
-  const payee = Keypair.fromSecret(state.payee!).publicKey();
+  const payee = payeeAddress();
   const amount = String(units * STROOPS); // XLM and USDC both have 7 decimals on Stellar
   const requirements = {
     scheme: "exact",
@@ -506,6 +615,7 @@ async function pay(flags: Set<string>, units: bigint, key: AssetKey): Promise<vo
       networkPassphrase: PASSPHRASE,
       feePayerSecret: state.operator!,
       trustedKeys: [flags.has("--untrusted") ? strangerKey : evaluatorKey],
+      ...(MAINNET && { rpcUrl: RPC_URL }),
     }) as never;
   } else {
     const apiKey = process.env.KYP_FACILITATOR_API_KEY;
@@ -522,7 +632,7 @@ async function pay(flags: Set<string>, units: bigint, key: AssetKey): Promise<vo
   try {
     const settled = await facilitator.settle(payload as never, requirements as never);
     log("facilitator settle", settled);
-    if (settled.success && flags.has("--own")) {
+    if (settled.success && (flags.has("--own") || flags.has("--replay"))) {
       log("same payload again, verify", await facilitator.verify(payload as never, requirements as never));
     }
   } catch (error) {
@@ -530,13 +640,45 @@ async function pay(flags: Set<string>, units: bigint, key: AssetKey): Promise<vo
   }
 }
 
+/**
+ * Sends every USDC left in the smart account to the payee. The operator signs
+ * under the account's default rule: the owner keeps full control of the funds,
+ * the KYP rule only limits what the agent can do.
+ */
+async function sweep(): Promise<void> {
+  const { account } = state;
+  if (!account) throw new Error("run setup first");
+  const operator = Keypair.fromSecret(state.operator!);
+  const payee = payeeAddress();
+  const balance = await simulate(
+    Operation.invokeContractFunction({ contract: USDC_SAC, function: "balance", args: [addr(account)] }),
+    operator.publicKey(),
+  );
+  const amount = scValToNative(balance.result!.retval) as bigint;
+  log("smart account USDC balance, in units of 0.0000001", String(amount));
+  if (amount === 0n) return;
+  const transfer = (auth?: xdr.SorobanAuthorizationEntry[]): xdr.Operation =>
+    Operation.invokeContractFunction({
+      contract: USDC_SAC,
+      function: "transfer",
+      args: [addr(account), addr(payee), nativeToScVal(amount, { type: "i128" })],
+      ...(auth && { auth }),
+    });
+  const sim = await simulate(transfer(), operator.publicKey());
+  const expiration = (await server.getLatestLedger()).sequence + 200;
+  const signed = (sim.result?.auth ?? []).map((e) => signAdminEntry(e, operator, expiration));
+  await submit(transfer(signed), operator);
+  log("SWEPT to the payee", payee);
+}
+
 const [command, ...rest] = process.argv.slice(2);
 const flags = new Set(rest.filter((a) => a.startsWith("--")));
 const amountIndex = rest.indexOf("--amount");
 const units = amountIndex >= 0 ? BigInt(rest[amountIndex + 1] ?? "1") : 1n;
 const assetIndex = rest.indexOf("--asset");
-const assetKey = (assetIndex >= 0 ? rest[assetIndex + 1] : "xlm") as AssetKey;
-if (!(assetKey in ASSETS)) throw new Error("--asset must be xlm or usdc");
+const assetKey = (assetIndex >= 0 ? rest[assetIndex + 1] : ACTIVE_ASSETS[0]) as AssetKey;
+if (!ACTIVE_ASSETS.includes(assetKey)) throw new Error(`--asset must be one of ${ACTIVE_ASSETS.join(", ")}`);
 if (command === "setup") await setup();
 else if (command === "pay") await pay(flags, units, assetKey);
-else console.log("usage: node probe.ts setup | pay [--asset xlm|usdc] [--amount N] [--no-evaluator] [--local] [--force] [--own [--strip-verdict|--foreign-verdict|--untrusted]]");
+else if (command === "sweep") await sweep();
+else console.log("usage: node probe.ts setup | sweep | pay [--asset xlm|usdc] [--amount N] [--no-evaluator] [--local] [--force] [--replay] [--own [--strip-verdict|--foreign-verdict|--untrusted]]");

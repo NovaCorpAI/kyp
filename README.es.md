@@ -19,7 +19,7 @@ especificación está en v0 y va a cambiar.
 | Verificador y emisor en TypeScript (`packages/kyp`) | Probado contra los vectores |
 | Contrato de política Soroban (`contracts/kyp-policy`) | Con pruebas unitarias, sin desplegar |
 | Utilidades de la extensión x402 | Las usa el facilitador KYP de abajo |
-| Facilitador KYP (`apps/facilitator`) | La compuerta funciona en testnet, en proceso; sin servidor HTTP todavía |
+| Facilitador KYP (`apps/facilitator`) | Servicio HTTP (`/verify`, `/settle`, `/supported`) que liquida en testnet; 30 tests |
 
 ## Probarlo
 

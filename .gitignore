@@ -16,3 +16,4 @@ coverage/
 test_snapshots/
 # local state of the testnet probe (holds testnet secrets)
 .state.json
+.state.*.json

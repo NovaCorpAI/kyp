@@ -19,7 +19,7 @@ at v0 and will change.
 | TypeScript verifier and issuer (`packages/kyp`) | Tested against the vectors |
 | Soroban policy contract (`contracts/kyp-policy`) | Unit tested, not deployed |
 | x402 extension helpers | Used by the KYP facilitator below |
-| KYP facilitator (`apps/facilitator`) | Gate works on testnet, in process; no HTTP server yet |
+| KYP facilitator (`apps/facilitator`) | HTTP service (`/verify`, `/settle`, `/supported`) settling on testnet; 30 tests |
 
 ## Try it
 

@@ -30,19 +30,48 @@ await facilitator.verify(paymentPayload, paymentRequirements);
 Codes it adds to the ones of spec 6.1: `KYP_VERDICT_MISSING`, `KYP_UNSUPPORTED_TRANSACTION`,
 `KYP_BINDING_MISMATCH`.
 
+## Run it as a service
+
+```sh
+cp .env.example .env   # fee payer secret, trusted evaluator keys
+node --env-file=.env src/main.ts
+```
+
+| Endpoint | Answer |
+| --- | --- |
+| `GET /supported` | Schemes and networks, as any x402 facilitator |
+| `POST /verify` | `{ isValid }`, or `{ isValid: false, invalidReason: "KYP_..." }` |
+| `POST /settle` | `{ success, transaction }`, or `{ success: false, errorReason: "KYP_..." }` |
+| `GET /health` | `{ ok: true }`, no token needed |
+
+`/verify` and `/settle` take `{ x402Version, paymentPayload, paymentRequirements }`, so a resource
+server points its x402 facilitator client at this URL and changes nothing else. A refused payment
+is an HTTP 200 with its code; HTTP errors are kept for requests the server cannot process and
+carry `{ code, message, hint }`. Each response has an `x-trace-id` header that matches one JSON
+log line.
+
+Settled verdict ids go to a SQLite file when `KYP_STORE_PATH` is set (`node:sqlite`, no native
+dependency), otherwise to memory. With `KYP_API_TOKEN` set, callers send
+`Authorization: Bearer <token>`. Mainnet is opt in (`KYP_ALLOW_MAINNET=yes`) and needs
+`KYP_RPC_URL`.
+
 ## Status
 
-Observed on Stellar testnet on 2026-12-10, in process, through `examples/testnet-probe`
-(`node probe.ts pay --asset usdc --own`):
+`pnpm --filter @kyp/facilitator test` runs 30 tests offline: 20 on the gate (each refusal code,
+with transactions signed by throwaway keys) and 10 on the HTTP server and the stores.
+
+Observed on Stellar testnet on 2026-12-10 through `examples/testnet-probe`, with the service
+running on localhost and the SQLite store
+(`KYP_FACILITATOR_URL=http://127.0.0.1:4021 node probe.ts pay --asset usdc --replay`):
 
 | Payment | Result |
 | --- | --- |
-| Valid verdict, 1 USDC | Settled, transaction `0c20ffe6a8950a4e5acf3c315a1b8b86706e9cc50b958be8133c8349ec0b4d68` |
+| Valid verdict, 1 USDC | Settled, transaction `4cf4e5a715cb5469817dc71b1a4c795fe14a7280a0142d67adb9ad7d3750b97e` |
 | Same payload again | `KYP_REPLAYED` |
-| No verdict | `KYP_VERDICT_MISSING` |
-| Verdict bound to another authorization | `KYP_BINDING_MISMATCH` |
-| Evaluator not in the trusted list | `KYP_UNTRUSTED_EVALUATOR` |
+| No verdict | `KYP_VERDICT_MISSING` at verify and at settle |
+| Verdict bound to another authorization | `KYP_BINDING_MISMATCH` at verify and at settle |
+| Evaluator not in the trusted list (in process run) | `KYP_UNTRUSTED_EVALUATOR` |
 
-Not done yet: an HTTP server (`/verify`, `/settle`, `/supported`), durable storage of settled
-verdict ids (they are kept in memory), unit tests of the gate, `hold` verdicts. The fee payer key
-pays network fees only and never holds the payer's funds. Unaudited.
+Not done yet: `hold` verdicts with an escrow route have unit tests only, no settled payment; the
+service has not run on a public host or on mainnet. The fee payer key pays network fees only and
+never holds the payer's funds. Unaudited.
