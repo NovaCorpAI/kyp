@@ -50,6 +50,34 @@ of the funds; the KYP rule limits what the agent key can do, and the agent key i
 
 Keys are generated locally into `.state.json` (`.state.mainnet.json` on mainnet), ignored by git.
 
+## Held payments (Trustless Work escrow)
+
+A `hold` verdict with `route: "escrow"` lets the agent fund one escrow and nothing else. The escrow
+is a [Trustless Work](https://www.trustlesswork.com) single release contract that names the payee as
+receiver; KYP never holds the money.
+
+```sh
+export KYP_TRUSTLESSWORK_API_KEY=...   # Trustless Work dApp, Settings, API Keys (testnet)
+node probe.ts hold --own      # deploy the escrow, evaluator issues hold, agent funds the escrow
+node probe.ts release         # owner approves: the escrow pays the payee, evaluator issues the superseding allow
+node probe.ts refund          # owner rejects instead: dispute, the resolver returns the funds to the account
+```
+
+The escrow roles belong to two keys the probe creates for the human side (`approver`, `resolver`),
+never to the agent or the evaluator. Every transaction the Trustless Work API builds is inspected
+before it is signed: one contract call, from the signer, addressed to the escrow.
+
+Observed on testnet (2026-12-11), 1 USDC each, through the KYP facilitator in process:
+
+| Step | Result |
+| --- | --- |
+| `hold` | escrow `CCD55PKQ35IFTVRCKKGLVDD2T5OKPUYS7LJAQWMCLF3E32DY5K55IBH2`, settled in tx `f5f88daf755fad1893509f68ce0e57d0a57f80a0513521f5d2d291297e04748e` |
+| `release` | payee received 0.997 USDC; superseding `allow` verdict issued |
+| `hold` then `refund` | escrow `CBBLAVWEKYDB4XO3ZCGEOOWOT6QJ7G65V4DUMCHLHYBNXL2GNBYZSQUD`, tx `b7631b8f312f58d17b36c413e2abee761a92cb1fc894dede70e4361e7c994940`; 0.997 USDC returned to the smart account |
+
+Trustless Work keeps a 0.3% protocol fee on release and on dispute resolution. The platform address
+needs a USDC trustline even with a platform fee of zero. Testnet only so far.
+
 ## Mainnet
 
 The same script runs on mainnet with `KYP_NETWORK=mainnet`. It moves real funds and the policy

@@ -71,7 +71,11 @@ running on localhost and the SQLite store
 | No verdict | `KYP_VERDICT_MISSING` at verify and at settle |
 | Verdict bound to another authorization | `KYP_BINDING_MISMATCH` at verify and at settle |
 | Evaluator not in the trusted list (in process run) | `KYP_UNTRUSTED_EVALUATOR` |
+| `hold` verdict, transfer to a Trustless Work escrow (in process run) | settled, tx `f5f88daf755fad1893509f68ce0e57d0a57f80a0513521f5d2d291297e04748e` |
 
-Not done yet: `hold` verdicts with an escrow route have unit tests only, no settled payment; the
-service has not run on a public host or on mainnet. The fee payer key pays network fees only and
+The first transfer to a new escrow creates its balance entry and cost about 336,000 stroops here,
+above the default ceiling of 50,000: raise `KYP_MAX_FEE_STROOPS` on a facilitator that settles held
+payments.
+
+Not done yet: the service has not run on a public host or on mainnet. The fee payer key pays network fees only and
 never holds the payer's funds. Unaudited.

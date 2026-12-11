@@ -7,6 +7,9 @@
  *   node probe.ts pay --no-evaluator agent signs alone (must be rejected)
  *   node probe.ts pay --amount 900   above the cap (must be rejected)
  *   node probe.ts pay --local        submit ourselves instead of the facilitator
+ *   node probe.ts hold --own         evaluator holds the payment in a Trustless Work escrow
+ *   node probe.ts release            the human approves: escrow pays the payee
+ *   node probe.ts refund             the human rejects: escrow returns the funds
  *
  * Testnet by default; KYP_NETWORK=mainnet with KYP_ALLOW_MAINNET=yes runs on mainnet
  * (see README). Keys are generated locally and kept in .state.json (ignored).
@@ -40,6 +43,7 @@ import {
   signAuthEntryWithSigners,
   type SignAuthEntryWithSignersOptions,
 } from "smart-account-kit";
+import { TRUSTLESS_WORK_URLS, trustlessWork } from "./trustlesswork.ts";
 
 const MAINNET = process.env.KYP_NETWORK === "mainnet";
 if (MAINNET && process.env.KYP_ALLOW_MAINNET !== "yes") {
@@ -118,6 +122,12 @@ interface State {
   /** Payment rule id per asset. */
   rules?: Partial<Record<AssetKey, number>>;
   usdcFunded?: boolean;
+  /** Human side of an escrow: deploys it, approves and releases. Never the agent. */
+  approver?: string;
+  /** Returns the funds when the human rejects a held payment. */
+  resolver?: string;
+  /** The payment currently waiting in escrow. */
+  hold?: { escrow: string; ref: string; units: string; verdictHash: string };
   /** Older state files: the XLM rule. */
   ruleId?: number;
 }
@@ -467,12 +477,15 @@ async function evaluate(
   ruleId: number,
   offer: string,
   payment: { payer: string; payee: string; amount: string; sac: string },
+  held?: { escrow: string; ref: string },
 ): Promise<{ verdict: Verdict; signer: Ed25519Signer }> {
   const evaluator = Keypair.fromSecret(state.evaluator!);
   const fn = xdr.SorobanAuthorizationEntry.fromXDR(entryB64, "base64").rootInvocation.function;
   if (fn.type !== "sorobanAuthorizedFunctionTypeContractFn") throw new Error("not a contract call");
   const [from, to, amount] = fn.contractFn.args.map((a) => scValToNative(a) as string | bigint);
-  const matches = from === payment.payer && to === payment.payee && String(amount) === payment.amount;
+  // Under a hold the evaluator co-signs a transfer to the escrow and to nothing else.
+  const destination = held?.escrow ?? payment.payee;
+  const matches = from === payment.payer && to === destination && String(amount) === payment.amount;
   const { authDigest } = computeEntryAuthDigest(PASSPHRASE, entryB64, expiration, [ruleId], DIGEST_SCHEME);
   const now = Date.now();
   const verdict = await signVerdict(
@@ -481,13 +494,14 @@ async function evaluate(
       id: newVerdictId(),
       issuedAt: new Date(now).toISOString(),
       expiresAt: new Date(now + 5 * 60_000).toISOString(),
-      decision: matches ? "allow" : "block",
+      decision: !matches ? "block" : held ? "hold" : "allow",
       level: 0,
       checks: [
         { type: "policy.limits", result: "pass" },
         matches
           ? { type: "offer.match", result: "pass" }
           : { type: "offer.match", result: "fail", code: "TRANSFER_DIFFERS_FROM_OFFER" },
+        ...(held ? [{ type: "payee.history", result: "flag" as const, code: "FIRST_PAYMENT_TO_PAYEE" }] : []),
       ],
       evaluator: { id: "https://evaluator.example", alg: "ed25519", key: Buffer.from(evaluator.rawPublicKey()).toString("base64") },
       payer: `${NETWORK}:${payment.payer}`,
@@ -497,6 +511,7 @@ async function evaluate(
       policyHash: await sha256Hex("probe policy: cap 5 USD per payment"),
       offerHash: await sha256Hex(offer),
       binding: { type: "stellar-auth", payloadHash: authDigest.toString("hex") },
+      ...(held && matches && { hold: { route: "escrow" as const, ref: held.ref, account: `${NETWORK}:${held.escrow}` } }),
     },
     evaluator.rawSecretKey(),
   );
@@ -504,14 +519,16 @@ async function evaluate(
   return { verdict, signer: Ed25519Signer.fromSecret(evaluator.secret(), ED25519_VERIFIER) };
 }
 
-async function pay(flags: Set<string>, units: bigint, key: AssetKey): Promise<void> {
+async function pay(flags: Set<string>, units: bigint, key: AssetKey, held?: { escrow: string; ref: string }): Promise<void> {
   const { account } = state;
   const ruleId = state.rules?.[key];
   const { sac } = ASSETS[key];
   if (!account || ruleId === undefined) throw new Error("run setup first");
   const payee = payeeAddress();
   const amount = String(units * STROOPS); // XLM and USDC both have 7 decimals on Stellar
-  const requirements = {
+  // What the payee asked for. Under a hold the money goes to the escrow that
+  // names the payee as receiver, so the settlement requirements point there.
+  const offered = {
     scheme: "exact",
     network: NETWORK,
     asset: sac,
@@ -520,13 +537,22 @@ async function pay(flags: Set<string>, units: bigint, key: AssetKey): Promise<vo
     maxTimeoutSeconds: 300,
     extra: { areFeesSponsored: true },
   };
-  const offer = JSON.stringify({ x402Version: 2, accepts: [requirements] });
+  const offer = JSON.stringify({ x402Version: 2, accepts: [offered] });
+  const destination = held?.escrow ?? payee;
+  const requirements = { ...offered, payTo: destination };
+  let verdictHash = "";
+  const remember = (): void => {
+    if (!held) return;
+    state.hold = { ...held, units: String(units), verdictHash };
+    save();
+    log("HELD in escrow", held.escrow);
+  };
 
   const transfer = (auth?: xdr.SorobanAuthorizationEntry[]): xdr.Operation =>
     Operation.invokeContractFunction({
       contract: sac,
       function: "transfer",
-      args: [addr(account), addr(payee), nativeToScVal(BigInt(amount), { type: "i128" })],
+      args: [addr(account), addr(destination), nativeToScVal(BigInt(amount), { type: "i128" })],
       ...(auth && { auth }),
     });
   const sim = await simulate(transfer(), NULL_ACCOUNT);
@@ -545,14 +571,15 @@ async function pay(flags: Set<string>, units: bigint, key: AssetKey): Promise<vo
   let signedB64 = await signAuthEntryWithSigners(unsigned.toXDR("base64"), [agent], options);
   let verdict: Verdict | undefined;
   if (!flags.has("--no-evaluator")) {
-    const review = await evaluate(signedB64, expiration, ruleId, offer, { payer: account, payee, amount, sac });
+    const review = await evaluate(signedB64, expiration, ruleId, offer, { payer: account, payee, amount, sac }, held);
     verdict = review.verdict;
+    verdictHash = verdict.hash;
     signedB64 = await signAuthEntryWithSigners(signedB64, [review.signer], options);
     const check = await verifyVerdict(verdict, {
       trustedKeys: [verdict.body.evaluator.key],
       payment: {
         payer: `${NETWORK}:${account}`,
-        payee: `${NETWORK}:${payee}`,
+        payee: `${NETWORK}:${destination}`,
         amount: verdict.body.amount,
         rail: verdict.body.rail,
       },
@@ -580,6 +607,7 @@ async function pay(flags: Set<string>, units: bigint, key: AssetKey): Promise<vo
     const operator = Keypair.fromSecret(state.operator!);
     await submit(transfer([signed]), operator);
     log("SETTLED locally (operator paid the fee)");
+    remember();
     return;
   }
 
@@ -594,7 +622,7 @@ async function pay(flags: Set<string>, units: bigint, key: AssetKey): Promise<vo
   if (flags.has("--strip-verdict")) attached = undefined;
   if (flags.has("--foreign-verdict")) {
     // A genuine verdict for the same payer, payee and amount, bound to another authorization.
-    const other = await evaluate(signedB64, expiration + 1, ruleId, offer, { payer: account, payee, amount, sac });
+    const other = await evaluate(signedB64, expiration + 1, ruleId, offer, { payer: account, payee, amount, sac }, held);
     attached = other.verdict;
   }
   const payload = {
@@ -616,6 +644,9 @@ async function pay(flags: Set<string>, units: bigint, key: AssetKey): Promise<vo
       feePayerSecret: state.operator!,
       trustedKeys: [flags.has("--untrusted") ? strangerKey : evaluatorKey],
       ...(MAINNET && { rpcUrl: RPC_URL }),
+      // The first transfer to a new escrow creates its balance entry, which costs
+      // more than the default ceiling of 50,000 stroops.
+      ...(held && { maxTransactionFeeStroops: 1_000_000 }),
     }) as never;
   } else {
     const apiKey = process.env.KYP_FACILITATOR_API_KEY;
@@ -632,6 +663,7 @@ async function pay(flags: Set<string>, units: bigint, key: AssetKey): Promise<vo
   try {
     const settled = await facilitator.settle(payload as never, requirements as never);
     log("facilitator settle", settled);
+    if (settled.success) remember();
     if (settled.success && (flags.has("--own") || flags.has("--replay"))) {
       log("same payload again, verify", await facilitator.verify(payload as never, requirements as never));
     }
@@ -671,6 +703,159 @@ async function sweep(): Promise<void> {
   log("SWEPT to the payee", payee);
 }
 
+/** USDC balance of any address (account or contract), in units of 0.0000001. */
+async function usdcBalance(address: string): Promise<bigint> {
+  const sim = await simulate(
+    Operation.invokeContractFunction({ contract: USDC_SAC, function: "balance", args: [addr(address)] }),
+    NULL_ACCOUNT,
+  );
+  return scValToNative(sim.result!.retval) as bigint;
+}
+
+/**
+ * Trustless Work client for the human side of the escrow. Every transaction the
+ * API builds is inspected before it is signed: one contract call, sent by the
+ * signer, and (after deployment) addressed to the escrow and nothing else.
+ */
+function escrowApi(expectContract?: string) {
+  const apiKey = process.env.KYP_TRUSTLESSWORK_API_KEY;
+  if (!apiKey) throw new Error("set KYP_TRUSTLESSWORK_API_KEY (Trustless Work dApp, Settings, API Keys)");
+  const keys = new Map<string, Keypair>();
+  for (const secret of [state.approver, state.resolver]) {
+    if (secret) keys.set(Keypair.fromSecret(secret).publicKey(), Keypair.fromSecret(secret));
+  }
+  return trustlessWork({
+    baseUrl: process.env.KYP_TRUSTLESSWORK_URL ?? TRUSTLESS_WORK_URLS[NETWORK as keyof typeof TRUSTLESS_WORK_URLS],
+    apiKey,
+    sign: (unsigned, signer) => {
+      const kp = keys.get(signer);
+      if (!kp) throw new Error(`no key for escrow role ${signer}`);
+      const tx = TransactionBuilder.fromXDR(unsigned, PASSPHRASE);
+      if ("innerTransaction" in tx) throw new Error("refusing to sign a fee bump from the escrow API");
+      const op = tx.operations[0];
+      if (tx.operations.length !== 1 || op?.type !== "invokeHostFunction" || tx.source !== signer || (op.source && op.source !== signer)) {
+        throw new Error("refusing to sign: the escrow API returned something other than one contract call from the signer");
+      }
+      if (expectContract) {
+        const fn = op.func;
+        const target =
+          fn.type === "hostFunctionTypeInvokeContract"
+            ? Address.fromScAddress(fn.invokeContract.contractAddress).toString()
+            : "";
+        if (target !== expectContract) throw new Error(`refusing to sign: the call targets ${target || "no contract"}, not the escrow`);
+      }
+      tx.sign(kp);
+      return tx.toXDR();
+    },
+  });
+}
+
+/**
+ * The evaluator decides this payment needs a human: the agent may fund an
+ * escrow that names the payee as receiver, and nothing else. The escrow is a
+ * Trustless Work contract; KYP never holds the money.
+ */
+async function hold(flags: Set<string>, units: bigint): Promise<void> {
+  if (MAINNET) throw new Error("hold is wired for testnet only so far");
+  if (state.hold) throw new Error(`a payment is already held in ${state.hold.escrow}: run release or refund first`);
+  for (const role of ["approver", "resolver"] as const) {
+    if (state[role]) continue;
+    const kp = Keypair.random();
+    await fund(kp.publicKey());
+    state[role] = kp.secret();
+    save();
+  }
+  const approver = Keypair.fromSecret(state.approver!).publicKey();
+  // Trustless Work requires the platform address to be able to receive the escrow asset.
+  if ((await balances(approver))?.usdc === undefined) {
+    await submitClassic([Operation.changeTrust({ asset: USDC })], Keypair.fromSecret(state.approver!));
+  }
+  const ref = `kyp-${randomBytes(6).toString("hex")}`;
+  const reuseIndex = rest.indexOf("--escrow");
+  const escrow = reuseIndex >= 0 ? rest[reuseIndex + 1]! : await escrowApi().deploy({
+    signer: approver,
+    engagementId: ref,
+    title: "KYP held payment",
+    description: "Agent payment held by a KYP verdict until its owner approves it",
+    roles: {
+      approver,
+      serviceProvider: approver,
+      platformAddress: approver,
+      releaseSigner: approver,
+      disputeResolver: Keypair.fromSecret(state.resolver!).publicKey(),
+      receiver: payeeAddress(),
+    },
+    amount: Number(units),
+    platformFee: 0,
+    milestones: [{ description: "Owner approves the held payment" }],
+    trustline: { address: NET.usdcIssuer, symbol: "USDC" },
+  });
+  if (!StrKey.isValidContract(escrow)) throw new Error(`unexpected escrow id ${escrow}`);
+  log(reuseIndex >= 0 ? "escrow reused (Trustless Work)" : "escrow deployed (Trustless Work)", escrow);
+  await pay(flags, units, "usdc", { escrow, ref });
+  if (state.hold) log("escrow USDC balance", String(await usdcBalance(escrow)));
+}
+
+/** The owner approves: the escrow pays the payee and the evaluator records it. */
+async function release(): Promise<void> {
+  const held = state.hold;
+  if (!held) throw new Error("nothing is held");
+  const approver = Keypair.fromSecret(state.approver!).publicKey();
+  const payee = payeeAddress();
+  const before = await usdcBalance(payee);
+  const api = escrowApi(held.escrow);
+  await api.changeMilestoneStatus(held.escrow, approver, "approved", `kyp-verdict:${held.verdictHash}`);
+  await api.approveMilestone(held.escrow, approver);
+  await api.releaseFunds(held.escrow, approver);
+  const after = await usdcBalance(payee);
+  log("RELEASED to the payee, units of 0.0000001 received (after escrow fee)", String(after - before));
+
+  // The verdict that closes the hold (spec 4.2): allow, superseding the hold.
+  const evaluator = Keypair.fromSecret(state.evaluator!);
+  const now = Date.now();
+  const verdict = await signVerdict(
+    {
+      v: "kyp-verdict-0",
+      id: newVerdictId(),
+      issuedAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + 5 * 60_000).toISOString(),
+      decision: "allow",
+      level: 0,
+      checks: [
+        { type: "policy.limits", result: "pass" },
+        { type: "human.approval", result: "pass" },
+      ],
+      evaluator: { id: "https://evaluator.example", alg: "ed25519", key: Buffer.from(evaluator.rawPublicKey()).toString("base64") },
+      payer: `${NETWORK}:${state.account!}`,
+      payee: { account: `${NETWORK}:${payee}` },
+      amount: { value: String(BigInt(held.units) * STROOPS), asset: `${NETWORK}/sep41:${USDC_SAC}`, decimals: 7 },
+      rail: { protocol: "x402", network: NETWORK },
+      policyHash: await sha256Hex("probe policy: cap 5 USD per payment"),
+      supersedes: held.verdictHash,
+    },
+    evaluator.rawSecretKey(),
+  );
+  log("superseding verdict", `allow ${verdict.hash} supersedes ${held.verdictHash}`);
+  delete state.hold;
+  save();
+}
+
+/** The owner rejects: a dispute is opened and the resolver sends the funds back. */
+async function refund(): Promise<void> {
+  const held = state.hold;
+  if (!held) throw new Error("nothing is held");
+  const approver = Keypair.fromSecret(state.approver!).publicKey();
+  const resolver = Keypair.fromSecret(state.resolver!).publicKey();
+  const before = await usdcBalance(state.account!);
+  const api = escrowApi(held.escrow);
+  await api.dispute(held.escrow, approver);
+  await api.resolveDispute(held.escrow, resolver, [{ address: state.account!, amount: Number(held.units) }]);
+  const after = await usdcBalance(state.account!);
+  log("REFUNDED to the smart account, units of 0.0000001 returned", String(after - before));
+  delete state.hold;
+  save();
+}
+
 const [command, ...rest] = process.argv.slice(2);
 const flags = new Set(rest.filter((a) => a.startsWith("--")));
 const amountIndex = rest.indexOf("--amount");
@@ -681,4 +866,7 @@ if (!ACTIVE_ASSETS.includes(assetKey)) throw new Error(`--asset must be one of $
 if (command === "setup") await setup();
 else if (command === "pay") await pay(flags, units, assetKey);
 else if (command === "sweep") await sweep();
-else console.log("usage: node probe.ts setup | sweep | pay [--asset xlm|usdc] [--amount N] [--no-evaluator] [--local] [--force] [--replay] [--own [--strip-verdict|--foreign-verdict|--untrusted]]");
+else if (command === "hold") await hold(flags, units);
+else if (command === "release") await release();
+else if (command === "refund") await refund();
+else console.log("usage: node probe.ts setup | sweep | hold [--amount N] [--own] | release | refund | pay [--asset xlm|usdc] [--amount N] [--no-evaluator] [--local] [--force] [--replay] [--own [--strip-verdict|--foreign-verdict|--untrusted]]");
