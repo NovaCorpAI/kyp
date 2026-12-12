@@ -43,6 +43,7 @@ import {
   signAuthEntryWithSigners,
   type SignAuthEntryWithSignersOptions,
 } from "smart-account-kit";
+import { inspectingSigner } from "./escrow-signer.ts";
 import { TRUSTLESS_WORK_URLS, trustlessWork } from "./trustlesswork.ts";
 
 const MAINNET = process.env.KYP_NETWORK === "mainnet";
@@ -714,39 +715,16 @@ async function usdcBalance(address: string): Promise<bigint> {
 
 /**
  * Trustless Work client for the human side of the escrow. Every transaction the
- * API builds is inspected before it is signed: one contract call, sent by the
- * signer, and (after deployment) addressed to the escrow and nothing else.
+ * API builds is inspected before it is signed (see escrow-signer.ts).
  */
 function escrowApi(expectContract?: string) {
   const apiKey = process.env.KYP_TRUSTLESSWORK_API_KEY;
   if (!apiKey) throw new Error("set KYP_TRUSTLESSWORK_API_KEY (Trustless Work dApp, Settings, API Keys)");
-  const keys = new Map<string, Keypair>();
-  for (const secret of [state.approver, state.resolver]) {
-    if (secret) keys.set(Keypair.fromSecret(secret).publicKey(), Keypair.fromSecret(secret));
-  }
+  const keys = [state.approver, state.resolver].filter((s): s is string => !!s).map((s) => Keypair.fromSecret(s));
   return trustlessWork({
     baseUrl: process.env.KYP_TRUSTLESSWORK_URL ?? TRUSTLESS_WORK_URLS[NETWORK as keyof typeof TRUSTLESS_WORK_URLS],
     apiKey,
-    sign: (unsigned, signer) => {
-      const kp = keys.get(signer);
-      if (!kp) throw new Error(`no key for escrow role ${signer}`);
-      const tx = TransactionBuilder.fromXDR(unsigned, PASSPHRASE);
-      if ("innerTransaction" in tx) throw new Error("refusing to sign a fee bump from the escrow API");
-      const op = tx.operations[0];
-      if (tx.operations.length !== 1 || op?.type !== "invokeHostFunction" || tx.source !== signer || (op.source && op.source !== signer)) {
-        throw new Error("refusing to sign: the escrow API returned something other than one contract call from the signer");
-      }
-      if (expectContract) {
-        const fn = op.func;
-        const target =
-          fn.type === "hostFunctionTypeInvokeContract"
-            ? Address.fromScAddress(fn.invokeContract.contractAddress).toString()
-            : "";
-        if (target !== expectContract) throw new Error(`refusing to sign: the call targets ${target || "no contract"}, not the escrow`);
-      }
-      tx.sign(kp);
-      return tx.toXDR();
-    },
+    sign: inspectingSigner(keys, PASSPHRASE, expectContract),
   });
 }
 

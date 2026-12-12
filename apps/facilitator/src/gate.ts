@@ -22,7 +22,16 @@ export type GateCode =
   | "KYP_BINDING_MISMATCH";
 
 export type GateResult =
-  | { ok: true; verdictId: string; evaluatorKey: string; decision: "allow" | "hold" }
+  | {
+      ok: true;
+      verdictId: string;
+      evaluatorKey: string;
+      decision: "allow" | "hold";
+      /** Who the verdict says is being paid (address, no network prefix). */
+      payee: string;
+      /** Where the transfer in the transaction sends the funds: the payee, or the escrow of a hold. */
+      destination: string;
+    }
   | { ok: false; code: string; message: string };
 
 export interface GateOptions {
@@ -161,6 +170,8 @@ export function kypGate(options: GateOptions) {
       verdictId: checked.verdict.body.id,
       evaluatorKey: checked.verdict.body.evaluator.key,
       decision: checked.decision,
+      payee: checked.verdict.body.payee.account.slice(network.length + 1),
+      destination: transfer.payee,
     };
   };
 }

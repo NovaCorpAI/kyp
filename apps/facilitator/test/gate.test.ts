@@ -29,7 +29,14 @@ describe("kypGate", () => {
   it("accepts a verdict bound to the authorization of the transfer", async () => {
     const verdict = await issueVerdict(p, payment);
     const result = await gate(payload(payment.transaction, verdict), NETWORK);
-    expect(result).toEqual({ ok: true, verdictId: verdict.body.id, evaluatorKey: p.evaluatorKey, decision: "allow" });
+    expect(result).toEqual({
+      ok: true,
+      verdictId: verdict.body.id,
+      evaluatorKey: p.evaluatorKey,
+      decision: "allow",
+      payee: p.payee,
+      destination: p.payee,
+    });
   });
 
   it("refuses a payment with no verdict", async () => {

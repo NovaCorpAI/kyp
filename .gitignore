@@ -17,3 +17,5 @@ test_snapshots/
 # local state of the testnet probe (holds testnet secrets)
 .state.json
 .state.*.json
+# local data of the demo store (holds its receipt signing key)
+.agentpos/

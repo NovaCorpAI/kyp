@@ -57,8 +57,9 @@ dependency), otherwise to memory. With `KYP_API_TOKEN` set, callers send
 
 ## Status
 
-`pnpm --filter @kyp/facilitator test` runs 30 tests offline: 20 on the gate (each refusal code,
-with transactions signed by throwaway keys) and 10 on the HTTP server and the stores.
+`pnpm --filter @kyp/facilitator test` runs 37 tests offline: 20 on the gate (each refusal code,
+with transactions signed by throwaway keys), 7 on held payments and 10 on the HTTP server and the
+stores.
 
 Observed on Stellar testnet on 2026-12-10 through `examples/testnet-probe`, with the service
 running on localhost and the SQLite store
@@ -76,6 +77,31 @@ running on localhost and the SQLite store
 The first transfer to a new escrow creates its balance entry and cost about 336,000 stroops here,
 above the default ceiling of 50,000: raise `KYP_MAX_FEE_STROOPS` on a facilitator that settles held
 payments.
+
+## Held payments at a store that asks to be paid at its own wallet
+
+An x402 store states `payTo: <its wallet>`. Under an escrow hold the transfer goes to an escrow,
+so the official scheme would refuse it. With `KYP_ACCEPT_ESCROW_HOLDS=trustless-work` (off by
+default) the facilitator settles such a payment for the store when all of this holds: the verdict
+is a `hold` with `route: escrow`, its payee is the store's `payTo`, the transfer goes to the
+verdict's `hold.account`, and that contract, read on chain with `get_escrow`, names the store as
+receiver. `KYP_ESCROW_WASM_HASHES` restricts the escrow code accepted and is required on mainnet.
+Refusals: `KYP_ESCROW_NOT_ACCEPTED` (not opted in), `KYP_ESCROW_RECEIVER_MISMATCH`.
+
+What the merchant accepts by turning this on: the store sees a settled payment and creates its
+order while the money is still in escrow. It is paid when the payer's owner releases, and it is
+not paid if the escrow is resolved against it. The facilitator checks the receiver only; who may
+release and who resolves a dispute are terms of the escrow that this version does not check.
+`createKypFacilitator({ escrowHolds: { receiverOf } })` is where a merchant puts stricter rules.
+
+Observed on testnet on 2026-12-11 through `examples/agent-store`, with an unmodified AgentPOS
+store (`@agentpos/site` 0.1.11) settling through this service:
+
+| Payment | Result |
+| --- | --- |
+| `allow`, 1 USDC to the store | settled, tx `1dc4e897ce2e83287c15120a017a0224484e5c25e9946dc0361f2e4a55c80192`, order created |
+| `hold`, 3 USDC to an escrow naming the store | settled, tx `1637219db036500889b8f85ce74d0375d47007d0b17f8da8942662f74f9932f8`, order created |
+| Agent signs alone, no verdict | store answers 402 `KYP_VERDICT_MISSING` |
 
 Not done yet: the service has not run on a public host or on mainnet. The fee payer key pays network fees only and
 never holds the payer's funds. Unaudited.

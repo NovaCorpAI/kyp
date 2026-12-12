@@ -59,8 +59,10 @@ async function wasmHashOf(contract: string): Promise<string> {
   } catch {
     return "not found";
   }
-  const executable = found.val.contractData.val.instance.executable;
-  return executable.type === "contractExecutableWasm" ? executable.wasmHash.toString("hex") : executable.type;
+  const data = found.val;
+  if (data.type !== "contractData" || data.contractData.val.type !== "scvContractInstance") return "not a contract instance";
+  const executable = data.contractData.val.instance.executable;
+  return executable.type === "contractExecutableWasm" ? executable.wasmHash.toXDR("hex") : executable.type;
 }
 
 const network = await server.getNetwork();
