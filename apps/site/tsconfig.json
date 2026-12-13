@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "noEmit": true, "allowImportingTsExtensions": true, "module": "ESNext", "moduleResolution": "Bundler", "types": [] },
+  "include": ["src/owner/*.ts"]
+}

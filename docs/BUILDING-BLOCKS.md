@@ -13,6 +13,7 @@ Nothing here is audited.
 | 5 | Inspecting signer: reads a transaction a third-party API built before signing it | `examples/testnet-probe/escrow-signer.ts` | `@stellar/stellar-sdk` | used by every escrow run on testnet |
 | 6 | WebAuthn bridge: a Node process runs passkey prompts in a browser tab on localhost | `examples/owner-passkey/webauthn-bridge.ts` | `@simplewebauthn/browser` | typechecked; real passkey run pending |
 | 7 | Passkey-owned smart account that delegates one narrow rule to an agent and can revoke it | `examples/owner-passkey/owner.ts` | `smart-account-kit` 0.11.0, block 6 | typechecked; real passkey run pending |
+| 7b | The same owner console with no server: the page runs the passkey prompt and talks to testnet itself, so it can be hosted as static files | `apps/site/src/owner/owner.ts` (bundled to `apps/site/owner.js`), `examples/owner-passkey/adopt.ts` | `smart-account-kit` 0.11.0, `esbuild` | typechecked, loads in a browser; real passkey run pending |
 | 8 | Deployment walk-through and read-only mainnet preflight | `examples/testnet-probe/probe.ts`, `preflight-mainnet.ts` | funded testnet account | `node probe.ts setup` on testnet; preflight reads mainnet without sending anything |
 | 9 | Multi-process demo harness: store, facilitator, evaluator and agent as separate processes | `examples/agent-store/launch.ts`, `demo.ts` | AgentPOS from npm, blocks 1 to 5 | `node demo.ts` and `node demo.ts --reject` on testnet |
 
@@ -33,6 +34,9 @@ Nothing here is audited.
    `/webauthn/next` (see `page.html`). The relying party is `localhost`, so it works without a domain.
 6. **Passkey owner (7).** `node owner.ts`, open `http://localhost:4024`. Create, delegate, revoke: one
    passkey prompt each. `KYP_OWNER=passkey node demo.ts` in `examples/agent-store` then pays from it.
+   Or use the hosted console at `https://kyp.agentposhq.com/owner` (block 7b) and then
+   `node adopt.ts <account> <rule id>` in `examples/owner-passkey`. A passkey belongs to the site it was
+   created on, so an account made on one of the two consoles cannot be managed from the other.
 
 ## Steps that repeat in every deployment
 

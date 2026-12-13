@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="{{lang}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{owner.title}}</title>
+    <meta name="description" content="{{owner.description}}" />
+    <link rel="canonical" href="https://kyp.agentposhq.com{{owner.path}}" />
+    <link rel="alternate" hreflang="en" href="https://kyp.agentposhq.com/owner" />
+    <link rel="alternate" hreflang="es" href="https://kyp.agentposhq.com/es/owner" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">{{skip}}</a>
+    <header class="top wrap">
+      <a class="brand" href="{{home}}" aria-label="KYP">
+        <img src="/logo.svg" width="40" height="40" alt="" />
+        <span>KYP</span>
+      </a>
+      <nav>
+        <a href="{{home}}">{{owner.back}}</a>
+        <a class="lang" href="{{owner.other}}" hreflang="{{other.lang}}" lang="{{other.lang}}">{{other.label}}</a>
+      </nav>
+    </header>
+
+    <main id="main" class="wrap console">
+      <div class="console-pitch">
+        <p class="state">{{owner.state}}</p>
+        <h1>{{owner.h1}}</h1>
+        <p class="lede">{{owner.lede}}</p>
+        <p class="kya">{{owner.keys}}</p>
+      </div>
+
+      <div class="desk">
+        <dl class="ledger">
+          <div><dt>{{owner.account}}</dt><dd id="o-account"></dd></div>
+          <div><dt>USDC</dt><dd id="o-usdc"></dd></div>
+          <div><dt>{{owner.rule}}</dt><dd id="o-rule"></dd></div>
+        </dl>
+
+        <ol class="steps">
+          <li id="s-create">
+            <h2>{{owner.s1.h}}</h2>
+            <p>{{owner.s1.p}}</p>
+            <button type="button" class="go" id="b-create">{{owner.s1.b}}</button>
+          </li>
+          <li id="s-delegate">
+            <h2>{{owner.s2.h}}</h2>
+            <p>{{owner.s2.p}}</p>
+            <button type="button" class="go" id="b-delegate">{{owner.s2.b}}</button>
+          </li>
+          <li id="s-revoke">
+            <h2>{{owner.s3.h}}</h2>
+            <p>{{owner.s3.p}}</p>
+            <button type="button" class="go danger" id="b-revoke">{{owner.s3.b}}</button>
+          </li>
+        </ol>
+
+        <div class="console-log" id="o-log" role="status" aria-live="polite">{{owner.idle}}</div>
+
+        <details class="parties">
+          <summary>{{owner.parties}}</summary>
+          <dl class="ledger">
+            <div><dt>{{owner.agent}}</dt><dd id="o-agent"></dd></div>
+            <div><dt>{{owner.evaluator}}</dt><dd id="o-evaluator"></dd></div>
+            <div><dt>{{owner.policy}}</dt><dd id="o-policy"></dd></div>
+          </dl>
+          <p>{{owner.partiesNote}}</p>
+        </details>
+        <button type="button" class="quiet" id="b-reset" hidden>{{owner.reset}}</button>
+      </div>
+
+      <p class="warn"><strong>{{st.warnStrong}}</strong> {{owner.warn}}</p>
+      <noscript><p class="warn">{{owner.noscript}}</p></noscript>
+    </main>
+
+    <footer class="wrap">
+      <img src="/logo.svg" width="28" height="28" alt="" />
+      <p>{{foot.a}} <a href="{{foot.href}}">AgentPOS</a>{{foot.b}}</p>
+    </footer>
+
+    <script type="application/json" id="kyp-owner">{{ownerJson}}</script>
+    <script type="module" src="/owner.js"></script>
+  </body>
+</html>

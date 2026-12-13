@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KYP owner console: an account whose key is a passkey</title>
+    <meta name="description" content="Create a Stellar testnet smart account with a passkey, let an agent pay under a USD cap with a KYP verdict on every payment, and revoke it." />
+    <link rel="canonical" href="https://kyp.agentposhq.com/owner" />
+    <link rel="alternate" hreflang="en" href="https://kyp.agentposhq.com/owner" />
+    <link rel="alternate" hreflang="es" href="https://kyp.agentposhq.com/es/owner" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top wrap">
+      <a class="brand" href="/" aria-label="KYP">
+        <img src="/logo.svg" width="40" height="40" alt="" />
+        <span>KYP</span>
+      </a>
+      <nav>
+        <a href="/">About KYP</a>
+        <a class="lang" href="/es/owner" hreflang="es" lang="es">Español</a>
+      </nav>
+    </header>
+
+    <main id="main" class="wrap console">
+      <div class="console-pitch">
+        <p class="state">Stellar testnet. Play money only.</p>
+        <h1>Your fingerprint is the owner's key</h1>
+        <p class="lede">Create an account with a passkey, let an agent pay from it within a limit, and take that permission back. Three actions, and each one asks for your passkey.</p>
+        <p class="kya">No seed phrase and no server. The passkey stays in your device. This page keeps one throwaway testnet key in this browser to pay network fees. That key cannot change the account.</p>
+      </div>
+
+      <div class="desk">
+        <dl class="ledger">
+          <div><dt>Account</dt><dd id="o-account"></dd></div>
+          <div><dt>USDC</dt><dd id="o-usdc"></dd></div>
+          <div><dt>Agent</dt><dd id="o-rule"></dd></div>
+        </dl>
+
+        <ol class="steps">
+          <li id="s-create">
+            <h2>Create the account</h2>
+            <p>Your passkey becomes the only owner. Nobody else holds a key to it, KYP included.</p>
+            <button type="button" class="go" id="b-create">Create account with a passkey</button>
+          </li>
+          <li id="s-delegate">
+            <h2>Let the agent pay</h2>
+            <p>The agent gets one rule: USDC transfers of up to 5 USD, and only when the KYP evaluator has co-signed that payment.</p>
+            <button type="button" class="go" id="b-delegate">Let the agent pay up to 5 USD</button>
+          </li>
+          <li id="s-revoke">
+            <h2>Take it back</h2>
+            <p>Removes the rule. The agent's key signs nothing on this account afterwards.</p>
+            <button type="button" class="go danger" id="b-revoke">Revoke the agent</button>
+          </li>
+        </ol>
+
+        <div class="console-log" id="o-log" role="status" aria-live="polite">Nothing sent yet.</div>
+
+        <details class="parties">
+          <summary>Who gets the rule</summary>
+          <dl class="ledger">
+            <div><dt>Agent key</dt><dd id="o-agent"></dd></div>
+            <div><dt>Evaluator key</dt><dd id="o-evaluator"></dd></div>
+            <div><dt>Policy contract</dt><dd id="o-policy"></dd></div>
+          </dl>
+          <p>These are the demo agent and evaluator of KYP Labs' testnet deployment. A new account holds no USDC: send it testnet USDC before the agent can spend.</p>
+        </details>
+        <button type="button" class="quiet" id="b-reset" hidden>Forget this account in this browser</button>
+      </div>
+
+      <p class="warn"><strong>Nothing here is audited.</strong> This console runs on testnet with a contract that has not been reviewed. Do not treat it as a wallet.</p>
+      <noscript><p class="warn">This console needs JavaScript: the passkey prompt and the network calls run in your browser.</p></noscript>
+    </main>
+
+    <footer class="wrap">
+      <img src="/logo.svg" width="28" height="28" alt="" />
+      <p>Started by NovaCorpAI SpA as KYP Labs. Part of the <a href="https://agentposhq.com/en">AgentPOS</a> family. Competing implementations are welcome.</p>
+    </footer>
+
+    <script type="application/json" id="kyp-owner">{"none":"none yet","ruleNone":"no rule: the agent cannot pay","ruleOn":"rule {id}: up to 5 USD, evaluator co-signs","waiting":"Waiting for your passkey, then for the network. This can take half a minute.","done":"Done.","resetDone":"This browser forgot the account. It still exists on testnet and your passkey is still on your device.","unexpected":"That did not work. Nothing was changed unless a transaction is shown above.","labels":{"account":"Account","tx":"Transaction","rule":"Rule","removedRule":"Removed rule"},"errors":{"NO_PASSKEY_SUPPORT":{"message":"This browser cannot use passkeys.","hint":"Open this page in a current Chrome, Edge, Safari or Firefox."},"NO_ACCOUNT":{"message":"There is no account yet.","hint":"Create the account first."},"ACCOUNT_EXISTS":{"message":"This browser already has an account.","hint":"Use it, or forget it with the link below the steps."},"ALREADY_DELEGATED":{"message":"The agent already has a rule.","hint":"Revoke it first."},"NOT_DELEGATED":{"message":"The agent has no rule.","hint":"There is nothing to revoke."},"FEE_ACCOUNT_UNFUNDED":{"message":"Could not get testnet lumens to pay the network fee.","hint":"Friendbot may be busy. Try again in a minute."},"RPC_SIMULATION_FAILED":{"message":"Could not read from the network.","hint":"Try again."},"OWNER_ACTION_FAILED":{"message":"The network did not accept the change.","hint":"The account was not changed. Fix the cause and try again."}}}</script>
+    <script type="module" src="/owner.js"></script>
+  </body>
+</html>

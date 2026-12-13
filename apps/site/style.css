@@ -26,6 +26,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .top nav a { text-decoration: none; }
 .top nav a:hover { text-decoration: underline; }
 .lang { border: 1.5px solid var(--ink); border-radius: 999px; padding: 2px 12px; }
+.top nav .try { font-weight: 600; text-decoration: underline; }
 
 .hero { position: relative; padding: 40px 0 72px; overflow: hidden; }
 .guilloche { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -126,7 +127,7 @@ footer p { margin: 0; }
   .hero-grid, .envelope { grid-template-columns: 1fr; }
   .exits, .how ol, .principles ul { grid-template-columns: 1fr; }
   .exit + .exit { border-left: 0; }
-  .top nav a:not(.lang) { display: none; }
+  .top nav a:not(.lang):not(.try) { display: none; }
   .desk { box-shadow: 5px 5px 0 var(--ink); }
   .stamp { position: static; display: inline-block; margin-top: 10px; }
   .status td:last-child { width: 44%; }
@@ -136,3 +137,27 @@ footer p { margin: 0; }
   .stamp.down { transition: none; }
   .desk[data-outcome="thinking"] .gate { animation: none; }
 }
+
+/* The owner console: one account, three actions, each one a passkey prompt. */
+.console { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 28px 48px; align-items: start; padding-top: 40px; }
+.console .warn, .console noscript { grid-column: 1 / -1; }
+.console .desk { display: grid; gap: 18px; }
+.ledger { margin: 0; display: grid; gap: 6px; font-size: 14.5px; }
+.ledger div { display: grid; grid-template-columns: 8em minmax(0, 1fr); gap: 10px; }
+.ledger dt { color: var(--soft); }
+.ledger dd { margin: 0; font: 400 13.5px/1.7 var(--mono); overflow-wrap: anywhere; }
+.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; }
+.steps li { counter-increment: step; position: relative; border-top: 1.5px solid var(--line); padding: 16px 0 18px 52px; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 14px; width: 34px; height: 34px; border: 1.5px solid var(--ink); border-radius: 50%; display: grid; place-items: center; font: 800 17px/1 var(--display); }
+.steps li[data-done="true"]::before { content: "\2713"; background: var(--allow); border-color: var(--allow); color: var(--sheet); }
+.steps h2 { font: 700 20px/1.25 var(--display); letter-spacing: 0; margin: 0 0 4px; max-width: none; }
+.steps p { margin: 0 0 12px; font-size: 15.5px; }
+.go.danger { background: transparent; color: var(--block); border: 1.5px solid var(--block); }
+.console-log { min-height: 4.6em; padding: 12px 14px; border: 1.5px dashed var(--line); border-radius: 10px; font: 400 13.5px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.console-log[data-kind="ok"] { border-color: var(--allow); border-style: solid; }
+.console-log[data-kind="error"] { border-color: var(--block); border-style: solid; }
+.parties { font-size: 14.5px; }
+.parties summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
+.parties p { margin: 10px 0 0; color: var(--soft); }
+.quiet { justify-self: start; font: 500 14px/1 var(--body); color: var(--soft); background: none; border: 0; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (max-width: 900px) { .console { grid-template-columns: 1fr; } }

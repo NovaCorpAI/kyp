@@ -1,9 +1,10 @@
-// Builds index.html and es/index.html from src/template.html and src/strings.json.
+// Builds the pages (index and owner, in English and Spanish) from the templates in src/ and src/strings.json.
 // No dependencies: run `node build.mjs` and commit the output.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const here = new URL(".", import.meta.url);
-const template = readFileSync(new URL("src/template.html", here), "utf8");
+const read = (name) => readFileSync(new URL(`src/${name}`, here), "utf8");
+const templates = { index: read("template.html"), owner: read("owner.html") };
 const strings = JSON.parse(readFileSync(new URL("src/strings.json", here), "utf8"));
 
 const escapeHtml = (value) =>
@@ -15,15 +16,17 @@ function lookup(tree, path) {
   return value;
 }
 
-function render(tree) {
-  // JSON inside a script tag: only "<" needs escaping to keep it from closing the tag.
-  const demoJson = JSON.stringify(tree.demoData).replace(/</g, "\\u003c");
-  return template.replace(/\{\{([\w.]+)\}\}/g, (_, path) =>
-    path === "demoJson" ? demoJson : escapeHtml(lookup(tree, path)),
-  );
+// JSON inside a script tag: only "<" needs escaping to keep it from closing the tag.
+const embed = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
+
+function render(template, tree) {
+  const json = { demoJson: embed(tree.demoData), ownerJson: embed(tree.owner.js) };
+  return template.replace(/\{\{([\w.]+)\}\}/g, (_, path) => json[path] ?? escapeHtml(lookup(tree, path)));
 }
 
-writeFileSync(new URL("index.html", here), render(strings.en));
 mkdirSync(new URL("es/", here), { recursive: true });
-writeFileSync(new URL("es/index.html", here), render(strings.es));
-console.log("built index.html and es/index.html");
+for (const [name, template] of Object.entries(templates)) {
+  writeFileSync(new URL(`${name}.html`, here), render(template, strings.en));
+  writeFileSync(new URL(`es/${name}.html`, here), render(template, strings.es));
+}
+console.log("built index.html, owner.html and their es/ versions");
