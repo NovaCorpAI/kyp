@@ -1,4 +1,5 @@
-// Bundles the owner console (src/owner/owner.ts) into owner.js for the browser.
+// Bundles the owner console (src/owner/owner.ts) into owner.js for the browser,
+// and the hosted demo's functions (src/api/*.ts) into api/*.js for the host.
 // Run `pnpm build` in this folder and commit the output: the host serves files as they are.
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
@@ -20,3 +21,21 @@ const result = await build({
 });
 const bytes = Object.values(result.metafile.outputs)[0].bytes;
 console.log(`bundled owner.js (${Math.round(bytes / 1024)} kB)`);
+
+// Each function is self-contained: the host installs nothing.
+for (const name of ["agent", "evaluator", "store"]) {
+  const fn = await build({
+    entryPoints: [here(`src/api/${name}.ts`)],
+    outfile: here(`api/${name}.js`),
+    bundle: true,
+    format: "esm",
+    platform: "node",
+    target: "node22",
+    minify: true,
+    legalComments: "none",
+    banner: { js: 'import { createRequire as __kypRequire } from "node:module"; const require = __kypRequire(import.meta.url);' },
+    metafile: true,
+    logLevel: "warning",
+  });
+  console.log(`bundled api/${name}.js (${Math.round(Object.values(fn.metafile.outputs)[0].bytes / 1024)} kB)`);
+}

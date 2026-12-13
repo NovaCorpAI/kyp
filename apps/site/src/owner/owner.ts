@@ -5,10 +5,13 @@
  * gives the agent one narrow rule (USDC transfers that carry the KYP
  * evaluator's signature, capped in USD), and can take that rule away again.
  *
- * Everything runs in this page against Stellar testnet. There is no server:
- * the passkey stays in the authenticator, and the only key this page keeps is
- * a throwaway testnet key that pays network fees with play money. That key
- * cannot change the account: every change needs the passkey.
+ * The owner's three actions run in this page against Stellar testnet, with no
+ * server: the passkey stays in the authenticator, and the only key this page
+ * keeps is a throwaway testnet key that pays network fees with play money.
+ * That key cannot change the account: every change needs the passkey.
+ *
+ * The agent is somebody else: the page asks the hosted demo agent (/api/agent)
+ * to go shopping, and shows what the evaluator and the network answered.
  */
 import "./buffer-shim.ts";
 import {
@@ -77,6 +80,8 @@ interface Text {
   seeAccount: string;
   resetDone: string;
   unexpected: string;
+  shopping: string;
+  shop: Record<"paid" | "funded" | "blocked" | "rejected" | "noPermission" | "notReady" | "failed" | "verdict" | "network" | "store", string>;
   errors: Record<ErrorCode, { message: string; hint: string }>;
 }
 
@@ -97,6 +102,8 @@ interface OwnerState {
   contractId?: string;
   credentialId?: string;
   ruleId?: number;
+  /** The agent's last rule, kept after a revocation so the page can show the agent being refused. */
+  lastRuleId?: number;
   createTx?: string;
   ruleTx?: string;
 }
@@ -217,6 +224,7 @@ async function delegate(): Promise<void> {
   const added = (await kit.rules.list()).find((rule) => !before.has(rule.id) && rule.name === RULE_NAME);
   if (!added) throw new OwnerError("OWNER_ACTION_FAILED", text, "the new rule is not on the account");
   state.ruleId = added.id;
+  state.lastRuleId = added.id;
   state.ruleTx = hash;
   save();
   revokedTx = undefined;
@@ -235,14 +243,18 @@ async function revoke(): Promise<void> {
   revokedTx = hash;
 }
 
-type Step = "create" | "delegate" | "revoke";
-type Kind = "ok" | "wait" | "error" | "info";
+type Step = "create" | "delegate" | "shop" | "revoke";
+type Kind = "ok" | "wait" | "error" | "stop" | "info";
+type Action = "coffee" | "machine" | "alone";
 
 const buttons = {
   create: el("b-create") as HTMLButtonElement,
   delegate: el("b-delegate") as HTMLButtonElement,
   revoke: el("b-revoke") as HTMLButtonElement,
   reset: el("b-reset") as HTMLButtonElement,
+  coffee: el("b-coffee") as HTMLButtonElement,
+  machine: el("b-machine") as HTMLButtonElement,
+  alone: el("b-alone") as HTMLButtonElement,
 };
 const supported = "PublicKeyCredential" in window;
 
@@ -275,6 +287,40 @@ function refusal(error: unknown): (Node | string)[] {
   return [text.unexpected, small(error instanceof Error ? `${error.name}: ${error.message}` : String(error))];
 }
 
+/** What the agent's last shopping trip of this visit came to. */
+let trip: { kind: Kind; parts: (Node | string)[] } | undefined;
+
+/** Asks the hosted demo agent to buy (or to try paying without KYP) and words the answer. */
+async function shop(action: Action): Promise<void> {
+  trip = undefined;
+  if (!state.contractId) throw new OwnerError("NO_ACCOUNT", text);
+  const res = await fetch("/api/agent", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ account: state.contractId, ruleId: state.ruleId ?? state.lastRuleId ?? 0, action }),
+  });
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const said = (key: string): string => (typeof body[key] === "string" ? (body[key] as string) : "");
+  const amount = /^\d+$/.test(said("amount")) ? formatUsdc(BigInt(said("amount"))) : "?";
+  const verdict = (body.verdict as { hash?: string } | undefined)?.hash;
+  const lent = /^[1-9]\d*$/.test(said("funded")) ? [small(text.shop.funded.replace("{n}", formatUsdc(BigInt(said("funded")))))] : [];
+  const proof = verdict ? [small(`${text.shop.verdict} ${verdict}`)] : [];
+  if (!res.ok) {
+    if (said("code") === "DEMO_NOT_CONFIGURED") trip = { kind: "info", parts: [text.shop.notReady] };
+    else trip = { kind: "error", parts: [text.shop.failed, small(`${said("code")}: ${said("message")}`)] };
+  } else if (body.outcome === "paid") {
+    trip = { kind: "ok", parts: [`${text.shop.paid.replace("{n}", amount)} `, link(`${EXPLORER}/tx/${said("txHash")}`, text.seeTx), ...lent, ...proof] };
+  } else if (body.outcome === "blocked") {
+    trip = { kind: "stop", parts: [text.shop.blocked.replace("{n}", amount), ...proof] };
+  } else if (body.outcome === "rejected") {
+    trip = { kind: "stop", parts: [text.shop.rejected, small(`${text.shop.network} ${said("network")}, ${text.shop.store} ${said("store")}`), ...lent] };
+  } else if (said("code") === "ACCOUNT_REFUSED") {
+    trip = { kind: "stop", parts: [text.shop.noPermission, ...lent] };
+  } else {
+    trip = { kind: "error", parts: [text.shop.failed, small(said("code"))] };
+  }
+}
+
 /** A failed action stays visible under its step until the next attempt. */
 let failure: { step: Step; parts: (Node | string)[] } | undefined;
 
@@ -296,12 +342,14 @@ function paint(): void {
 
   el("s-create").dataset.state = has ? "done" : "now";
   el("s-delegate").dataset.state = ruled ? "done" : has ? "now" : "later";
+  const shoppable = has && (ruled || state.lastRuleId !== undefined);
+  el("s-shop").dataset.state = shoppable ? "now" : "later";
   el("s-revoke").dataset.state = ruled ? "now" : "later";
+  for (const button of [buttons.coffee, buttons.machine, buttons.alone]) button.disabled = !shoppable;
   buttons.create.disabled = has || !supported;
   buttons.delegate.disabled = !has || ruled || !supported;
   buttons.revoke.disabled = !ruled || !supported;
   buttons.reset.hidden = !has;
-  el("o-next").hidden = !ruled;
 
   if (state.contractId) note("create", "ok", `${text.created} `, seen(state.createTx, state.contractId));
   else note("create", "info");
@@ -309,6 +357,8 @@ function paint(): void {
   else note("delegate", "info");
   if (!ruled && revokedTx && state.contractId) note("revoke", "ok", `${text.revoked} `, seen(revokedTx, state.contractId));
   else note("revoke", "info");
+  if (trip && shoppable) note("shop", trip.kind, ...trip.parts);
+  else note("shop", "info");
   if (failure) note(failure.step, "error", ...failure.parts);
 }
 
@@ -327,13 +377,13 @@ async function refresh(): Promise<void> {
 }
 
 let busy = false;
-async function act(step: Step, action: () => Promise<void>): Promise<void> {
+async function act(step: Step, action: () => Promise<void>, waiting = text.waiting): Promise<void> {
   if (busy) return;
   busy = true;
   failure = undefined;
   note("page", "info");
   for (const button of Object.values(buttons)) button.disabled = true;
-  note(step, "wait", text.waiting);
+  note(step, "wait", waiting);
   try {
     await action();
   } catch (error) {
@@ -349,12 +399,14 @@ function reset(): void {
   delete state.contractId;
   delete state.credentialId;
   delete state.ruleId;
+  delete state.lastRuleId;
   delete state.createTx;
   delete state.ruleTx;
   save();
   connected = false;
   revokedTx = undefined;
   failure = undefined;
+  trip = undefined;
   void refresh();
   note("page", "info", text.resetDone);
 }
@@ -366,6 +418,9 @@ buttons.create.addEventListener("click", () => void act("create", create));
 buttons.delegate.addEventListener("click", () => void act("delegate", delegate));
 buttons.revoke.addEventListener("click", () => void act("revoke", revoke));
 buttons.reset.addEventListener("click", reset);
+for (const action of ["coffee", "machine", "alone"] as const) {
+  buttons[action].addEventListener("click", () => void act("shop", () => shop(action), text.shopping));
+}
 
 if (!supported) failure = { step: "create", parts: refusal(new OwnerError("NO_PASSKEY_SUPPORT", text)) };
 void refresh();

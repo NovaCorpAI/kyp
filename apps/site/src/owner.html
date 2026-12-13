@@ -55,6 +55,16 @@
             <button type="button" class="go" id="b-delegate">{{owner.s2.b}}</button>
             <p class="note" id="n-delegate" role="status" aria-live="polite" hidden></p>
           </li>
+          <li id="s-shop">
+            <h2>{{owner.shop.h}}</h2>
+            <p class="why">{{owner.shop.p}}</p>
+            <div class="shop">
+              <button type="button" class="go" id="b-coffee">{{owner.shop.coffee}}</button>
+              <button type="button" class="go" id="b-machine">{{owner.shop.machine}}</button>
+              <button type="button" class="go ghost" id="b-alone">{{owner.shop.alone}}</button>
+            </div>
+            <p class="note" id="n-shop" role="status" aria-live="polite" hidden></p>
+          </li>
           <li id="s-revoke">
             <h2>{{owner.s3.h}}</h2>
             <p class="why">{{owner.s3.p}}</p>
@@ -63,7 +73,6 @@
           </li>
         </ol>
 
-        <p class="next" id="o-next" hidden>{{owner.next}} <a href="{{home}}#desk">{{owner.nextLink}}</a></p>
         <p class="note" id="o-log" role="status" aria-live="polite" hidden></p>
 
         <details class="parties">

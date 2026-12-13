@@ -31,8 +31,8 @@
       <div class="console-pitch">
         <p class="state">Stellar testnet. Play money only.</p>
         <h1>Your fingerprint is the owner's key</h1>
-        <p class="lede">Create your account with a passkey, let an agent pay up to a limit, and take that back whenever you want. You confirm each step with your fingerprint or PIN.</p>
-        <p class="kya">No seed phrase and no server. The passkey stays in your device. This page keeps one throwaway testnet key in this browser to pay network fees. That key cannot change the account.</p>
+        <p class="lede">Create your account with a passkey, let an agent pay up to a limit, watch it shop, and take the permission back whenever you want.</p>
+        <p class="kya">No seed phrase. The passkey stays on your device and your three decisions go straight from this browser to the network. The agent and KYP's reviewer run elsewhere, in a demo service.</p>
       </div>
 
       <div class="desk">
@@ -55,6 +55,16 @@
             <button type="button" class="go" id="b-delegate">Allow up to 5 USD</button>
             <p class="note" id="n-delegate" role="status" aria-live="polite" hidden></p>
           </li>
+          <li id="s-shop">
+            <h2>Watch your agent shop</h2>
+            <p class="why">The agent goes to a test store. It does not ask for your fingerprint: it uses the permission you gave it, and KYP checks every payment before it leaves your account.</p>
+            <div class="shop">
+              <button type="button" class="go" id="b-coffee">Buy coffee, 1 USDC</button>
+              <button type="button" class="go" id="b-machine">Buy a machine, 8 USDC</button>
+              <button type="button" class="go ghost" id="b-alone">Pay around KYP</button>
+            </div>
+            <p class="note" id="n-shop" role="status" aria-live="polite" hidden></p>
+          </li>
           <li id="s-revoke">
             <h2>Take it back whenever you want</h2>
             <p class="why">From that moment the agent cannot move anything in your account.</p>
@@ -63,7 +73,6 @@
           </li>
         </ol>
 
-        <p class="next" id="o-next" hidden>With that permission, every payment by the agent goes through KYP first. The test purchase does not run from this page yet. <a href="/#desk">See how KYP decides</a></p>
         <p class="note" id="o-log" role="status" aria-live="polite" hidden></p>
 
         <details class="parties">
@@ -73,7 +82,7 @@
             <div><dt>Evaluator key</dt><dd id="o-evaluator"></dd></div>
             <div><dt>Policy contract</dt><dd id="o-policy"></dd></div>
           </dl>
-          <p>These are the demo agent and evaluator of KYP Labs' testnet deployment. A new account holds no USDC: send it testnet USDC before the agent can spend.</p>
+          <p>These are KYP Labs' demo agent and evaluator on testnet. The test store loads test USDC into your account before the first purchase.</p>
         </details>
         <button type="button" class="quiet" id="b-reset" hidden>Forget this account in this browser</button>
       </div>
@@ -87,7 +96,7 @@
       <p>Started by NovaCorpAI SpA as KYP Labs. Part of the <a href="https://agentposhq.com/en">AgentPOS</a> family. Competing implementations are welcome.</p>
     </footer>
 
-    <script type="application/json" id="kyp-owner">{"none":"not created yet","ruleNone":"not allowed to pay","ruleOn":"can pay up to 5 USD, with KYP's approval","waiting":"Confirm with your fingerprint or PIN. Then the network takes a few seconds.","resetDone":"This browser forgot the account. It still exists on testnet and your passkey is still on your device.","unexpected":"That did not work. Your account did not change. Try again.","errors":{"NO_PASSKEY_SUPPORT":{"message":"This browser cannot use passkeys.","hint":"Open this page in a current Chrome, Edge, Safari or Firefox."},"NO_ACCOUNT":{"message":"There is no account yet.","hint":"Create the account first."},"ACCOUNT_EXISTS":{"message":"This browser already has an account.","hint":"Use it, or forget it with the link below the steps."},"ALREADY_DELEGATED":{"message":"The agent already has a rule.","hint":"Revoke it first."},"NOT_DELEGATED":{"message":"The agent has no rule.","hint":"There is nothing to revoke."},"FEE_ACCOUNT_UNFUNDED":{"message":"Could not get testnet lumens to pay the network fee.","hint":"Friendbot may be busy. Try again in a minute."},"RPC_SIMULATION_FAILED":{"message":"Could not read from the network.","hint":"Try again."},"OWNER_ACTION_FAILED":{"message":"The network did not accept the change.","hint":"The account was not changed. Fix the cause and try again."}},"created":"Account created. Your passkey is the only owner.","delegated":"Permission given. Your agent can pay up to 5 USD.","revoked":"Permission removed. The agent can no longer pay.","seeTx":"See the transaction","seeAccount":"See the account on the network"}</script>
+    <script type="application/json" id="kyp-owner">{"none":"not created yet","ruleNone":"not allowed to pay","ruleOn":"can pay up to 5 USD, with KYP's approval","waiting":"Confirm with your fingerprint or PIN. Then the network takes a few seconds.","resetDone":"This browser forgot the account. It still exists on testnet and your passkey is still on your device.","unexpected":"That did not work. Your account did not change. Try again.","errors":{"NO_PASSKEY_SUPPORT":{"message":"This browser cannot use passkeys.","hint":"Open this page in a current Chrome, Edge, Safari or Firefox."},"NO_ACCOUNT":{"message":"There is no account yet.","hint":"Create the account first."},"ACCOUNT_EXISTS":{"message":"This browser already has an account.","hint":"Use it, or forget it with the link below the steps."},"ALREADY_DELEGATED":{"message":"The agent already has a rule.","hint":"Revoke it first."},"NOT_DELEGATED":{"message":"The agent has no rule.","hint":"There is nothing to revoke."},"FEE_ACCOUNT_UNFUNDED":{"message":"Could not get testnet lumens to pay the network fee.","hint":"Friendbot may be busy. Try again in a minute."},"RPC_SIMULATION_FAILED":{"message":"Could not read from the network.","hint":"Try again."},"OWNER_ACTION_FAILED":{"message":"The network did not accept the change.","hint":"The account was not changed. Fix the cause and try again."}},"created":"Account created. Your passkey is the only owner.","delegated":"Permission given. Your agent can pay up to 5 USD.","revoked":"Permission removed. Try the purchase again: the agent can no longer pay.","seeTx":"See the transaction","seeAccount":"See the account on the network","shopping":"Your agent is at the store. This takes about 15 seconds.","shop":{"paid":"Paid: {n} USDC to the store. KYP approved it.","funded":"The test store first loaded {n} test USDC into your account.","blocked":"Stopped by KYP: {n} USDC is over your limit of 5. No money left your account.","rejected":"Rejected: without KYP's signature your account does not accept the payment and the store does not charge it. No money left.","noPermission":"Rejected by your account: the agent has no permission. No money left.","notReady":"The agent's demo service is not live yet.","failed":"The purchase could not be attempted. Your account did not change. Try again.","verdict":"verdict","network":"network:","store":"store:"}}</script>
     <script type="module" src="/owner.js"></script>
   </body>
 </html>

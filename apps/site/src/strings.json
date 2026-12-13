@@ -166,8 +166,8 @@
       "description": "Create a Stellar testnet smart account with a passkey, let an agent pay under a USD cap with a KYP verdict on every payment, and revoke it.",
       "state": "Stellar testnet. Play money only.",
       "h1": "Your fingerprint is the owner's key",
-      "lede": "Create your account with a passkey, let an agent pay up to a limit, and take that back whenever you want. You confirm each step with your fingerprint or PIN.",
-      "keys": "No seed phrase and no server. The passkey stays in your device. This page keeps one throwaway testnet key in this browser to pay network fees. That key cannot change the account.",
+      "lede": "Create your account with a passkey, let an agent pay up to a limit, watch it shop, and take the permission back whenever you want.",
+      "keys": "No seed phrase. The passkey stays on your device and your three decisions go straight from this browser to the network. The agent and KYP's reviewer run elsewhere, in a demo service.",
       "account": "Your account",
       "rule": "Your agent",
       "s1": {
@@ -189,7 +189,7 @@
       "agent": "Agent key",
       "evaluator": "Evaluator key",
       "policy": "Policy contract",
-      "partiesNote": "These are the demo agent and evaluator of KYP Labs' testnet deployment. A new account holds no USDC: send it testnet USDC before the agent can spend.",
+      "partiesNote": "These are KYP Labs' demo agent and evaluator on testnet. The test store loads test USDC into your account before the first purchase.",
       "reset": "Forget this account in this browser",
       "warn": "This console runs on testnet with a contract that has not been reviewed. Do not treat it as a wallet.",
       "noscript": "This console needs JavaScript: the passkey prompt and the network calls run in your browser.",
@@ -236,13 +236,31 @@
         },
         "created": "Account created. Your passkey is the only owner.",
         "delegated": "Permission given. Your agent can pay up to 5 USD.",
-        "revoked": "Permission removed. The agent can no longer pay.",
+        "revoked": "Permission removed. Try the purchase again: the agent can no longer pay.",
         "seeTx": "See the transaction",
-        "seeAccount": "See the account on the network"
+        "seeAccount": "See the account on the network",
+        "shopping": "Your agent is at the store. This takes about 15 seconds.",
+        "shop": {
+          "paid": "Paid: {n} USDC to the store. KYP approved it.",
+          "funded": "The test store first loaded {n} test USDC into your account.",
+          "blocked": "Stopped by KYP: {n} USDC is over your limit of 5. No money left your account.",
+          "rejected": "Rejected: without KYP's signature your account does not accept the payment and the store does not charge it. No money left.",
+          "noPermission": "Rejected by your account: the agent has no permission. No money left.",
+          "notReady": "The agent's demo service is not live yet.",
+          "failed": "The purchase could not be attempted. Your account did not change. Try again.",
+          "verdict": "verdict",
+          "network": "network:",
+          "store": "store:"
+        }
       },
       "balance": "Balance",
-      "next": "With that permission, every payment by the agent goes through KYP first. The test purchase does not run from this page yet.",
-      "nextLink": "See how KYP decides"
+      "shop": {
+        "h": "Watch your agent shop",
+        "p": "The agent goes to a test store. It does not ask for your fingerprint: it uses the permission you gave it, and KYP checks every payment before it leaves your account.",
+        "coffee": "Buy coffee, 1 USDC",
+        "machine": "Buy a machine, 8 USDC",
+        "alone": "Pay around KYP"
+      }
     },
     "ownerHref": "/owner"
   },
@@ -413,8 +431,8 @@
       "description": "Crea una cuenta inteligente en la testnet de Stellar con una passkey, deja que un agente pague bajo un tope en USD con un veredicto KYP en cada pago, y revócalo.",
       "state": "Testnet de Stellar. Solo dinero de prueba.",
       "h1": "Tu huella es la llave del dueño",
-      "lede": "Crea tu cuenta con una passkey, dale a un agente permiso para pagar hasta un límite, y quítaselo cuando quieras. Cada paso lo confirmas con tu huella o tu PIN.",
-      "keys": "Sin frase semilla y sin servidor. La passkey se queda en tu dispositivo. Esta página guarda en este navegador una llave desechable de testnet para pagar las comisiones de red. Esa llave no puede cambiar la cuenta.",
+      "lede": "Crea tu cuenta con una passkey, dale a un agente permiso para pagar hasta un límite, míralo comprar y quítale el permiso cuando quieras.",
+      "keys": "Sin frase semilla. La passkey se queda en tu dispositivo y tus tres decisiones salen directo de este navegador a la red. El agente y el revisor de KYP corren aparte, en un servicio de demostración.",
       "account": "Tu cuenta",
       "rule": "Tu agente",
       "s1": {
@@ -436,7 +454,7 @@
       "agent": "Llave del agente",
       "evaluator": "Llave del evaluador",
       "policy": "Contrato de política",
-      "partiesNote": "Son el agente y el evaluador de demostración del despliegue de KYP Labs en testnet. Una cuenta nueva no tiene USDC: envíale USDC de testnet antes de que el agente pueda gastar.",
+      "partiesNote": "Son el agente y el evaluador de demostración de KYP Labs en testnet. La tienda de prueba carga USDC de prueba en tu cuenta antes de la primera compra.",
       "reset": "Olvidar esta cuenta en este navegador",
       "warn": "Esta consola corre en testnet con un contrato que no ha sido revisado. No la uses como billetera.",
       "noscript": "Esta consola necesita JavaScript: el diálogo de la passkey y las llamadas a la red corren en tu navegador.",
@@ -483,13 +501,31 @@
         },
         "created": "Cuenta creada. Tu passkey es la única dueña.",
         "delegated": "Permiso dado. Tu agente puede pagar hasta 5 USD.",
-        "revoked": "Permiso quitado. El agente ya no puede pagar.",
+        "revoked": "Permiso quitado. Prueba la compra otra vez: el agente ya no puede pagar.",
         "seeTx": "Ver la transacción",
-        "seeAccount": "Ver la cuenta en la red"
+        "seeAccount": "Ver la cuenta en la red",
+        "shopping": "Tu agente está en la tienda. Tarda unos 15 segundos.",
+        "shop": {
+          "paid": "Pagado: {n} USDC a la tienda. KYP lo aprobó.",
+          "funded": "La tienda de prueba cargó antes {n} USDC de prueba en tu cuenta.",
+          "blocked": "Frenado por KYP: {n} USDC supera tu límite de 5. No salió dinero de tu cuenta.",
+          "rejected": "Rechazado: sin la firma de KYP tu cuenta no acepta el pago y la tienda no lo cobra. No salió dinero.",
+          "noPermission": "Rechazado por tu cuenta: el agente no tiene permiso. No salió dinero.",
+          "notReady": "El servicio de demostración del agente todavía no está activo.",
+          "failed": "La compra no se pudo intentar. Tu cuenta no cambió. Prueba de nuevo.",
+          "verdict": "veredicto",
+          "network": "red:",
+          "store": "tienda:"
+        }
       },
       "balance": "Saldo",
-      "next": "Con ese permiso, cada pago del agente pasa primero por KYP. La compra de prueba todavía no corre desde esta página.",
-      "nextLink": "Mira cómo decide KYP"
+      "shop": {
+        "h": "Mira a tu agente comprar",
+        "p": "El agente va a una tienda de prueba. No te pide la huella: usa el permiso que le diste, y KYP revisa cada pago antes de que salga de tu cuenta.",
+        "coffee": "Comprar café, 1 USDC",
+        "machine": "Comprar una máquina, 8 USDC",
+        "alone": "Pagar saltándose a KYP"
+      }
     },
     "ownerHref": "/es/owner"
   }

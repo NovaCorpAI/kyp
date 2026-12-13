@@ -166,7 +166,11 @@ footer p { margin: 0; }
 .note a { color: inherit; font-weight: 400; text-underline-offset: 3px; white-space: nowrap; }
 .note small { display: block; margin-top: 2px; font: 400 12px/1.5 var(--mono); color: var(--soft); overflow-wrap: anywhere; }
 .ledger dd[data-on="true"] { color: var(--allow); }
-.next { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--paper); font-size: 14.5px; }
+.note[data-kind="stop"] { color: var(--block); font-weight: 500; }
+.shop { display: flex; flex-wrap: wrap; gap: 8px; }
+.shop .go { padding: 11px 14px; font-size: 14.5px; }
+.shop + .note { margin-top: 10px; }
+.go.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
 @media (prefers-reduced-motion: reduce) { .note[data-kind="wait"]::before { animation: none; } }
 .parties { font-size: 14.5px; }
 .parties summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
