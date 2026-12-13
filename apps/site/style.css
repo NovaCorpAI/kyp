@@ -149,13 +149,25 @@ footer p { margin: 0; }
 .steps { list-style: none; counter-reset: step; margin: 0; padding: 0; }
 .steps li { counter-increment: step; position: relative; border-top: 1.5px solid var(--line); padding: 16px 0 18px 52px; }
 .steps li::before { content: counter(step); position: absolute; left: 0; top: 14px; width: 34px; height: 34px; border: 1.5px solid var(--ink); border-radius: 50%; display: grid; place-items: center; font: 800 17px/1 var(--display); }
-.steps li[data-done="true"]::before { content: "\2713"; background: var(--allow); border-color: var(--allow); color: var(--sheet); }
+.steps li[data-state="done"]::before { content: "\2713"; background: var(--allow); border-color: var(--allow); color: var(--sheet); }
 .steps h2 { font: 700 20px/1.25 var(--display); letter-spacing: 0; margin: 0 0 4px; max-width: none; }
 .steps p { margin: 0 0 12px; font-size: 15.5px; }
 .go.danger { background: transparent; color: var(--block); border: 1.5px solid var(--block); }
-.console-log { min-height: 4.6em; padding: 12px 14px; border: 1.5px dashed var(--line); border-radius: 10px; font: 400 13.5px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-.console-log[data-kind="ok"] { border-color: var(--allow); border-style: solid; }
-.console-log[data-kind="error"] { border-color: var(--block); border-style: solid; }
+.steps li[data-state="done"] { padding-bottom: 12px; }
+.steps li[data-state="done"] h2 { font-size: 17px; margin-top: 6px; }
+.steps li[data-state="done"] .why, .steps li[data-state="done"] .go, .steps li[data-state="later"] .go { display: none; }
+.steps li[data-state="later"] { opacity: 0.5; }
+.steps li[data-state="later"] .why { margin-bottom: 0; }
+.note, .steps .note { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--soft); }
+.go + .note { margin-top: 10px; }
+.note[data-kind="ok"] { color: var(--allow); font-weight: 500; }
+.note[data-kind="error"] { color: var(--block); }
+.note[data-kind="wait"]::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--hold); margin-right: 8px; animation: pulse 0.8s ease-in-out infinite; }
+.note a { color: inherit; font-weight: 400; text-underline-offset: 3px; white-space: nowrap; }
+.note small { display: block; margin-top: 2px; font: 400 12px/1.5 var(--mono); color: var(--soft); overflow-wrap: anywhere; }
+.ledger dd[data-on="true"] { color: var(--allow); }
+.next { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--paper); font-size: 14.5px; }
+@media (prefers-reduced-motion: reduce) { .note[data-kind="wait"]::before { animation: none; } }
 .parties { font-size: 14.5px; }
 .parties summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
 .parties p { margin: 10px 0 0; color: var(--soft); }

@@ -70,10 +70,13 @@ interface Text {
   ruleNone: string;
   ruleOn: string;
   waiting: string;
-  done: string;
+  created: string;
+  delegated: string;
+  revoked: string;
+  seeTx: string;
+  seeAccount: string;
   resetDone: string;
   unexpected: string;
-  labels: Record<string, string>;
   errors: Record<ErrorCode, { message: string; hint: string }>;
 }
 
@@ -94,6 +97,8 @@ interface OwnerState {
   contractId?: string;
   credentialId?: string;
   ruleId?: number;
+  createTx?: string;
+  ruleTx?: string;
 }
 
 const text = JSON.parse(document.getElementById("kyp-owner")!.textContent ?? "{}") as Text;
@@ -162,6 +167,8 @@ function mustSucceed(result: TransactionResult): string {
 }
 
 let connected = false;
+/** The last revocation of this visit, so the page can confirm it. */
+let revokedTx: string | undefined;
 /** Proves the passkey controls the account (one prompt) before the first action after a reload. */
 async function connect(): Promise<void> {
   if (connected) return;
@@ -170,10 +177,8 @@ async function connect(): Promise<void> {
   connected = true;
 }
 
-type Outcome = Record<string, string | number>;
-
 /** One prompt: creates the passkey and deploys the account with it as the only owner. */
-async function create(): Promise<Outcome> {
+async function create(): Promise<void> {
   if (state.contractId) throw new OwnerError("ACCOUNT_EXISTS", text);
   await fundFees();
   const made = await kit.createWallet("KYP", "KYP owner (testnet)", { autoSubmit: true, forceMethod: "rpc" });
@@ -181,13 +186,13 @@ async function create(): Promise<Outcome> {
   const deployTx = mustSucceed(made.submitResult);
   state.contractId = made.contractId;
   state.credentialId = made.credentialId;
+  state.createTx = deployTx;
   save();
   connected = true;
-  return { account: made.contractId, tx: deployTx };
 }
 
 /** One prompt: gives the agent a rule limited to USDC transfers the evaluator co-signs, under the USD cap. */
-async function delegate(): Promise<Outcome> {
+async function delegate(): Promise<void> {
   await connect();
   if (state.ruleId !== undefined) throw new OwnerError("ALREADY_DELEGATED", text);
   await fundFees();
@@ -212,22 +217,26 @@ async function delegate(): Promise<Outcome> {
   const added = (await kit.rules.list()).find((rule) => !before.has(rule.id) && rule.name === RULE_NAME);
   if (!added) throw new OwnerError("OWNER_ACTION_FAILED", text, "the new rule is not on the account");
   state.ruleId = added.id;
+  state.ruleTx = hash;
   save();
-  return { rule: added.id, tx: hash };
+  revokedTx = undefined;
 }
 
 /** One prompt: removes the agent's rule. Its key signs nothing on this account afterwards. */
-async function revoke(): Promise<Outcome> {
+async function revoke(): Promise<void> {
   await connect();
   if (state.ruleId === undefined) throw new OwnerError("NOT_DELEGATED", text);
   await fundFees();
   const tx = await kit.rules.remove(state.ruleId);
   const hash = mustSucceed(await kit.signAndSubmitAdmin(tx, { forceMethod: "rpc" }));
-  const removed = state.ruleId;
   delete state.ruleId;
+  delete state.ruleTx;
   save();
-  return { removedRule: removed, tx: hash };
+  revokedTx = hash;
 }
+
+type Step = "create" | "delegate" | "revoke";
+type Kind = "ok" | "wait" | "error" | "info";
 
 const buttons = {
   create: el("b-create") as HTMLButtonElement,
@@ -235,12 +244,7 @@ const buttons = {
   revoke: el("b-revoke") as HTMLButtonElement,
   reset: el("b-reset") as HTMLButtonElement,
 };
-const log = el("o-log");
-
-function say(message: string, kind: "info" | "ok" | "error" = "info"): void {
-  log.dataset.kind = kind;
-  log.replaceChildren(document.createTextNode(message));
-}
+const supported = "PublicKeyCredential" in window;
 
 function link(href: string, label: string): HTMLAnchorElement {
   const a = document.createElement("a");
@@ -251,33 +255,61 @@ function link(href: string, label: string): HTMLAnchorElement {
   return a;
 }
 
-/** Shows what an action did, with the transaction and the account linked to a public explorer. */
-function report(outcome: Outcome): void {
-  log.dataset.kind = "ok";
-  const lines: Node[] = [document.createTextNode(text.done)];
-  for (const [key, value] of Object.entries(outcome)) {
-    const line = document.createElement("div");
-    line.append(`${text.labels[key] ?? key}: `);
-    if (key === "tx") line.append(link(`${EXPLORER}/tx/${value}`, String(value)));
-    else if (key === "account") line.append(link(`${EXPLORER}/contract/${value}`, String(value)));
-    else line.append(String(value));
-    lines.push(line);
-  }
-  log.replaceChildren(...lines);
+/** The short line under a step (or under the card, for "page"): what just happened, or what went wrong. */
+function note(where: Step | "page", kind: Kind, ...parts: (Node | string)[]): void {
+  const line = el(where === "page" ? "o-log" : `n-${where}`);
+  line.dataset.kind = kind;
+  line.replaceChildren(...parts);
+  line.hidden = parts.length === 0;
 }
 
+const small = (value: string): HTMLElement => {
+  const node = document.createElement("small");
+  node.textContent = value;
+  return node;
+};
+
+/** A refusal, in the reader's words first and the machine-readable code after. */
+function refusal(error: unknown): (Node | string)[] {
+  if (error instanceof OwnerError) return [`${error.message} ${error.hint}`, small(error.code)];
+  return [text.unexpected, small(error instanceof Error ? `${error.name}: ${error.message}` : String(error))];
+}
+
+/** A failed action stays visible under its step until the next attempt. */
+let failure: { step: Step; parts: (Node | string)[] } | undefined;
+
+const short = (address: string): string => `${address.slice(0, 4)}…${address.slice(-4)}`;
+const seen = (tx: string | undefined, account: string): HTMLAnchorElement =>
+  tx ? link(`${EXPLORER}/tx/${tx}`, text.seeTx) : link(`${EXPLORER}/contract/${account}`, text.seeAccount);
+
 function paint(): void {
+  const has = Boolean(state.contractId);
+  const ruled = state.ruleId !== undefined;
   const account = el("o-account");
-  if (state.contractId) account.replaceChildren(link(`${EXPLORER}/contract/${state.contractId}`, state.contractId));
-  else account.textContent = text.none;
-  el("o-rule").textContent =
-    state.ruleId === undefined ? text.ruleNone : text.ruleOn.replace("{id}", String(state.ruleId));
-  buttons.create.disabled = Boolean(state.contractId);
-  buttons.delegate.disabled = !state.contractId || state.ruleId !== undefined;
-  buttons.revoke.disabled = state.ruleId === undefined;
-  buttons.reset.hidden = !state.contractId;
-  el("s-create").dataset.done = String(Boolean(state.contractId));
-  el("s-delegate").dataset.done = String(state.ruleId !== undefined);
+  if (state.contractId) {
+    const a = link(`${EXPLORER}/contract/${state.contractId}`, short(state.contractId));
+    a.title = state.contractId;
+    account.replaceChildren(a);
+  } else account.textContent = text.none;
+  el("o-rule").textContent = ruled ? text.ruleOn : text.ruleNone;
+  el("o-rule").dataset.on = String(ruled);
+
+  el("s-create").dataset.state = has ? "done" : "now";
+  el("s-delegate").dataset.state = ruled ? "done" : has ? "now" : "later";
+  el("s-revoke").dataset.state = ruled ? "now" : "later";
+  buttons.create.disabled = has || !supported;
+  buttons.delegate.disabled = !has || ruled || !supported;
+  buttons.revoke.disabled = !ruled || !supported;
+  buttons.reset.hidden = !has;
+  el("o-next").hidden = !ruled;
+
+  if (state.contractId) note("create", "ok", `${text.created} `, seen(state.createTx, state.contractId));
+  else note("create", "info");
+  if (ruled && state.contractId) note("delegate", "ok", `${text.delegated} `, seen(state.ruleTx, state.contractId));
+  else note("delegate", "info");
+  if (!ruled && revokedTx && state.contractId) note("revoke", "ok", `${text.revoked} `, seen(revokedTx, state.contractId));
+  else note("revoke", "info");
+  if (failure) note(failure.step, "error", ...failure.parts);
 }
 
 async function refresh(): Promise<void> {
@@ -288,23 +320,24 @@ async function refresh(): Promise<void> {
     return;
   }
   try {
-    usdc.textContent = formatUsdc(await usdcBalance(state.contractId));
+    usdc.textContent = `${formatUsdc(await usdcBalance(state.contractId))} USDC`;
   } catch {
     usdc.textContent = "?";
   }
 }
 
 let busy = false;
-async function act(action: () => Promise<Outcome>): Promise<void> {
+async function act(step: Step, action: () => Promise<void>): Promise<void> {
   if (busy) return;
   busy = true;
+  failure = undefined;
+  note("page", "info");
   for (const button of Object.values(buttons)) button.disabled = true;
-  say(text.waiting);
+  note(step, "wait", text.waiting);
   try {
-    report(await action());
+    await action();
   } catch (error) {
-    if (error instanceof OwnerError) say(`${error.code}: ${error.message}\n${error.hint}`, "error");
-    else say(`${text.unexpected}\n${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}`, "error");
+    failure = { step, parts: refusal(error) };
   }
   busy = false;
   await refresh();
@@ -316,23 +349,23 @@ function reset(): void {
   delete state.contractId;
   delete state.credentialId;
   delete state.ruleId;
+  delete state.createTx;
+  delete state.ruleTx;
   save();
   connected = false;
-  say(text.resetDone);
+  revokedTx = undefined;
+  failure = undefined;
   void refresh();
+  note("page", "info", text.resetDone);
 }
 
 el("o-agent").textContent = AGENT;
 el("o-evaluator").textContent = EVALUATOR;
 el("o-policy").textContent = POLICY;
-buttons.create.addEventListener("click", () => void act(create));
-buttons.delegate.addEventListener("click", () => void act(delegate));
-buttons.revoke.addEventListener("click", () => void act(revoke));
+buttons.create.addEventListener("click", () => void act("create", create));
+buttons.delegate.addEventListener("click", () => void act("delegate", delegate));
+buttons.revoke.addEventListener("click", () => void act("revoke", revoke));
 buttons.reset.addEventListener("click", reset);
 
+if (!supported) failure = { step: "create", parts: refusal(new OwnerError("NO_PASSKEY_SUPPORT", text)) };
 void refresh();
-if (!("PublicKeyCredential" in window)) {
-  const refusal = new OwnerError("NO_PASSKEY_SUPPORT", text);
-  say(`${refusal.code}: ${refusal.message}\n${refusal.hint}`, "error");
-  for (const button of [buttons.create, buttons.delegate, buttons.revoke]) button.disabled = true;
-}

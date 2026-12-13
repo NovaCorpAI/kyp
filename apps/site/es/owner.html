@@ -31,36 +31,40 @@
       <div class="console-pitch">
         <p class="state">Testnet de Stellar. Solo dinero de prueba.</p>
         <h1>Tu huella es la llave del dueño</h1>
-        <p class="lede">Crea una cuenta con una passkey, deja que un agente pague desde ella dentro de un límite, y quítale ese permiso. Son tres acciones, y cada una pide tu passkey.</p>
+        <p class="lede">Crea tu cuenta con una passkey, dale a un agente permiso para pagar hasta un límite, y quítaselo cuando quieras. Cada paso lo confirmas con tu huella o tu PIN.</p>
         <p class="kya">Sin frase semilla y sin servidor. La passkey se queda en tu dispositivo. Esta página guarda en este navegador una llave desechable de testnet para pagar las comisiones de red. Esa llave no puede cambiar la cuenta.</p>
       </div>
 
       <div class="desk">
         <dl class="ledger">
-          <div><dt>Cuenta</dt><dd id="o-account"></dd></div>
-          <div><dt>USDC</dt><dd id="o-usdc"></dd></div>
-          <div><dt>Agente</dt><dd id="o-rule"></dd></div>
+          <div><dt>Tu cuenta</dt><dd id="o-account"></dd></div>
+          <div><dt>Saldo</dt><dd id="o-usdc"></dd></div>
+          <div><dt>Tu agente</dt><dd id="o-rule"></dd></div>
         </dl>
 
         <ol class="steps">
           <li id="s-create">
-            <h2>Crea la cuenta</h2>
-            <p>Tu passkey queda como única dueña. Nadie más tiene una llave de la cuenta, tampoco KYP.</p>
-            <button type="button" class="go" id="b-create">Crear cuenta con una passkey</button>
+            <h2>Crea tu cuenta</h2>
+            <p class="why">Tu passkey queda como única dueña. Nadie más tiene una llave de la cuenta, tampoco KYP.</p>
+            <button type="button" class="go" id="b-create">Crear mi cuenta</button>
+            <p class="note" id="n-create" role="status" aria-live="polite" hidden></p>
           </li>
           <li id="s-delegate">
-            <h2>Deja que el agente pague</h2>
-            <p>El agente recibe una sola regla: transferencias de USDC de hasta 5 USD, y solo cuando el evaluador KYP firmó ese pago.</p>
-            <button type="button" class="go" id="b-delegate">Dejar que el agente pague hasta 5 USD</button>
+            <h2>Dale un límite a tu agente</h2>
+            <p class="why">Podrá pagar en USDC hasta 5 USD, y solo los pagos que KYP revisó y aprobó.</p>
+            <button type="button" class="go" id="b-delegate">Dar permiso hasta 5 USD</button>
+            <p class="note" id="n-delegate" role="status" aria-live="polite" hidden></p>
           </li>
           <li id="s-revoke">
-            <h2>Quítale el permiso</h2>
-            <p>Elimina la regla. Desde ese momento la llave del agente no firma nada en esta cuenta.</p>
-            <button type="button" class="go danger" id="b-revoke">Revocar al agente</button>
+            <h2>Quítaselo cuando quieras</h2>
+            <p class="why">Desde ese momento el agente no puede mover nada de tu cuenta.</p>
+            <button type="button" class="go danger" id="b-revoke">Quitar el permiso</button>
+            <p class="note" id="n-revoke" role="status" aria-live="polite" hidden></p>
           </li>
         </ol>
 
-        <div class="console-log" id="o-log" role="status" aria-live="polite">Todavía no se envía nada.</div>
+        <p class="next" id="o-next" hidden>Con ese permiso, cada pago del agente pasa primero por KYP. La compra de prueba todavía no corre desde esta página. <a href="/es#desk">Mira cómo decide KYP</a></p>
+        <p class="note" id="o-log" role="status" aria-live="polite" hidden></p>
 
         <details class="parties">
           <summary>Quién recibe la regla</summary>
@@ -83,7 +87,7 @@
       <p>Iniciado por NovaCorpAI SpA como KYP Labs. Parte de la familia <a href="https://agentposhq.com/">AgentPOS</a>. Las implementaciones que compitan son bienvenidas.</p>
     </footer>
 
-    <script type="application/json" id="kyp-owner">{"none":"ninguna todavía","ruleNone":"sin regla: el agente no puede pagar","ruleOn":"regla {id}: hasta 5 USD, con firma del evaluador","waiting":"Esperando tu passkey y luego a la red. Puede tardar medio minuto.","done":"Listo.","resetDone":"Este navegador olvidó la cuenta. Sigue existiendo en testnet y tu passkey sigue en tu dispositivo.","unexpected":"No funcionó. No cambió nada, salvo que arriba aparezca una transacción.","labels":{"account":"Cuenta","tx":"Transacción","rule":"Regla","removedRule":"Regla eliminada"},"errors":{"NO_PASSKEY_SUPPORT":{"message":"Este navegador no puede usar passkeys.","hint":"Abre esta página en una versión actual de Chrome, Edge, Safari o Firefox."},"NO_ACCOUNT":{"message":"Todavía no hay una cuenta.","hint":"Primero crea la cuenta."},"ACCOUNT_EXISTS":{"message":"Este navegador ya tiene una cuenta.","hint":"Úsala, u olvídala con el enlace bajo los pasos."},"ALREADY_DELEGATED":{"message":"El agente ya tiene una regla.","hint":"Primero revócala."},"NOT_DELEGATED":{"message":"El agente no tiene una regla.","hint":"No hay nada que revocar."},"FEE_ACCOUNT_UNFUNDED":{"message":"No se pudieron obtener lumens de testnet para pagar la comisión de red.","hint":"Friendbot puede estar ocupado. Intenta de nuevo en un minuto."},"RPC_SIMULATION_FAILED":{"message":"No se pudo leer de la red.","hint":"Intenta de nuevo."},"OWNER_ACTION_FAILED":{"message":"La red no aceptó el cambio.","hint":"La cuenta no cambió. Corrige la causa e intenta de nuevo."}}}</script>
+    <script type="application/json" id="kyp-owner">{"none":"todavía no existe","ruleNone":"sin permiso para pagar","ruleOn":"puede pagar hasta 5 USD, con aprobación de KYP","waiting":"Confirma con tu huella o tu PIN. Después la red tarda unos segundos.","resetDone":"Este navegador olvidó la cuenta. Sigue existiendo en testnet y tu passkey sigue en tu dispositivo.","unexpected":"No funcionó. Tu cuenta no cambió. Intenta de nuevo.","errors":{"NO_PASSKEY_SUPPORT":{"message":"Este navegador no puede usar passkeys.","hint":"Abre esta página en una versión actual de Chrome, Edge, Safari o Firefox."},"NO_ACCOUNT":{"message":"Todavía no hay una cuenta.","hint":"Primero crea la cuenta."},"ACCOUNT_EXISTS":{"message":"Este navegador ya tiene una cuenta.","hint":"Úsala, u olvídala con el enlace bajo los pasos."},"ALREADY_DELEGATED":{"message":"El agente ya tiene una regla.","hint":"Primero revócala."},"NOT_DELEGATED":{"message":"El agente no tiene una regla.","hint":"No hay nada que revocar."},"FEE_ACCOUNT_UNFUNDED":{"message":"No se pudieron obtener lumens de testnet para pagar la comisión de red.","hint":"Friendbot puede estar ocupado. Intenta de nuevo en un minuto."},"RPC_SIMULATION_FAILED":{"message":"No se pudo leer de la red.","hint":"Intenta de nuevo."},"OWNER_ACTION_FAILED":{"message":"La red no aceptó el cambio.","hint":"La cuenta no cambió. Corrige la causa e intenta de nuevo."}},"created":"Cuenta creada. Tu passkey es la única dueña.","delegated":"Permiso dado. Tu agente puede pagar hasta 5 USD.","revoked":"Permiso quitado. El agente ya no puede pagar.","seeTx":"Ver la transacción","seeAccount":"Ver la cuenta en la red"}</script>
     <script type="module" src="/owner.js"></script>
   </body>
 </html>

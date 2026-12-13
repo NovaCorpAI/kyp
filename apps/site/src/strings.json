@@ -166,25 +166,24 @@
       "description": "Create a Stellar testnet smart account with a passkey, let an agent pay under a USD cap with a KYP verdict on every payment, and revoke it.",
       "state": "Stellar testnet. Play money only.",
       "h1": "Your fingerprint is the owner's key",
-      "lede": "Create an account with a passkey, let an agent pay from it within a limit, and take that permission back. Three actions, and each one asks for your passkey.",
+      "lede": "Create your account with a passkey, let an agent pay up to a limit, and take that back whenever you want. You confirm each step with your fingerprint or PIN.",
       "keys": "No seed phrase and no server. The passkey stays in your device. This page keeps one throwaway testnet key in this browser to pay network fees. That key cannot change the account.",
-      "account": "Account",
-      "rule": "Agent",
-      "idle": "Nothing sent yet.",
+      "account": "Your account",
+      "rule": "Your agent",
       "s1": {
-        "h": "Create the account",
-        "p": "Your passkey becomes the only owner. Nobody else holds a key to it, KYP included.",
-        "b": "Create account with a passkey"
+        "h": "Create your account",
+        "p": "Your passkey is the only owner. Nobody else holds a key to the account, KYP included.",
+        "b": "Create my account"
       },
       "s2": {
-        "h": "Let the agent pay",
-        "p": "The agent gets one rule: USDC transfers of up to 5 USD, and only when the KYP evaluator has co-signed that payment.",
-        "b": "Let the agent pay up to 5 USD"
+        "h": "Give your agent a limit",
+        "p": "It can pay in USDC up to 5 USD, and only payments KYP checked and approved.",
+        "b": "Allow up to 5 USD"
       },
       "s3": {
-        "h": "Take it back",
-        "p": "Removes the rule. The agent's key signs nothing on this account afterwards.",
-        "b": "Revoke the agent"
+        "h": "Take it back whenever you want",
+        "p": "From that moment the agent cannot move anything in your account.",
+        "b": "Remove the permission"
       },
       "parties": "Who gets the rule",
       "agent": "Agent key",
@@ -195,19 +194,12 @@
       "warn": "This console runs on testnet with a contract that has not been reviewed. Do not treat it as a wallet.",
       "noscript": "This console needs JavaScript: the passkey prompt and the network calls run in your browser.",
       "js": {
-        "none": "none yet",
-        "ruleNone": "no rule: the agent cannot pay",
-        "ruleOn": "rule {id}: up to 5 USD, evaluator co-signs",
-        "waiting": "Waiting for your passkey, then for the network. This can take half a minute.",
-        "done": "Done.",
+        "none": "not created yet",
+        "ruleNone": "not allowed to pay",
+        "ruleOn": "can pay up to 5 USD, with KYP's approval",
+        "waiting": "Confirm with your fingerprint or PIN. Then the network takes a few seconds.",
         "resetDone": "This browser forgot the account. It still exists on testnet and your passkey is still on your device.",
-        "unexpected": "That did not work. Nothing was changed unless a transaction is shown above.",
-        "labels": {
-          "account": "Account",
-          "tx": "Transaction",
-          "rule": "Rule",
-          "removedRule": "Removed rule"
-        },
+        "unexpected": "That did not work. Your account did not change. Try again.",
         "errors": {
           "NO_PASSKEY_SUPPORT": {
             "message": "This browser cannot use passkeys.",
@@ -241,8 +233,16 @@
             "message": "The network did not accept the change.",
             "hint": "The account was not changed. Fix the cause and try again."
           }
-        }
-      }
+        },
+        "created": "Account created. Your passkey is the only owner.",
+        "delegated": "Permission given. Your agent can pay up to 5 USD.",
+        "revoked": "Permission removed. The agent can no longer pay.",
+        "seeTx": "See the transaction",
+        "seeAccount": "See the account on the network"
+      },
+      "balance": "Balance",
+      "next": "With that permission, every payment by the agent goes through KYP first. The test purchase does not run from this page yet.",
+      "nextLink": "See how KYP decides"
     },
     "ownerHref": "/owner"
   },
@@ -413,25 +413,24 @@
       "description": "Crea una cuenta inteligente en la testnet de Stellar con una passkey, deja que un agente pague bajo un tope en USD con un veredicto KYP en cada pago, y revócalo.",
       "state": "Testnet de Stellar. Solo dinero de prueba.",
       "h1": "Tu huella es la llave del dueño",
-      "lede": "Crea una cuenta con una passkey, deja que un agente pague desde ella dentro de un límite, y quítale ese permiso. Son tres acciones, y cada una pide tu passkey.",
+      "lede": "Crea tu cuenta con una passkey, dale a un agente permiso para pagar hasta un límite, y quítaselo cuando quieras. Cada paso lo confirmas con tu huella o tu PIN.",
       "keys": "Sin frase semilla y sin servidor. La passkey se queda en tu dispositivo. Esta página guarda en este navegador una llave desechable de testnet para pagar las comisiones de red. Esa llave no puede cambiar la cuenta.",
-      "account": "Cuenta",
-      "rule": "Agente",
-      "idle": "Todavía no se envía nada.",
+      "account": "Tu cuenta",
+      "rule": "Tu agente",
       "s1": {
-        "h": "Crea la cuenta",
+        "h": "Crea tu cuenta",
         "p": "Tu passkey queda como única dueña. Nadie más tiene una llave de la cuenta, tampoco KYP.",
-        "b": "Crear cuenta con una passkey"
+        "b": "Crear mi cuenta"
       },
       "s2": {
-        "h": "Deja que el agente pague",
-        "p": "El agente recibe una sola regla: transferencias de USDC de hasta 5 USD, y solo cuando el evaluador KYP firmó ese pago.",
-        "b": "Dejar que el agente pague hasta 5 USD"
+        "h": "Dale un límite a tu agente",
+        "p": "Podrá pagar en USDC hasta 5 USD, y solo los pagos que KYP revisó y aprobó.",
+        "b": "Dar permiso hasta 5 USD"
       },
       "s3": {
-        "h": "Quítale el permiso",
-        "p": "Elimina la regla. Desde ese momento la llave del agente no firma nada en esta cuenta.",
-        "b": "Revocar al agente"
+        "h": "Quítaselo cuando quieras",
+        "p": "Desde ese momento el agente no puede mover nada de tu cuenta.",
+        "b": "Quitar el permiso"
       },
       "parties": "Quién recibe la regla",
       "agent": "Llave del agente",
@@ -442,19 +441,12 @@
       "warn": "Esta consola corre en testnet con un contrato que no ha sido revisado. No la uses como billetera.",
       "noscript": "Esta consola necesita JavaScript: el diálogo de la passkey y las llamadas a la red corren en tu navegador.",
       "js": {
-        "none": "ninguna todavía",
-        "ruleNone": "sin regla: el agente no puede pagar",
-        "ruleOn": "regla {id}: hasta 5 USD, con firma del evaluador",
-        "waiting": "Esperando tu passkey y luego a la red. Puede tardar medio minuto.",
-        "done": "Listo.",
+        "none": "todavía no existe",
+        "ruleNone": "sin permiso para pagar",
+        "ruleOn": "puede pagar hasta 5 USD, con aprobación de KYP",
+        "waiting": "Confirma con tu huella o tu PIN. Después la red tarda unos segundos.",
         "resetDone": "Este navegador olvidó la cuenta. Sigue existiendo en testnet y tu passkey sigue en tu dispositivo.",
-        "unexpected": "No funcionó. No cambió nada, salvo que arriba aparezca una transacción.",
-        "labels": {
-          "account": "Cuenta",
-          "tx": "Transacción",
-          "rule": "Regla",
-          "removedRule": "Regla eliminada"
-        },
+        "unexpected": "No funcionó. Tu cuenta no cambió. Intenta de nuevo.",
         "errors": {
           "NO_PASSKEY_SUPPORT": {
             "message": "Este navegador no puede usar passkeys.",
@@ -488,8 +480,16 @@
             "message": "La red no aceptó el cambio.",
             "hint": "La cuenta no cambió. Corrige la causa e intenta de nuevo."
           }
-        }
-      }
+        },
+        "created": "Cuenta creada. Tu passkey es la única dueña.",
+        "delegated": "Permiso dado. Tu agente puede pagar hasta 5 USD.",
+        "revoked": "Permiso quitado. El agente ya no puede pagar.",
+        "seeTx": "Ver la transacción",
+        "seeAccount": "Ver la cuenta en la red"
+      },
+      "balance": "Saldo",
+      "next": "Con ese permiso, cada pago del agente pasa primero por KYP. La compra de prueba todavía no corre desde esta página.",
+      "nextLink": "Mira cómo decide KYP"
     },
     "ownerHref": "/es/owner"
   }

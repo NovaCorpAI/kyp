@@ -31,36 +31,40 @@
       <div class="console-pitch">
         <p class="state">Stellar testnet. Play money only.</p>
         <h1>Your fingerprint is the owner's key</h1>
-        <p class="lede">Create an account with a passkey, let an agent pay from it within a limit, and take that permission back. Three actions, and each one asks for your passkey.</p>
+        <p class="lede">Create your account with a passkey, let an agent pay up to a limit, and take that back whenever you want. You confirm each step with your fingerprint or PIN.</p>
         <p class="kya">No seed phrase and no server. The passkey stays in your device. This page keeps one throwaway testnet key in this browser to pay network fees. That key cannot change the account.</p>
       </div>
 
       <div class="desk">
         <dl class="ledger">
-          <div><dt>Account</dt><dd id="o-account"></dd></div>
-          <div><dt>USDC</dt><dd id="o-usdc"></dd></div>
-          <div><dt>Agent</dt><dd id="o-rule"></dd></div>
+          <div><dt>Your account</dt><dd id="o-account"></dd></div>
+          <div><dt>Balance</dt><dd id="o-usdc"></dd></div>
+          <div><dt>Your agent</dt><dd id="o-rule"></dd></div>
         </dl>
 
         <ol class="steps">
           <li id="s-create">
-            <h2>Create the account</h2>
-            <p>Your passkey becomes the only owner. Nobody else holds a key to it, KYP included.</p>
-            <button type="button" class="go" id="b-create">Create account with a passkey</button>
+            <h2>Create your account</h2>
+            <p class="why">Your passkey is the only owner. Nobody else holds a key to the account, KYP included.</p>
+            <button type="button" class="go" id="b-create">Create my account</button>
+            <p class="note" id="n-create" role="status" aria-live="polite" hidden></p>
           </li>
           <li id="s-delegate">
-            <h2>Let the agent pay</h2>
-            <p>The agent gets one rule: USDC transfers of up to 5 USD, and only when the KYP evaluator has co-signed that payment.</p>
-            <button type="button" class="go" id="b-delegate">Let the agent pay up to 5 USD</button>
+            <h2>Give your agent a limit</h2>
+            <p class="why">It can pay in USDC up to 5 USD, and only payments KYP checked and approved.</p>
+            <button type="button" class="go" id="b-delegate">Allow up to 5 USD</button>
+            <p class="note" id="n-delegate" role="status" aria-live="polite" hidden></p>
           </li>
           <li id="s-revoke">
-            <h2>Take it back</h2>
-            <p>Removes the rule. The agent's key signs nothing on this account afterwards.</p>
-            <button type="button" class="go danger" id="b-revoke">Revoke the agent</button>
+            <h2>Take it back whenever you want</h2>
+            <p class="why">From that moment the agent cannot move anything in your account.</p>
+            <button type="button" class="go danger" id="b-revoke">Remove the permission</button>
+            <p class="note" id="n-revoke" role="status" aria-live="polite" hidden></p>
           </li>
         </ol>
 
-        <div class="console-log" id="o-log" role="status" aria-live="polite">Nothing sent yet.</div>
+        <p class="next" id="o-next" hidden>With that permission, every payment by the agent goes through KYP first. The test purchase does not run from this page yet. <a href="/#desk">See how KYP decides</a></p>
+        <p class="note" id="o-log" role="status" aria-live="polite" hidden></p>
 
         <details class="parties">
           <summary>Who gets the rule</summary>
@@ -83,7 +87,7 @@
       <p>Started by NovaCorpAI SpA as KYP Labs. Part of the <a href="https://agentposhq.com/en">AgentPOS</a> family. Competing implementations are welcome.</p>
     </footer>
 
-    <script type="application/json" id="kyp-owner">{"none":"none yet","ruleNone":"no rule: the agent cannot pay","ruleOn":"rule {id}: up to 5 USD, evaluator co-signs","waiting":"Waiting for your passkey, then for the network. This can take half a minute.","done":"Done.","resetDone":"This browser forgot the account. It still exists on testnet and your passkey is still on your device.","unexpected":"That did not work. Nothing was changed unless a transaction is shown above.","labels":{"account":"Account","tx":"Transaction","rule":"Rule","removedRule":"Removed rule"},"errors":{"NO_PASSKEY_SUPPORT":{"message":"This browser cannot use passkeys.","hint":"Open this page in a current Chrome, Edge, Safari or Firefox."},"NO_ACCOUNT":{"message":"There is no account yet.","hint":"Create the account first."},"ACCOUNT_EXISTS":{"message":"This browser already has an account.","hint":"Use it, or forget it with the link below the steps."},"ALREADY_DELEGATED":{"message":"The agent already has a rule.","hint":"Revoke it first."},"NOT_DELEGATED":{"message":"The agent has no rule.","hint":"There is nothing to revoke."},"FEE_ACCOUNT_UNFUNDED":{"message":"Could not get testnet lumens to pay the network fee.","hint":"Friendbot may be busy. Try again in a minute."},"RPC_SIMULATION_FAILED":{"message":"Could not read from the network.","hint":"Try again."},"OWNER_ACTION_FAILED":{"message":"The network did not accept the change.","hint":"The account was not changed. Fix the cause and try again."}}}</script>
+    <script type="application/json" id="kyp-owner">{"none":"not created yet","ruleNone":"not allowed to pay","ruleOn":"can pay up to 5 USD, with KYP's approval","waiting":"Confirm with your fingerprint or PIN. Then the network takes a few seconds.","resetDone":"This browser forgot the account. It still exists on testnet and your passkey is still on your device.","unexpected":"That did not work. Your account did not change. Try again.","errors":{"NO_PASSKEY_SUPPORT":{"message":"This browser cannot use passkeys.","hint":"Open this page in a current Chrome, Edge, Safari or Firefox."},"NO_ACCOUNT":{"message":"There is no account yet.","hint":"Create the account first."},"ACCOUNT_EXISTS":{"message":"This browser already has an account.","hint":"Use it, or forget it with the link below the steps."},"ALREADY_DELEGATED":{"message":"The agent already has a rule.","hint":"Revoke it first."},"NOT_DELEGATED":{"message":"The agent has no rule.","hint":"There is nothing to revoke."},"FEE_ACCOUNT_UNFUNDED":{"message":"Could not get testnet lumens to pay the network fee.","hint":"Friendbot may be busy. Try again in a minute."},"RPC_SIMULATION_FAILED":{"message":"Could not read from the network.","hint":"Try again."},"OWNER_ACTION_FAILED":{"message":"The network did not accept the change.","hint":"The account was not changed. Fix the cause and try again."}},"created":"Account created. Your passkey is the only owner.","delegated":"Permission given. Your agent can pay up to 5 USD.","revoked":"Permission removed. The agent can no longer pay.","seeTx":"See the transaction","seeAccount":"See the account on the network"}</script>
     <script type="module" src="/owner.js"></script>
   </body>
 </html>
