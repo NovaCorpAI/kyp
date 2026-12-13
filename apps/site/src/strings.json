@@ -64,7 +64,7 @@
       "allow": {
         "payee": "Café Faro, known store",
         "quoted": "1.50 USDC",
-        "asked": "1.50 USDC (15000000 units)",
+        "asked": "1.50 USDC",
         "checks": [
           "pass",
           "pass",
@@ -76,7 +76,7 @@
       "hold": {
         "payee": "Café Faro, known store",
         "quoted": "4.00 USDC",
-        "asked": "4.00 USDC (40000000 units)",
+        "asked": "4.00 USDC",
         "checks": [
           "review",
           "pass",
@@ -88,7 +88,7 @@
       "block": {
         "payee": "Café Faro, known store",
         "quoted": "1.50 USDC",
-        "asked": "4.80 USDC (48000000 units)",
+        "asked": "4.80 USDC",
         "checks": [
           "pass",
           "pass",
@@ -329,7 +329,7 @@
       "allow": {
         "payee": "Café Faro, tienda conocida",
         "quoted": "1,50 USDC",
-        "asked": "1,50 USDC (15000000 unidades)",
+        "asked": "1,50 USDC",
         "checks": [
           "pass",
           "pass",
@@ -341,7 +341,7 @@
       "hold": {
         "payee": "Café Faro, tienda conocida",
         "quoted": "4,00 USDC",
-        "asked": "4,00 USDC (40000000 unidades)",
+        "asked": "4,00 USDC",
         "checks": [
           "review",
           "pass",
@@ -353,7 +353,7 @@
       "block": {
         "payee": "Café Faro, tienda conocida",
         "quoted": "1,50 USDC",
-        "asked": "4,80 USDC (48000000 unidades)",
+        "asked": "4,80 USDC",
         "checks": [
           "pass",
           "pass",
