@@ -1,0 +1,44 @@
+# Reusable building blocks
+
+Pieces of this repository that stand on their own and can be lifted into another project.
+Each entry says where it lives, what it needs, how to check it, and what has actually been run.
+Nothing here is audited.
+
+| # | Block | Where | Depends on | Checked how |
+| - | ----- | ----- | ---------- | ----------- |
+| 1 | Signed verdict format, issuer and verifier | `packages/kyp`, `spec/kyp-v0.md`, `vectors/` | WebCrypto only | `pnpm --filter kyp-protocol test` (conformance vectors) |
+| 2 | Policy contract for OpenZeppelin smart accounts: co-signer required, USD cap priced by Reflector | `contracts/kyp-policy` | `stellar-accounts` 0.8.0, Reflector | `cargo test -p kyp-policy`; deployed on testnet |
+| 3 | x402 facilitator gate: refuses a payment that carries no valid verdict | `apps/facilitator/src/gate.ts` | `@x402/stellar`, block 1 | `pnpm --filter @kyp/facilitator test`; settles on testnet |
+| 4 | Escrow holds: a held payment goes to a Trustless Work escrow, checked on chain | `apps/facilitator/src/holds.ts`, `examples/testnet-probe/trustlesswork.ts` | Trustless Work API v1 | unit tests; approve and reject run on testnet |
+| 5 | Inspecting signer: reads a transaction a third-party API built before signing it | `examples/testnet-probe/escrow-signer.ts` | `@stellar/stellar-sdk` | used by every escrow run on testnet |
+| 6 | WebAuthn bridge: a Node process runs passkey prompts in a browser tab on localhost | `examples/owner-passkey/webauthn-bridge.ts` | `@simplewebauthn/browser` | typechecked; real passkey run pending |
+| 7 | Passkey-owned smart account that delegates one narrow rule to an agent and can revoke it | `examples/owner-passkey/owner.ts` | `smart-account-kit` 0.11.0, block 6 | typechecked; real passkey run pending |
+| 8 | Deployment walk-through and read-only mainnet preflight | `examples/testnet-probe/probe.ts`, `preflight-mainnet.ts` | funded testnet account | `node probe.ts setup` on testnet; preflight reads mainnet without sending anything |
+| 9 | Multi-process demo harness: store, facilitator, evaluator and agent as separate processes | `examples/agent-store/launch.ts`, `demo.ts` | AgentPOS from npm, blocks 1 to 5 | `node demo.ts` and `node demo.ts --reject` on testnet |
+
+## Reusing a block
+
+1. **Verdict (1).** Import `kyp-protocol`. `verifyVerdict` needs only the evaluator's public key; run
+   the vectors in `vectors/` against any new implementation, in any language.
+2. **Policy contract (2).** Install it on a context rule of an OpenZeppelin smart account with
+   `{evaluator, cap_usd, oracle, oracle_asset, asset_decimals, max_price_age}`. It cannot emit events
+   when it approves a payment if the hosted OpenZeppelin facilitator will settle it.
+3. **Facilitator gate (3) and holds (4).** `createKypFacilitator` wraps the official x402 scheme; the
+   gate is a pure function you can call from another facilitator. Holds are off unless
+   `KYP_ACCEPT_ESCROW_HOLDS` is set.
+4. **Inspecting signer (5).** `inspectingSigner(keypairs, passphrase, expectContract)` returns a
+   `sign(xdr)` that refuses anything other than the contract call you expect.
+5. **WebAuthn bridge (6).** `createWebAuthnBridge()` gives `{ webAuthn, handle }`. Pass `webAuthn` to
+   `SmartAccountKit` and call `handle(req, res)` from your HTTP server; serve a page that polls
+   `/webauthn/next` (see `page.html`). The relying party is `localhost`, so it works without a domain.
+6. **Passkey owner (7).** `node owner.ts`, open `http://localhost:4024`. Create, delegate, revoke: one
+   passkey prompt each. `KYP_OWNER=passkey node demo.ts` in `examples/agent-store` then pays from it.
+
+## Steps that repeat in every deployment
+
+1. Check verifier and WASM hashes on the target network (read only) before deploying anything.
+2. Deploy the policy, then the account, then add the agent's rule signed by the owner.
+3. Make one payment yourself per rule before using a hosted facilitator: the first one costs more
+   than its fee cap.
+4. Keep secrets in an ignored state file and scan every diff for keys before committing.
+5. Mainnet only with the owner's explicit go-ahead, their own funds, and a cap.

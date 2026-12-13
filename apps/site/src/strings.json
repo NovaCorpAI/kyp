@@ -1,0 +1,176 @@
+{
+  "en": {
+    "lang": "en", "path": "/", "home": "/", "skip": "Skip to content",
+    "other": { "href": "/es", "lang": "es", "label": "Español" },
+    "meta": {
+      "description": "An open protocol for checking an AI agent's payment before it happens: a signed allow, hold or block verdict that travels with the payment and is enforced on Stellar.",
+      "og": "A signed verdict before an AI agent pays: allow, hold or block."
+    },
+    "nav": { "how": "How it works", "status": "What exists" },
+    "hero": {
+      "state": "Working draft, Stellar testnet, not audited",
+      "h1": "A signed verdict before an AI agent pays.",
+      "lede": "KYP, Know Your Payment, is an open protocol. An independent evaluator looks at one exact payment and signs allow, hold or block. Without that signature the payment does not go through.",
+      "kya": "Know Your Agent tells you who the agent is. KYP tells you whether this payment should happen."
+    },
+    "demo": {
+      "pick": "Pick a payment to try",
+      "payer": "Payer", "payerValue": "Shopping agent, on its owner's account",
+      "payee": "Payee", "quoted": "Quoted", "asked": "Asked at payment",
+      "policy": "Owner's policy", "policyValue": "Known stores only. Up to 5 USD per payment. The owner reviews anything above 2 USD.",
+      "agent": "agent", "evaluator": "evaluator",
+      "hash": "Verdict hash",
+      "go": "Request verdict",
+      "note": "Runs in your browser as an illustration. Nothing is sent.",
+      "s": {
+        "allow": { "tab": "A coffee order" },
+        "hold": { "tab": "A bigger order" },
+        "block": { "tab": "A price that changed" }
+      }
+    },
+    "demoData": {
+      "labels": { "pass": "pass", "review": "needs review", "fail": "fail" },
+      "checks": { "limits": "Within the owner's limits", "payee": "Payee is a known store", "offer": "Amount matches the quote" },
+      "allow": {
+        "payee": "Café Faro, known store", "quoted": "1.50 USDC", "asked": "1.50 USDC (15000000 units)",
+        "checks": ["pass", "pass", "pass"], "sub": "signed",
+        "result": "Allowed. The payment settles like any x402 payment."
+      },
+      "hold": {
+        "payee": "Café Faro, known store", "quoted": "4.00 USDC", "asked": "4.00 USDC (40000000 units)",
+        "checks": ["review", "pass", "pass"], "sub": "owner decides",
+        "result": "Held. The money waits in an escrow until the owner approves or rejects."
+      },
+      "block": {
+        "payee": "Café Faro, known store", "quoted": "1.50 USDC", "asked": "4.80 USDC (48000000 units)",
+        "checks": ["pass", "pass", "fail"], "sub": "nothing signed",
+        "result": "Blocked. The store asked for more than it quoted, so no funds move."
+      }
+    },
+    "out": {
+      "h2": "One verdict, three ways out",
+      "allow": "The payment matches the policy. It settles like any x402 payment.",
+      "hold": "A person has to look first. The money waits in an escrow until the owner approves or rejects.",
+      "block": "The payment is refused. Nothing is signed and no funds move."
+    },
+    "how": {
+      "h2": "Three pieces, in the order a payment meets them",
+      "a": { "t": "A verdict format", "p": "The evaluator signs its decision for one exact payment: payer, payee, amount, asset and expiry. Anyone can verify it offline with the evaluator's public key." },
+      "b": { "t": "A way to carry it", "p": "The verdict travels with the payment as an x402 extension. A facilitator that speaks KYP refuses a payment that carries no valid verdict." },
+      "c": { "t": "Enforcement on chain", "p": "On Stellar, a smart account requires the evaluator's signature on the transfer. Without it the network rejects the payment, even if the agent is compromised." },
+      "comment": "payer, payee, amount and asset of the exact payment",
+      "agnostic": "KYP does not say how an evaluator decides. A rules engine and a system that also verifies the merchant and reviews intent emit the same format.",
+      "abridged": "The example is abridged from the conformance vectors. Amounts are integers in minor units, never floats."
+    },
+    "st": {
+      "h2": "What exists today",
+      "r1": "Specification v0", "v1": "Draft",
+      "r2": "Conformance vectors", "v2": "29 cases",
+      "r3": "TypeScript verifier and issuer", "v3": "Tested against the vectors",
+      "r4": "Soroban policy contract for OpenZeppelin smart accounts, with a USD cap priced by Reflector", "v4": "Deployed on testnet",
+      "r5": "x402 facilitator that requires a verdict", "v5": "Settling on testnet",
+      "r6": "Held payments through a Trustless Work escrow", "v6": "Approve and reject run on testnet",
+      "r7": "Demo: an agent buys at an unmodified AgentPOS store", "v7": "Allow, hold and block run on testnet",
+      "r8": "Passkey as the owner's key", "v8": "In testing",
+      "r9": "Mainnet", "v9": "Not deployed",
+      "warnStrong": "Nothing here is audited.",
+      "warn": "The specification is at v0 and will change. Do not use it with funds you cannot afford to lose."
+    },
+    "pr": {
+      "h2": "What KYP will not do",
+      "a": "Hold funds. Evaluator keys sign statements and nothing else.",
+      "b": "Use floating point for money. Amounts are integers in minor units.",
+      "c": "Charge a fee or issue a token.",
+      "d": "Pick the evaluator for you. Whoever relies on a verdict chooses whom to trust.",
+      "source": "The code is Apache-2.0 and the specification text is CC BY 4.0. The repository opens with the Build Your Bridge hackathon submission in December 2026."
+    },
+    "foot": { "a": "Started by NovaCorpAI SpA as KYP Labs. Part of the", "href": "https://agentposhq.com/en", "b": " family. Competing implementations are welcome." }
+  },
+  "es": {
+    "lang": "es", "path": "/es", "home": "/es", "skip": "Saltar al contenido",
+    "other": { "href": "/", "lang": "en", "label": "English" },
+    "meta": {
+      "description": "Protocolo abierto para revisar el pago de un agente de IA antes de que ocurra: un veredicto firmado de permitir, retener o bloquear que viaja con el pago y se exige en Stellar.",
+      "og": "Un veredicto firmado antes de que un agente de IA pague: permitir, retener o bloquear."
+    },
+    "nav": { "how": "Cómo funciona", "status": "Qué existe" },
+    "hero": {
+      "state": "Borrador de trabajo, Stellar testnet, sin auditar",
+      "h1": "Un veredicto firmado antes de que un agente de IA pague.",
+      "lede": "KYP, Know Your Payment, es un protocolo abierto. Un evaluador independiente mira un pago exacto y firma allow (permitir), hold (retener) o block (bloquear). Sin esa firma el pago no pasa.",
+      "kya": "Know Your Agent dice quién es el agente. KYP dice si este pago debe ocurrir."
+    },
+    "demo": {
+      "pick": "Elige un pago para probar",
+      "payer": "Pagador", "payerValue": "Agente de compras, sobre la cuenta de su dueño",
+      "payee": "Beneficiario", "quoted": "Cotizado", "asked": "Pedido al pagar",
+      "policy": "Política del dueño", "policyValue": "Solo tiendas conocidas. Hasta 5 USD por pago. El dueño revisa todo lo que supere 2 USD.",
+      "agent": "agente", "evaluator": "evaluador",
+      "hash": "Hash del veredicto",
+      "go": "Pedir veredicto",
+      "note": "Corre en tu navegador como ilustración. No se envía nada.",
+      "s": {
+        "allow": { "tab": "Un café" },
+        "hold": { "tab": "Una compra mayor" },
+        "block": { "tab": "Un precio que cambió" }
+      }
+    },
+    "demoData": {
+      "labels": { "pass": "cumple", "review": "requiere revisión", "fail": "no cumple" },
+      "checks": { "limits": "Dentro de los límites del dueño", "payee": "El beneficiario es una tienda conocida", "offer": "El monto coincide con la cotización" },
+      "allow": {
+        "payee": "Café Faro, tienda conocida", "quoted": "1,50 USDC", "asked": "1,50 USDC (15000000 unidades)",
+        "checks": ["pass", "pass", "pass"], "sub": "firmado",
+        "result": "Permitido. El pago se liquida como cualquier pago x402."
+      },
+      "hold": {
+        "payee": "Café Faro, tienda conocida", "quoted": "4,00 USDC", "asked": "4,00 USDC (40000000 unidades)",
+        "checks": ["review", "pass", "pass"], "sub": "decide el dueño",
+        "result": "Retenido. El dinero espera en un escrow hasta que el dueño aprueba o rechaza."
+      },
+      "block": {
+        "payee": "Café Faro, tienda conocida", "quoted": "1,50 USDC", "asked": "4,80 USDC (48000000 unidades)",
+        "checks": ["pass", "pass", "fail"], "sub": "no se firma nada",
+        "result": "Bloqueado. La tienda pidió más de lo que cotizó, así que no se mueven fondos."
+      }
+    },
+    "out": {
+      "h2": "Un veredicto, tres salidas",
+      "allow": "Permitir. El pago cumple la política y se liquida como cualquier pago x402.",
+      "hold": "Retener. Una persona tiene que mirar primero. El dinero espera en un escrow hasta que el dueño aprueba o rechaza.",
+      "block": "Bloquear. El pago se rechaza. No se firma nada y no se mueven fondos."
+    },
+    "how": {
+      "h2": "Tres piezas, en el orden en que un pago las encuentra",
+      "a": { "t": "Un formato de veredicto", "p": "El evaluador firma su decisión para un pago exacto: pagador, beneficiario, monto, activo y vencimiento. Cualquiera lo verifica sin conexión con la llave pública del evaluador." },
+      "b": { "t": "Una forma de llevarlo", "p": "El veredicto viaja con el pago como extensión de x402. Un facilitador que habla KYP rechaza el pago que no trae un veredicto válido." },
+      "c": { "t": "Exigencia en cadena", "p": "En Stellar, una cuenta inteligente exige la firma del evaluador en la transferencia. Sin ella la red rechaza el pago, aunque el agente esté comprometido." },
+      "comment": "pagador, beneficiario, monto y activo del pago exacto",
+      "agnostic": "KYP no dice cómo decide un evaluador. Un motor de reglas y un sistema que además verifica al comercio y revisa la intención emiten el mismo formato.",
+      "abridged": "El ejemplo está resumido de los vectores de conformidad. Los montos son enteros en unidades mínimas, nunca decimales flotantes."
+    },
+    "st": {
+      "h2": "Qué existe hoy",
+      "r1": "Especificación v0", "v1": "Borrador",
+      "r2": "Vectores de conformidad", "v2": "29 casos",
+      "r3": "Verificador y emisor en TypeScript", "v3": "Probado contra los vectores",
+      "r4": "Contrato Soroban de política para cuentas inteligentes de OpenZeppelin, con tope en USD valorado por Reflector", "v4": "Desplegado en testnet",
+      "r5": "Facilitador x402 que exige el veredicto", "v5": "Liquida en testnet",
+      "r6": "Pagos retenidos en un escrow de Trustless Work", "v6": "Aprobar y rechazar corren en testnet",
+      "r7": "Demo: un agente compra en una tienda AgentPOS sin modificar", "v7": "Permitir, retener y bloquear corren en testnet",
+      "r8": "Passkey como llave del dueño", "v8": "En pruebas",
+      "r9": "Mainnet", "v9": "Sin desplegar",
+      "warnStrong": "Nada de esto está auditado.",
+      "warn": "La especificación está en v0 y va a cambiar. No lo uses con fondos que no puedas perder."
+    },
+    "pr": {
+      "h2": "Lo que KYP no va a hacer",
+      "a": "Guardar fondos. Las llaves del evaluador firman declaraciones y nada más.",
+      "b": "Usar punto flotante para el dinero. Los montos son enteros en unidades mínimas.",
+      "c": "Cobrar comisión ni emitir un token.",
+      "d": "Elegir el evaluador por ti. Quien confía en un veredicto elige en quién confiar.",
+      "source": "El código es Apache-2.0 y el texto de la especificación es CC BY 4.0. El repositorio se abre con la entrega del hackathon Build Your Bridge, en diciembre de 2026."
+    },
+    "foot": { "a": "Iniciado por NovaCorpAI SpA como KYP Labs. Parte de la familia", "href": "https://agentposhq.com/", "b": ". Las implementaciones que compitan son bienvenidas." }
+  }
+}

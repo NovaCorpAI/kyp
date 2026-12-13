@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KYP owner console</title>
+    <style>
+      body { font: 16px/1.5 system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #111; }
+      h1 { font-size: 22px; margin-bottom: 4px; }
+      .note { color: #555; margin-top: 0; }
+      dl { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; margin: 20px 0; }
+      dt { color: #555; }
+      dd { margin: 0; font-family: ui-monospace, monospace; font-size: 14px; word-break: break-all; }
+      button { font: inherit; padding: 10px 16px; margin: 0 8px 8px 0; border: 1px solid #111; background: #111; color: #fff; border-radius: 6px; cursor: pointer; }
+      button.danger { background: #fff; color: #a40000; border-color: #a40000; }
+      button:disabled { opacity: 0.4; cursor: default; }
+      #log { margin-top: 16px; padding: 12px; background: #f4f4f4; border-radius: 6px; min-height: 24px; white-space: pre-wrap; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <h1>KYP owner console</h1>
+    <p class="note">Stellar testnet. The owner key of this account is a passkey: it never leaves your device.</p>
+    <dl>
+      <dt>Account</dt><dd id="account">loading</dd>
+      <dt>USDC</dt><dd id="usdc">loading</dd>
+      <dt>Agent rule</dt><dd id="rule">loading</dd>
+    </dl>
+    <button id="create">Create account with a passkey</button>
+    <button id="delegate">Let the agent pay (up to 5 USD, evaluator co-signs)</button>
+    <button id="revoke" class="danger">Revoke the agent</button>
+    <div id="log" role="status"></div>
+    <script src="/webauthn.js"></script>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const log = (text) => { $("log").textContent = text; };
+      const buttons = ["create", "delegate", "revoke"];
+
+      async function refresh() {
+        const s = await (await fetch("/api/status")).json();
+        $("account").textContent = s.account ?? "none yet";
+        $("usdc").textContent = s.usdc ?? "none";
+        $("rule").textContent = s.agentRule === null ? "none: the agent cannot pay" : "rule " + s.agentRule + ", cap " + s.capUsd + " USD";
+        $("create").disabled = Boolean(s.account);
+        $("delegate").disabled = !s.account || s.agentRule !== null;
+        $("revoke").disabled = s.agentRule === null;
+      }
+
+      async function act(name) {
+        buttons.forEach((b) => { $(b).disabled = true; });
+        log("Waiting for your passkey, then for the network…");
+        try {
+          const res = await fetch("/api/" + name, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+          const body = await res.json();
+          log(res.ok ? "Done.\n" + JSON.stringify(body, null, 2) : body.code + ": " + body.message + "\n" + body.hint);
+        } catch (e) {
+          log("The console did not answer: " + e.message);
+        }
+        await refresh();
+      }
+      buttons.forEach((b) => $(b).addEventListener("click", () => act(b)));
+
+      // Passkey prompts requested by the console run here, in the browser.
+      async function ceremonies() {
+        for (;;) {
+          try {
+            const { ceremony } = await (await fetch("/webauthn/next")).json();
+            if (!ceremony) continue;
+            const result = { id: ceremony.id };
+            try {
+              result.response = ceremony.kind === "register"
+                ? await SimpleWebAuthnBrowser.startRegistration({ optionsJSON: ceremony.optionsJSON })
+                : await SimpleWebAuthnBrowser.startAuthentication({ optionsJSON: ceremony.optionsJSON });
+            } catch (e) {
+              result.error = e.name + ": " + e.message;
+            }
+            await fetch("/webauthn/result", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(result) });
+          } catch {
+            await new Promise((r) => setTimeout(r, 2000));
+          }
+        }
+      }
+      refresh();
+      ceremonies();
+    </script>
+  </body>
+</html>

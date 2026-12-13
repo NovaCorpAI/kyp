@@ -38,6 +38,7 @@ export interface ProbeState {
 }
 
 const STATE_PATH = fileURLToPath(new URL("../testnet-probe/.state.json", import.meta.url));
+const OWNER_STATE_PATH = fileURLToPath(new URL("../owner-passkey/.state.passkey.json", import.meta.url));
 
 export function loadState(): ProbeState {
   if (!existsSync(STATE_PATH)) {
@@ -48,6 +49,17 @@ export function loadState(): ProbeState {
     if (!state[key]) throw new Error(`the probe state has no ${key}: run \`node probe.ts setup\` first`);
   }
   if (state.rules?.usdc === undefined) throw new Error("the probe state has no USDC rule: run `node probe.ts setup` first");
+  if (process.env.KYP_OWNER === "passkey") {
+    // Pay from the account whose owner key is a passkey (examples/owner-passkey).
+    // The agent, the evaluator and the store stay the same.
+    const owner = existsSync(OWNER_STATE_PATH)
+      ? (JSON.parse(readFileSync(OWNER_STATE_PATH, "utf8")) as { contractId?: string; ruleId?: number })
+      : {};
+    if (!owner.contractId || owner.ruleId === undefined) {
+      throw new Error("KYP_OWNER=passkey needs an account with a delegated rule: run `node owner.ts` in examples/owner-passkey");
+    }
+    return { ...(state as ProbeState), account: owner.contractId, rules: { usdc: owner.ruleId } };
+  }
   return state as ProbeState;
 }
 

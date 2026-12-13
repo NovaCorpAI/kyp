@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KYP: Know Your Payment</title>
+    <meta name="description" content="Protocolo abierto para revisar el pago de un agente de IA antes de que ocurra: un veredicto firmado de permitir, retener o bloquear que viaja con el pago y se exige en Stellar." />
+    <link rel="canonical" href="https://kyp.agentposhq.com/es" />
+    <link rel="alternate" hreflang="en" href="https://kyp.agentposhq.com/" />
+    <link rel="alternate" hreflang="es" href="https://kyp.agentposhq.com/es" />
+    <meta property="og:title" content="KYP: Know Your Payment" />
+    <meta property="og:description" content="Un veredicto firmado antes de que un agente de IA pague: permitir, retener o bloquear." />
+    <meta property="og:url" content="https://kyp.agentposhq.com/es" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Saltar al contenido</a>
+    <header class="top wrap">
+      <a class="brand" href="/es" aria-label="KYP">
+        <img src="/logo.svg" width="40" height="40" alt="" />
+        <span>KYP</span>
+      </a>
+      <nav>
+        <a href="#how">Cómo funciona</a>
+        <a href="#status">Qué existe</a>
+        <a class="lang" href="/" hreflang="en" lang="en">English</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <svg class="guilloche" aria-hidden="true" viewBox="0 0 1200 520" preserveAspectRatio="none"><g id="waves"></g></svg>
+        <div class="wrap hero-grid">
+          <div class="pitch">
+            <p class="state">Borrador de trabajo, Stellar testnet, sin auditar</p>
+            <h1>Un veredicto firmado antes de que un agente de IA pague.</h1>
+            <p class="lede">KYP, Know Your Payment, es un protocolo abierto. Un evaluador independiente mira un pago exacto y firma allow (permitir), hold (retener) o block (bloquear). Sin esa firma el pago no pasa.</p>
+            <p class="kya">Know Your Agent dice quién es el agente. KYP dice si este pago debe ocurrir.</p>
+          </div>
+
+          <div class="desk" id="desk" data-outcome="idle">
+            <div class="picker" role="group" aria-label="Elige un pago para probar">
+              <button type="button" data-s="allow" aria-pressed="true">Un café</button>
+              <button type="button" data-s="hold" aria-pressed="false">Una compra mayor</button>
+              <button type="button" data-s="block" aria-pressed="false">Un precio que cambió</button>
+            </div>
+
+            <div class="slip">
+              <dl>
+                <div><dt>Pagador</dt><dd>Agente de compras, sobre la cuenta de su dueño</dd></div>
+                <div><dt>Beneficiario</dt><dd id="f-payee"></dd></div>
+                <div><dt>Cotizado</dt><dd id="f-quoted"></dd></div>
+                <div><dt>Pedido al pagar</dt><dd id="f-asked"></dd></div>
+                <div><dt>Política del dueño</dt><dd>Solo tiendas conocidas. Hasta 5 USD por pago. El dueño revisa todo lo que supere 2 USD.</dd></div>
+              </dl>
+              <div class="stamp" id="stamp" aria-hidden="true"><span id="stamp-word"></span><small id="stamp-sub"></small></div>
+            </div>
+
+            <svg class="track" viewBox="0 0 420 150" aria-hidden="true">
+              <path class="rail" d="M14 75H150"/>
+              <path class="rail" id="p-allow" d="M14 75H150C200 75 210 24 260 24H360"/>
+              <path class="rail" id="p-hold" d="M14 75H360"/>
+              <path class="rail" id="p-block" d="M14 75H150C200 75 210 126 260 126H360"/>
+              <rect class="gate" x="136" y="47" width="28" height="56" rx="8"/>
+              <circle class="end allow" cx="372" cy="24" r="9"/>
+              <circle class="end hold" cx="372" cy="75" r="9"/>
+              <circle class="end block" cx="372" cy="126" r="9"/>
+              <text x="14" y="58">agente</text>
+              <text x="150" y="38" text-anchor="middle">evaluador</text>
+              <text class="lab" x="356" y="12" text-anchor="end">allow</text>
+              <text class="lab" x="356" y="63" text-anchor="end">hold</text>
+              <text class="lab" x="356" y="145" text-anchor="end">block</text>
+              <circle id="coin" cx="14" cy="75" r="7"/>
+            </svg>
+
+            <ul class="checks" id="checks"></ul>
+            <p class="result" id="result" aria-live="polite"></p>
+            <p class="sig"><span>Hash del veredicto</span> <code id="hash">…</code></p>
+            <div class="desk-foot">
+              <button type="button" class="go" id="go">Pedir veredicto</button>
+              <span>Corre en tu navegador como ilustración. No se envía nada.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap outcomes">
+        <h2>Un veredicto, tres salidas</h2>
+        <div class="exits">
+          <div class="exit allow"><h3>allow</h3><p>Permitir. El pago cumple la política y se liquida como cualquier pago x402.</p></div>
+          <div class="exit hold"><h3>hold</h3><p>Retener. Una persona tiene que mirar primero. El dinero espera en un escrow hasta que el dueño aprueba o rechaza.</p></div>
+          <div class="exit block"><h3>block</h3><p>Bloquear. El pago se rechaza. No se firma nada y no se mueven fondos.</p></div>
+        </div>
+      </section>
+
+      <section class="wrap how" id="how">
+        <h2>Tres piezas, en el orden en que un pago las encuentra</h2>
+        <ol>
+          <li><h3>Un formato de veredicto</h3><p>El evaluador firma su decisión para un pago exacto: pagador, beneficiario, monto, activo y vencimiento. Cualquiera lo verifica sin conexión con la llave pública del evaluador.</p></li>
+          <li><h3>Una forma de llevarlo</h3><p>El veredicto viaja con el pago como extensión de x402. Un facilitador que habla KYP rechaza el pago que no trae un veredicto válido.</p></li>
+          <li><h3>Exigencia en cadena</h3><p>En Stellar, una cuenta inteligente exige la firma del evaluador en la transferencia. Sin ella la red rechaza el pago, aunque el agente esté comprometido.</p></li>
+        </ol>
+        <div class="envelope">
+          <pre>{
+  "body": {
+    "v": "kyp-verdict-0",
+    "decision": "allow",
+    "issuedAt": "2026-12-10T15:00:00Z",
+    "expiresAt": "2026-12-10T15:10:00Z",
+    "checks": [
+      { "type": "policy.limits", "result": "pass" },
+      { "type": "policy.payee",  "result": "pass" },
+      { "type": "offer.match",   "result": "pass" }
+    ],
+    "evaluator": {
+      "id": "https://evaluator.example",
+      "alg": "ed25519", "key": "…"
+    }
+    // pagador, beneficiario, monto y activo del pago exacto
+  },
+  "hash": "…",
+  "signature": "…"
+}</pre>
+          <div>
+            <p>KYP no dice cómo decide un evaluador. Un motor de reglas y un sistema que además verifica al comercio y revisa la intención emiten el mismo formato.</p>
+            <p>El ejemplo está resumido de los vectores de conformidad. Los montos son enteros en unidades mínimas, nunca decimales flotantes.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap status" id="status">
+        <h2>Qué existe hoy</h2>
+        <table>
+          <tr><td>Especificación v0</td><td><span class="dot draft"></span>Borrador</td></tr>
+          <tr><td>Vectores de conformidad</td><td><span class="dot on"></span>29 casos</td></tr>
+          <tr><td>Verificador y emisor en TypeScript</td><td><span class="dot on"></span>Probado contra los vectores</td></tr>
+          <tr><td>Contrato Soroban de política para cuentas inteligentes de OpenZeppelin, con tope en USD valorado por Reflector</td><td><span class="dot on"></span>Desplegado en testnet</td></tr>
+          <tr><td>Facilitador x402 que exige el veredicto</td><td><span class="dot on"></span>Liquida en testnet</td></tr>
+          <tr><td>Pagos retenidos en un escrow de Trustless Work</td><td><span class="dot on"></span>Aprobar y rechazar corren en testnet</td></tr>
+          <tr><td>Demo: un agente compra en una tienda AgentPOS sin modificar</td><td><span class="dot on"></span>Permitir, retener y bloquear corren en testnet</td></tr>
+          <tr><td>Passkey como llave del dueño</td><td><span class="dot draft"></span>En pruebas</td></tr>
+          <tr><td>Mainnet</td><td><span class="dot off"></span>Sin desplegar</td></tr>
+        </table>
+        <p class="warn"><strong>Nada de esto está auditado.</strong> La especificación está en v0 y va a cambiar. No lo uses con fondos que no puedas perder.</p>
+      </section>
+
+      <section class="wrap principles">
+        <h2>Lo que KYP no va a hacer</h2>
+        <ul>
+          <li>Guardar fondos. Las llaves del evaluador firman declaraciones y nada más.</li>
+          <li>Usar punto flotante para el dinero. Los montos son enteros en unidades mínimas.</li>
+          <li>Cobrar comisión ni emitir un token.</li>
+          <li>Elegir el evaluador por ti. Quien confía en un veredicto elige en quién confiar.</li>
+        </ul>
+        <p>El código es Apache-2.0 y el texto de la especificación es CC BY 4.0. El repositorio se abre con la entrega del hackathon Build Your Bridge, en diciembre de 2026.</p>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <img src="/logo.svg" width="28" height="28" alt="" />
+      <p>Iniciado por NovaCorpAI SpA como KYP Labs. Parte de la familia <a href="https://agentposhq.com/">AgentPOS</a>. Las implementaciones que compitan son bienvenidas.</p>
+    </footer>
+
+    <script type="application/json" id="kyp-demo">{"labels":{"pass":"cumple","review":"requiere revisión","fail":"no cumple"},"checks":{"limits":"Dentro de los límites del dueño","payee":"El beneficiario es una tienda conocida","offer":"El monto coincide con la cotización"},"allow":{"payee":"Café Faro, tienda conocida","quoted":"1,50 USDC","asked":"1,50 USDC (15000000 unidades)","checks":["pass","pass","pass"],"sub":"firmado","result":"Permitido. El pago se liquida como cualquier pago x402."},"hold":{"payee":"Café Faro, tienda conocida","quoted":"4,00 USDC","asked":"4,00 USDC (40000000 unidades)","checks":["review","pass","pass"],"sub":"decide el dueño","result":"Retenido. El dinero espera en un escrow hasta que el dueño aprueba o rechaza."},"block":{"payee":"Café Faro, tienda conocida","quoted":"1,50 USDC","asked":"4,80 USDC (48000000 unidades)","checks":["pass","pass","fail"],"sub":"no se firma nada","result":"Bloqueado. La tienda pidió más de lo que cotizó, así que no se mueven fondos."}}</script>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
