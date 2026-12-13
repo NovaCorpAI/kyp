@@ -17,6 +17,7 @@ import "./buffer-shim.ts";
 import {
   Account,
   Address,
+  hash,
   Keypair,
   nativeToScVal,
   Networks,
@@ -29,13 +30,16 @@ import {
 import {
   createCallContractContext,
   createEd25519Signer,
+  IndexedDBStorage,
   signerToScVal,
   SmartAccountKit,
+  type StoredCredential,
   type TransactionResult,
 } from "smart-account-kit";
 
 const PASSPHRASE = Networks.TESTNET;
 const RPC_URL = "https://soroban-testnet.stellar.org";
+const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const FRIENDBOT = "https://friendbot.stellar.org";
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 // stellar-accounts v0.8.0 and its verifiers, as published by stellar/smart-account-kit for testnet.
@@ -125,6 +129,8 @@ function feeKeypair(): Keypair {
 const fees = feeKeypair();
 
 const server = new rpc.Server(RPC_URL);
+// Kept in the browser across reloads: the kit proves the account's origin from this record.
+const records = new IndexedDBStorage();
 const kit = new SmartAccountKit({
   rpcUrl: RPC_URL,
   networkPassphrase: PASSPHRASE,
@@ -132,6 +138,7 @@ const kit = new SmartAccountKit({
   webauthnVerifierAddress: WEBAUTHN_VERIFIER,
   ed25519VerifierAddress: ED25519_VERIFIER,
   deployerSecret: fees.secret(),
+  storage: records,
   // The passkey belongs to the site it was created on, whatever page of it this is.
   rpId: location.hostname,
   rpName: "KYP",
@@ -173,6 +180,51 @@ function mustSucceed(result: TransactionResult): string {
   throw new OwnerError("OWNER_ACTION_FAILED", text, result.error.message);
 }
 
+/**
+ * Finds the transaction that created the account among the ones the fee key paid for.
+ * Needed when the browser lost the kit's record of the account (created before the record was kept).
+ */
+async function findCreation(contractId: string, credentialId: string): Promise<{ hash: string; ledger: number }> {
+  const b64 = credentialId.replace(/-/g, "+").replace(/_/g, "/");
+  const salt = xdr.encodeBytes(hash(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))), "hex");
+  const res = await fetch(`${HORIZON_URL}/accounts/${fees.publicKey()}/transactions?order=desc&limit=100`);
+  if (!res.ok) throw new OwnerError("OWNER_ACTION_FAILED", text, `horizon ${res.status}`);
+  const page = (await res.json()) as {
+    _embedded: { records: { hash: string; ledger: number; successful: boolean; envelope_xdr: string }[] };
+  };
+  for (const record of page._embedded.records) {
+    if (!record.successful) continue;
+    const tx = TransactionBuilder.fromXDR(record.envelope_xdr, PASSPHRASE);
+    const op = "operations" in tx ? tx.operations[0] : undefined;
+    if (op?.type !== "invokeHostFunction") continue;
+    if (op.func.type !== "hostFunctionTypeCreateContractV2") continue;
+    const preimage = op.func.createContractV2.contractIdPreimage;
+    if (preimage.type !== "contractIdPreimageFromAddress") continue;
+    if (xdr.encodeBytes(preimage.fromAddress.salt.toBytes(), "hex") === salt) return { hash: record.hash, ledger: record.ledger };
+  }
+  throw new OwnerError("OWNER_ACTION_FAILED", text, `no creation transaction found for ${contractId}`);
+}
+
+/** Rebuilds the kit's record of the account from the ledger when this browser does not hold it. */
+async function restoreRecord(contractId: string, credentialId: string): Promise<void> {
+  const known = await records.get(credentialId);
+  if (known?.creationTransactionHash && known.creationLedger) return;
+  const creation = await findCreation(contractId, credentialId);
+  state.createTx = creation.hash;
+  save();
+  // No public key here on purpose: the kit reads it from the creation transaction and checks it itself.
+  await records.save({
+    credentialId,
+    contractId,
+    createdAt: Date.now(),
+    isPrimary: true,
+    deploymentStatus: "deployed",
+    birthWasmHash: ACCOUNT_WASM_HASH,
+    creationTransactionHash: creation.hash,
+    creationLedger: creation.ledger,
+  } as StoredCredential);
+}
+
 let connected = false;
 /** The last revocation of this visit, so the page can confirm it. */
 let revokedTx: string | undefined;
@@ -180,6 +232,7 @@ let revokedTx: string | undefined;
 async function connect(): Promise<void> {
   if (connected) return;
   if (!state.contractId || !state.credentialId) throw new OwnerError("NO_ACCOUNT", text);
+  await restoreRecord(state.contractId, state.credentialId);
   await kit.connectWallet({ contractId: state.contractId, credentialId: state.credentialId });
   connected = true;
 }
