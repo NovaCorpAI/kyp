@@ -7,6 +7,66 @@ qué, bajo qué política y a qué precio.
 
 [Read in English](README.md)
 
+**Demo en vivo (testnet):** <https://kyp.agentposhq.com/es>. Crea una cuenta con passkey, dale a
+un agente permiso para gastar hasta 5 USD, míralo pagar, ser bloqueado, y quítale el permiso.
+
+## La idea en un minuto
+
+Un agente que puede pagar también puede ser engañado para pagar. KYP pone una revisión
+independiente entre el agente y el dinero:
+
+1. Antes de pagar, el agente le pregunta a un **revisor** que no controla.
+2. El revisor firma un **veredicto** para ese pago exacto: `allow`, `hold` o `block`.
+3. El pago solo se liquida si el veredicto viaja con él. En Stellar la propia red rechaza una
+   transferencia que el revisor no firmó, y rechaza cualquier monto sobre el tope del dueño.
+
+El dueño conserva las llaves. El agente tiene un permiso acotado que el dueño puede quitar cuando
+quiera.
+
+## Corrido en la mainnet de Stellar
+
+El 2026-12-14 la secuencia completa corrió en mainnet con fondos del propio dueño (6 USDC, todos de
+vuelta en su billetera al terminar). **El contrato de política no está auditado.**
+
+| Paso | Resultado | En la red |
+| ---- | --------- | --------- |
+| Contrato de política | desplegado | [`CDV4TB…QB2F`](https://stellar.expert/explorer/public/contract/CDV4TBUAMTG62VGGDPWLDH23YNHU5RSIEMTM46XWQMO2WGOOEOLQQB2F) |
+| Cuenta inteligente, regla con tope de 5 USD | desplegada | [`CCWQOV…47TD`](https://stellar.expert/explorer/public/contract/CCWQOVMC64DN742I3UQQWBWUSA4MTWSAAIU2PCVWP2ECOI6JLYO647TD) |
+| 6 USDC, sobre el tope, con veredicto `allow` | rechazado por el contrato (`#4211`) | no se envió nada |
+| 1 USDC con veredicto | liquidado | [`75261be7…65d1e8`](https://stellar.expert/explorer/public/tx/75261be74d10a80eee3ecf641eb69675776e05012bd58d2f2f817a60d565d1e8) |
+| 1 USDC por el facilitador x402 de KYP | liquidado | [`985349bf…9e0a80`](https://stellar.expert/explorer/public/tx/985349bf758baf7371f78cebfe9baa651db8f1f2cf87640551d3dc663c9e0a80) |
+| El mismo pago enviado otra vez | rechazado (`KYP_REPLAYED`) | no se envió nada |
+| 1 USDC sin la firma del revisor | rechazado por el contrato (`#4205`) | no se envió nada |
+| Los 4 USDC restantes | devueltos al dueño | [`d3bec727…f6bdc2`](https://stellar.expert/explorer/public/tx/d3bec72731b7a703ed402dd936077ffea9ecd8f0c8680a3d74f1f46bd6f6bdc2) |
+
+Los comandos, costos y direcciones están en [`examples/testnet-probe`](examples/testnet-probe/README.md)
+(en inglés).
+
+## Qué es
+
+1. **Un formato de veredicto.** Un revisor independiente firma `allow`, `hold` o `block` para un
+   pago exacto: quién paga, a quién, monto, activo y vencimiento. Cualquiera puede verificarlo sin
+   conexión con la llave pública del revisor.
+2. **Un transporte.** El veredicto viaja con el pago como extensión de x402. La especificación
+   también define una herramienta MCP para pedir el veredicto; esa herramienta todavía no está
+   implementada.
+3. **Cumplimiento en la red.** En Stellar, un contrato de política en la cuenta inteligente del
+   dueño exige la firma del revisor en la transferencia y limita su valor en USD. Sin ambas cosas,
+   la red rechaza el pago.
+
+KYP no dice cómo decide un revisor. Un motor de reglas y un sistema que además verifica al comercio
+y revisa la intención emiten el mismo formato, en distintos niveles de conformidad.
+
+## Construido sobre el ecosistema Stellar
+
+| Pieza | Para qué | Estado |
+| ----- | -------- | ------ |
+| Cuentas inteligentes de OpenZeppelin (`stellar-accounts` 0.8.0) | La cuenta del dueño y sus reglas por agente | Mainnet y testnet |
+| Oráculo Reflector | Valorar el pago en USD para el tope | Mainnet y testnet |
+| x402 en Stellar | Llevar el veredicto junto al pago | Mainnet y testnet |
+| Passkeys (`smart-account-kit`) | El dueño crea, delega y revoca con una passkey | Testnet, en la demo en vivo |
+| Custodia en garantía de Trustless Work | Un veredicto `hold` envía los fondos a una garantía que una persona libera o devuelve | Testnet, por script |
+
 ## Estado
 
 Borrador de trabajo con una implementación de referencia. **Nada aquí está auditado.** La
@@ -14,57 +74,62 @@ especificación está en v0 y va a cambiar.
 
 | Pieza | Estado |
 | ----- | ------ |
-| Especificación v0 | Borrador |
+| Especificación v0 (`spec/kyp-v0.md`) | Borrador |
 | Vectores de conformidad (`vectors/`) | 29 casos |
-| Verificador y emisor en TypeScript (`packages/kyp`) | Probado contra los vectores |
-| Contrato de política Soroban (`contracts/kyp-policy`) | Con pruebas unitarias, sin desplegar |
-| Utilidades de la extensión x402 | Las usa el facilitador KYP de abajo |
-| Facilitador KYP (`apps/facilitator`) | Servicio HTTP (`/verify`, `/settle`, `/supported`) que liquida en testnet; 30 tests |
+| Verificador y emisor en TypeScript (`packages/kyp`) | 51 pruebas, incluidos todos los vectores |
+| Contrato de política Soroban (`contracts/kyp-policy`) | 23 pruebas unitarias; desplegado en testnet y mainnet |
+| Facilitador KYP (`apps/facilitator`) | Servicio x402 (`/verify`, `/settle`, `/supported`); 37 pruebas; liquidó en testnet y mainnet |
+| Consola del dueño y demo alojada (`apps/site`) | En vivo sobre testnet |
+
+Lo que falta:
+
+- No hay auditoría ni compilación verificable que ate el contrato desplegado a este código.
+- La herramienta MCP de la especificación no está implementada.
+- Los pagos retenidos corren por script en testnet, no en la demo alojada.
+- Todavía no se ha visto una compra pagada desde una cuenta creada con passkey; el bloqueo y la
+  revocación sí.
+- Las passkeys no se han probado en mainnet.
 
 ## Probarlo
 
 ```bash
 pnpm install
-pnpm test              # verificador contra los vectores de conformidad
-cargo test -p kyp-policy
+pnpm test                  # el verificador contra los vectores, y el facilitador
+cargo test -p kyp-policy   # en Windows usa el toolchain MSVC: cargo +stable-x86_64-pc-windows-msvc
 ```
 
-## Qué es
+Para desplegar tu propia política y cuenta en testnet y hacer los pagos de arriba, sigue
+[`examples/testnet-probe`](examples/testnet-probe/README.md). Para una tienda, un facilitador, un
+revisor y un agente corriendo como procesos separados, mira
+[`examples/agent-store`](examples/agent-store/README.md). Ambas guías están en inglés.
 
-1. **Un formato de veredicto.** Un evaluador independiente firma `allow` (permitir), `hold`
-   (retener) o `block` (bloquear) para un pago exacto: pagador, beneficiario, monto, activo y
-   vencimiento. Cualquiera puede verificarlo sin conexión.
-2. **Un transporte.** El veredicto viaja con el pago como extensión de x402, y los agentes lo
-   piden mediante una herramienta MCP estándar.
-3. **Exigencia en cadena.** En Stellar, una cuenta inteligente exige la firma del evaluador sobre
-   la transferencia. Sin ella, la red rechaza el pago.
+## Leer la especificación
 
-KYP no dice cómo decide un evaluador. Un motor de reglas y un sistema que además verifica al
-comercio y revisa la intención emiten el mismo formato, en distintos niveles de conformidad.
+[`spec/kyp-v0.md`](spec/kyp-v0.md) (en inglés)
 
-## La especificación
+## Estructura
 
-[`spec/kyp-v0.md`](spec/kyp-v0.md) (texto normativo en inglés)
-
-## Estructura prevista
-
-| Ruta         | Contenido                                                          |
-| ------------ | ------------------------------------------------------------------ |
-| `spec/`      | La especificación y los esquemas JSON                              |
-| `vectors/`   | Vectores de prueba que toda implementación debe pasar              |
-| `contracts/` | Contrato de política Soroban para cuentas inteligentes de OpenZeppelin |
-| `packages/`  | Verificador en TypeScript y utilidades de la extensión x402        |
-| `examples/`  | Demos de punta a punta                                             |
+| Ruta | Contenido |
+| ---- | --------- |
+| `spec/` | La especificación |
+| `vectors/` | Vectores de prueba que toda implementación debe pasar |
+| `packages/kyp` | Verificador, emisor y utilidades de la extensión x402 en TypeScript (`kyp-protocol`) |
+| `contracts/kyp-policy` | Contrato de política Soroban para cuentas inteligentes de OpenZeppelin |
+| `apps/facilitator` | Facilitador x402 que rechaza un pago sin veredicto válido |
+| `apps/site` | El sitio público, la consola del dueño y la demo alojada |
+| `examples/` | Guía de despliegue, dueño con passkey, demo de varios procesos |
+| `docs/BUILDING-BLOCKS.md` | Las piezas que se pueden reutilizar por separado |
 
 ## Principios
 
-- Sin custodia. Las llaves del evaluador firman declaraciones y nunca guardan fondos.
+- Sin custodia. Las llaves del revisor firman declaraciones y nunca guardan fondos.
+- El revisor corre en un proceso que el agente no corre.
 - Montos enteros en unidades mínimas. Sin punto flotante.
 - Sin token y sin comisión en el protocolo.
-- Agnóstico del evaluador. Quien verifica elige en quién confía.
+- Agnóstico al revisor. Quien recibe el pago elige en quién confía.
 
 ## Licencia
 
 Código: Apache-2.0 (ver `LICENSE`). Texto de la especificación en `spec/`: CC BY 4.0.
 
-Iniciado por NovaCorpAI SpA. Se reciben contribuciones e implementaciones independientes.
+Iniciado por NovaCorpAI SpA. Se aceptan contribuciones e implementaciones alternativas.

@@ -7,6 +7,63 @@ happen: to whom, for what, under which policy and at what price.
 
 [Leer en español](README.es.md)
 
+**Live demo (testnet):** <https://kyp.agentposhq.com>. Create an account with a passkey, give an
+agent permission to spend up to 5 USD, watch it pay, get blocked, and revoke it.
+
+## The idea in one minute
+
+An agent that can pay can also be tricked into paying. KYP puts one independent check between the
+agent and the money:
+
+1. Before paying, the agent asks an **evaluator** it does not control.
+2. The evaluator signs a **verdict** for that exact payment: `allow`, `hold` or `block`.
+3. The payment only settles if the verdict travels with it. On Stellar the network itself refuses a
+   transfer the evaluator did not sign, and refuses any amount above the owner's cap.
+
+The owner keeps the keys. The agent holds a narrow permission the owner can remove at any time.
+
+## Run on Stellar mainnet
+
+On 2026-12-14 the whole sequence ran on mainnet with the owner's own funds (6 USDC, all of it back
+in the owner's wallet at the end). **The policy contract is not audited.**
+
+| Step | Result | On chain |
+| ---- | ------ | -------- |
+| Policy contract | deployed | [`CDV4TB…QB2F`](https://stellar.expert/explorer/public/contract/CDV4TBUAMTG62VGGDPWLDH23YNHU5RSIEMTM46XWQMO2WGOOEOLQQB2F) |
+| Smart account, rule with a 5 USD cap | deployed | [`CCWQOV…47TD`](https://stellar.expert/explorer/public/contract/CCWQOVMC64DN742I3UQQWBWUSA4MTWSAAIU2PCVWP2ECOI6JLYO647TD) |
+| 6 USDC, above the cap, with an `allow` verdict | refused by the contract (`#4211`) | nothing sent |
+| 1 USDC with a verdict | settled | [`75261be7…65d1e8`](https://stellar.expert/explorer/public/tx/75261be74d10a80eee3ecf641eb69675776e05012bd58d2f2f817a60d565d1e8) |
+| 1 USDC through the KYP x402 facilitator | settled | [`985349bf…9e0a80`](https://stellar.expert/explorer/public/tx/985349bf758baf7371f78cebfe9baa651db8f1f2cf87640551d3dc663c9e0a80) |
+| The same payment sent again | refused (`KYP_REPLAYED`) | nothing sent |
+| 1 USDC without the evaluator's signature | refused by the contract (`#4205`) | nothing sent |
+| Remaining 4 USDC | returned to the owner | [`d3bec727…f6bdc2`](https://stellar.expert/explorer/public/tx/d3bec72731b7a703ed402dd936077ffea9ecd8f0c8680a3d74f1f46bd6f6bdc2) |
+
+The commands, costs and addresses are in [`examples/testnet-probe`](examples/testnet-probe/README.md).
+
+## What it is
+
+1. **A verdict format.** An independent evaluator signs `allow`, `hold` or `block` for one exact
+   payment: payer, payee, amount, asset and expiry. Anyone can verify it offline with the
+   evaluator's public key.
+2. **A transport.** The verdict travels with the payment as an x402 extension. The specification
+   also defines an MCP tool for requesting a verdict; that tool is not implemented yet.
+3. **On-chain enforcement.** On Stellar, a policy contract on the owner's smart account requires
+   the evaluator's signature on the transfer and caps its value in USD. Without both, the network
+   rejects the payment.
+
+KYP does not say how an evaluator decides. A rules engine and a system that also verifies the
+merchant and reviews intent emit the same format at different conformance levels.
+
+## Built on the Stellar ecosystem
+
+| Piece | Used for | State |
+| ----- | -------- | ----- |
+| OpenZeppelin smart accounts (`stellar-accounts` 0.8.0) | The owner's account and its per-agent rules | Mainnet and testnet |
+| Reflector oracle | Pricing the payment in USD for the cap | Mainnet and testnet |
+| x402 on Stellar | Carrying the verdict with the payment | Mainnet and testnet |
+| Passkeys (`smart-account-kit`) | The owner creates, delegates and revokes with a passkey | Testnet, on the live demo |
+| Trustless Work escrow | A `hold` verdict sends the funds to an escrow a human releases or refunds | Testnet, by script |
+
 ## Status
 
 Working draft with a reference implementation. **Nothing here is audited.** The specification is
@@ -14,50 +71,55 @@ at v0 and will change.
 
 | Piece | State |
 | ----- | ----- |
-| Specification v0 | Draft |
+| Specification v0 (`spec/kyp-v0.md`) | Draft |
 | Conformance vectors (`vectors/`) | 29 cases |
-| TypeScript verifier and issuer (`packages/kyp`) | Tested against the vectors |
-| Soroban policy contract (`contracts/kyp-policy`) | Unit tested, not deployed |
-| x402 extension helpers | Used by the KYP facilitator below |
-| KYP facilitator (`apps/facilitator`) | HTTP service (`/verify`, `/settle`, `/supported`) settling on testnet; 30 tests |
+| TypeScript verifier and issuer (`packages/kyp`) | 51 tests, including every vector |
+| Soroban policy contract (`contracts/kyp-policy`) | 23 unit tests; deployed on testnet and mainnet |
+| KYP facilitator (`apps/facilitator`) | x402 service (`/verify`, `/settle`, `/supported`); 37 tests; settled on testnet and mainnet |
+| Owner console and hosted demo (`apps/site`) | Live on testnet |
+
+Not done yet:
+
+- No audit and no verified build tying the deployed contract to this source.
+- The MCP tool of the specification is not implemented.
+- Held payments run by script on testnet, not in the hosted demo.
+- A paid purchase from a passkey-created account has not been observed yet; block and revoke have.
+- Passkeys have not been tried on mainnet.
 
 ## Try it
 
 ```bash
 pnpm install
-pnpm test              # verifier against the conformance vectors
-cargo test -p kyp-policy
+pnpm test                  # verifier against the conformance vectors, and the facilitator
+cargo test -p kyp-policy   # on Windows use the MSVC toolchain: cargo +stable-x86_64-pc-windows-msvc
 ```
 
-## What it is
-
-1. **A verdict format.** An independent evaluator signs `allow`, `hold` or `block` for one exact
-   payment: payer, payee, amount, asset and expiry. Anyone can verify it offline.
-2. **A transport.** The verdict travels with the payment as an x402 extension, and agents request
-   it through a standard MCP tool.
-3. **On-chain enforcement.** On Stellar, a smart account requires the evaluator's signature on the
-   transfer. Without it, the network rejects the payment.
-
-KYP does not say how an evaluator decides. A rules engine and a system that also verifies the
-merchant and reviews intent emit the same format at different conformance levels.
+To deploy your own policy and account on testnet and make the payments above, follow
+[`examples/testnet-probe`](examples/testnet-probe/README.md). For a store, a facilitator, an
+evaluator and an agent running as separate processes, see
+[`examples/agent-store`](examples/agent-store/README.md).
 
 ## Read the spec
 
 [`spec/kyp-v0.md`](spec/kyp-v0.md)
 
-## Planned layout
+## Layout
 
-| Path         | Content                                                        |
-| ------------ | -------------------------------------------------------------- |
-| `spec/`      | The specification and JSON Schemas                             |
-| `vectors/`   | Test vectors every implementation must pass                    |
-| `contracts/` | Soroban policy contract for OpenZeppelin smart accounts        |
-| `packages/`  | TypeScript verifier and x402 extension helpers                 |
-| `examples/`  | End to end demos                                               |
+| Path | Content |
+| ---- | ------- |
+| `spec/` | The specification |
+| `vectors/` | Test vectors every implementation must pass |
+| `packages/kyp` | TypeScript verifier, issuer and x402 extension helpers (`kyp-protocol`) |
+| `contracts/kyp-policy` | Soroban policy contract for OpenZeppelin smart accounts |
+| `apps/facilitator` | x402 facilitator that refuses a payment without a valid verdict |
+| `apps/site` | The public site, the owner console and the hosted demo |
+| `examples/` | Deployment walk-through, passkey owner, multi-process demo |
+| `docs/BUILDING-BLOCKS.md` | The pieces that can be reused on their own |
 
 ## Principles
 
 - No custody. Evaluator keys sign statements and never hold funds.
+- The evaluator runs in a process the agent does not run.
 - Integer amounts in minor units. No floating point.
 - No token and no fee in the protocol.
 - Evaluator agnostic. Relying parties choose whom they trust.
