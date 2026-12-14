@@ -23,7 +23,7 @@ const bytes = Object.values(result.metafile.outputs)[0].bytes;
 console.log(`bundled owner.js (${Math.round(bytes / 1024)} kB)`);
 
 // Each function is self-contained: the host installs nothing.
-for (const name of ["agent", "evaluator", "store"]) {
+for (const name of ["agent", "evaluator", "store", "escrow"]) {
   const fn = await build({
     entryPoints: [here(`src/api/${name}.ts`)],
     outfile: here(`api/${name}.js`),

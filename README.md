@@ -62,7 +62,7 @@ merchant and reviews intent emit the same format at different conformance levels
 | Reflector oracle | Pricing the payment in USD for the cap | Mainnet and testnet |
 | x402 on Stellar | Carrying the verdict with the payment | Mainnet and testnet |
 | Passkeys (`smart-account-kit`) | The owner creates, delegates and revokes with a passkey | Testnet, on the live demo |
-| Trustless Work escrow | A `hold` verdict sends the funds to an escrow a human releases or refunds | Testnet, by script |
+| Trustless Work escrow | A `hold` verdict sends the funds to an escrow a human releases or refunds | Testnet: by script, and in the hosted demo |
 
 ## Status
 
@@ -82,7 +82,8 @@ Not done yet:
 
 - No audit and no verified build tying the deployed contract to this source.
 - The MCP tool of the specification is not implemented.
-- Held payments run by script on testnet, not in the hosted demo.
+- Held payments in the hosted demo: the service side ran end to end on testnet (hold, release,
+  refund). The approve and reject buttons have not been run from a passkey-created account yet.
 - A paid purchase from a passkey-created account has not been observed yet; block and revoke have.
 - Passkeys have not been tried on mainnet.
 

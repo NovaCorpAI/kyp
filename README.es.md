@@ -65,7 +65,7 @@ y revisa la intención emiten el mismo formato, en distintos niveles de conformi
 | Oráculo Reflector | Valorar el pago en USD para el tope | Mainnet y testnet |
 | x402 en Stellar | Llevar el veredicto junto al pago | Mainnet y testnet |
 | Passkeys (`smart-account-kit`) | El dueño crea, delega y revoca con una passkey | Testnet, en la demo en vivo |
-| Custodia en garantía de Trustless Work | Un veredicto `hold` envía los fondos a una garantía que una persona libera o devuelve | Testnet, por script |
+| Custodia en garantía de Trustless Work | Un veredicto `hold` envía los fondos a una garantía que una persona libera o devuelve | Testnet: por script y en la demo alojada |
 
 ## Estado
 
@@ -85,7 +85,9 @@ Lo que falta:
 
 - No hay auditoría ni compilación verificable que ate el contrato desplegado a este código.
 - La herramienta MCP de la especificación no está implementada.
-- Los pagos retenidos corren por script en testnet, no en la demo alojada.
+- Pagos retenidos en la demo alojada: el lado del servicio corrió completo en testnet (retener,
+  liberar, devolver). Los botones de aprobar y rechazar todavía no se han probado desde una
+  cuenta creada con passkey.
 - Todavía no se ha visto una compra pagada desde una cuenta creada con passkey; el bloqueo y la
   revocación sí.
 - Las passkeys no se han probado en mainnet.

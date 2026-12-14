@@ -60,10 +60,21 @@
             <p class="why">{{owner.shop.p}}</p>
             <div class="shop">
               <button type="button" class="go" id="b-coffee">{{owner.shop.coffee}}</button>
+              <button type="button" class="go" id="b-grinder">{{owner.shop.grinder}}</button>
               <button type="button" class="go" id="b-machine">{{owner.shop.machine}}</button>
               <button type="button" class="go ghost" id="b-alone">{{owner.shop.alone}}</button>
             </div>
             <p class="note" id="n-shop" role="status" aria-live="polite" hidden></p>
+            <div class="review" id="o-review" hidden>
+              <h3>{{owner.review.h}}</h3>
+              <p class="why" id="o-review-what"></p>
+              <div class="shop">
+                <button type="button" class="go" id="b-approve">{{owner.review.approve}}</button>
+                <button type="button" class="go danger" id="b-reject">{{owner.review.reject}}</button>
+              </div>
+              <p class="note" id="n-review" role="status" aria-live="polite" hidden></p>
+              <p class="note">{{owner.review.note}}</p>
+            </div>
           </li>
           <li id="s-revoke">
             <h2>{{owner.s3.h}}</h2>

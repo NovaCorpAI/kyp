@@ -1,5 +1,5 @@
 /**
- * Shared by the three functions of the hosted demo (agent, evaluator, store):
+ * Shared by the functions of the hosted demo (agent, evaluator, store, escrow):
  * testnet constants, read only chain helpers and the HTTP wrapper.
  *
  * Testnet only, play money only. Each function reads one secret of its own
@@ -7,7 +7,7 @@
  * evaluator, and neither can move the store's funds.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { Account, Address, Keypair, Networks, Operation, rpc, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, hash, Keypair, Networks, Operation, rpc, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 
 export const NETWORK = "stellar:testnet";
 export const PASSPHRASE = Networks.TESTNET;
@@ -28,7 +28,9 @@ export const STORE = "GDQ6OAYCKEAFLFKGWI45PC4Q6HPNFCZBZLIZYTELC3BHQ3WSB6RQEMJT";
 export const EVALUATOR_KEY = Buffer.from(Keypair.fromPublicKey(EVALUATOR).rawPublicKey()).toString("base64");
 
 /** What the demo store sells, in USDC units. */
-export const CATALOG: Record<string, bigint> = { coffee: 1n * UNITS_PER_USDC, machine: 8n * UNITS_PER_USDC };
+export const CATALOG: Record<string, bigint> = { coffee: 1n * UNITS_PER_USDC, grinder: 3n * UNITS_PER_USDC, machine: 8n * UNITS_PER_USDC };
+/** Payments above this wait in escrow for the owner's review (and stay under the cap). */
+export const REVIEW_ABOVE = 2n * UNITS_PER_USDC;
 
 /** A refusal the caller can reason about. */
 export class Refusal extends Error {
@@ -105,6 +107,97 @@ export async function simulate(op: xdr.Operation): Promise<rpc.Api.SimulateTrans
 export async function usdcBalance(address: string): Promise<bigint> {
   const sim = await simulate(Operation.invokeContractFunction({ contract: USDC_SAC, function: "balance", args: [addr(address)] }));
   return scValToNative(sim.result!.retval) as bigint;
+}
+
+/**
+ * The address of the contract `deployer` creates with `saltHex`. A smart
+ * account's address commits to the key that deployed it, so this ties a
+ * reviewer key to an account without any registry.
+ */
+export function contractFrom(deployer: string, saltHex: string): string {
+  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
+    new xdr.HashIdPreimageContractId({
+      networkId: hash(Buffer.from(PASSPHRASE)),
+      contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
+        new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer).toScAddress(), salt: Buffer.from(saltHex, "hex") }),
+      ),
+    }),
+  );
+  return StrKey.encodeContract(hash(preimage.toXDR()));
+}
+
+/** A Trustless Work single release escrow, as its contract stores it. */
+export interface Escrow {
+  approver: string;
+  serviceProvider: string;
+  releaseSigner: string;
+  disputeResolver: string;
+  receiver: string;
+  /** In the token's smallest unit. */
+  amount: bigint;
+  token: string;
+  engagementId: string;
+  disputed: boolean;
+  released: boolean;
+  resolved: boolean;
+}
+
+/** Reads an escrow by simulation. Undefined when the contract does not answer like one. */
+export async function readEscrow(contract: string): Promise<Escrow | undefined> {
+  let raw: unknown;
+  try {
+    const sim = await simulate(Operation.invokeContractFunction({ contract, function: "get_escrow", args: [] }));
+    raw = scValToNative(sim.result!.retval);
+  } catch {
+    return undefined;
+  }
+  const state = raw as {
+    amount?: unknown;
+    engagement_id?: unknown;
+    roles?: Record<string, unknown>;
+    flags?: Record<string, unknown>;
+    trustline?: { address?: unknown };
+  } | null;
+  const text = (value: unknown): string => (value instanceof Address ? value.toString() : typeof value === "string" ? value : "");
+  const roles = state?.roles ?? {};
+  const escrow: Escrow = {
+    approver: text(roles.approver),
+    serviceProvider: text(roles.service_provider),
+    releaseSigner: text(roles.release_signer),
+    disputeResolver: text(roles.dispute_resolver),
+    receiver: text(roles.receiver),
+    amount: typeof state?.amount === "bigint" ? state.amount : -1n,
+    token: text(state?.trustline?.address),
+    engagementId: text(state?.engagement_id),
+    disputed: state?.flags?.disputed === true,
+    released: state?.flags?.released === true,
+    resolved: state?.flags?.resolved === true,
+  };
+  return escrow.receiver && escrow.approver && escrow.amount >= 0n ? escrow : undefined;
+}
+
+/**
+ * Signs a transaction the escrow API built, after inspecting it: one contract
+ * call, sent by the signer, and (when `expectContract` is given) addressed to
+ * that escrow and nothing else.
+ */
+export function signInspected(unsignedXdr: string, signer: Keypair, expectContract?: string): string {
+  const refuse = (why: string): never => {
+    throw new Refusal("ESCROW_TX_REFUSED", `refusing to sign: ${why}`, "the escrow API returned something unexpected", 502);
+  };
+  const tx = TransactionBuilder.fromXDR(unsignedXdr, PASSPHRASE);
+  if ("innerTransaction" in tx) return refuse("a fee bump");
+  const op = tx.operations[0];
+  if (tx.operations.length !== 1 || op?.type !== "invokeHostFunction" || tx.source !== signer.publicKey() || (op.source && op.source !== signer.publicKey())) {
+    return refuse("not one contract call from the signer");
+  }
+  if (expectContract) {
+    const fn = op.func;
+    const target = fn.type === "hostFunctionTypeInvokeContract" ? Address.fromScAddress(fn.invokeContract.contractAddress).toString() : "";
+    if (target !== expectContract) return refuse(`the call targets ${target || "no contract"}, not the escrow`);
+  }
+  tx.sign(signer);
+  return tx.toXDR();
 }
 
 export type Body = Record<string, unknown>;

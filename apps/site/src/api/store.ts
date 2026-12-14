@@ -6,6 +6,11 @@
  *   { op: "fund", account, amount }                    lends play money to a visitor's account
  *   { op: "pay",  from, offer, entry, verdict }        verifies the verdict and settles the transfer
  *
+ * A `hold` verdict settles into the escrow it names, after the store read on
+ * chain that the escrow pays this store on release. The order then waits for
+ * the owner: the store holds a funded escrow, not the money. Unlike
+ * apps/facilitator, this demo does not pin the escrow's contract code.
+ *
  * The full x402 store and facilitator run in examples/agent-store.
  */
 import { nativeToScVal, Operation, rpc, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
@@ -19,6 +24,7 @@ import {
   NETWORK,
   ownKey,
   PASSPHRASE,
+  readEscrow,
   Refusal,
   server,
   STORE,
@@ -124,18 +130,28 @@ export default endpoint("store", 60, async (body: Body): Promise<Body> => {
     throw new Refusal("OFFER_INVALID", "this store did not make that offer", "ask for the price again");
   }
   if (!verdict) throw new Refusal("KYP_VERDICT_MISSING", "this store settles nothing without a KYP verdict", "ask the evaluator first", 402);
+  // Where the verdict lets the money go: this store, or the escrow of a hold.
+  const terms = (verdict as Verdict).body;
+  const heldIn = terms?.decision === "hold" && terms.hold?.route === "escrow" ? String(terms.hold.account ?? "").slice(NETWORK.length + 1) : undefined;
+  if (heldIn !== undefined && !StrKey.isValidContract(heldIn)) throw new Refusal("KYP_ESCROW_NOT_ACCEPTED", "the hold names no escrow contract", "bring a hold verdict with an escrow account", 402);
+  const destination = heldIn ?? STORE;
   const checked = await verifyVerdict(verdict as Verdict, {
     trustedKeys: [EVALUATOR_KEY],
     payment: {
       payer: `${NETWORK}:${from}`,
-      payee: `${NETWORK}:${STORE}`,
+      payee: `${NETWORK}:${destination}`,
       amount: { value: String(price), asset: USDC_ASSET, decimals: 7 },
       rail: { protocol: "x402", network: NETWORK },
     },
     offer: String(offer),
   });
   if (!checked.ok) throw new Refusal(checked.error.code, checked.error.message, "bring a valid allow verdict for this payment", 402);
-  if ((verdict as Verdict).body.decision !== "allow") {
+  if (heldIn) {
+    const escrow = await readEscrow(heldIn);
+    if (!escrow || escrow.receiver !== STORE || escrow.token !== USDC_SAC || escrow.amount !== price || escrow.released || escrow.disputed || escrow.resolved) {
+      throw new Refusal("KYP_ESCROW_RECEIVER_MISMATCH", "the escrow of this hold does not pay this store that amount on release", "the evaluator must open an escrow for this order", 402);
+    }
+  } else if (terms.decision !== "allow") {
     throw new Refusal("VERDICT_NOT_ALLOW", "the verdict does not allow this payment", "nothing to settle", 402);
   }
   let signed: xdr.SorobanAuthorizationEntry;
@@ -144,7 +160,7 @@ export default endpoint("store", 60, async (body: Body): Promise<Body> => {
   } catch {
     throw new Refusal("ENTRY_INVALID", "entry is not an authorization", "send the co-signed authorization");
   }
-  const txHash = await settle(transfer(from, STORE, price, [signed]), "ACCOUNT_REFUSED");
-  console.log(JSON.stringify({ process: "store", event: "order.paid", item: asked.item, txHash, verdict: (verdict as Verdict).hash }));
-  return { txHash, orderId: `order-${Date.now().toString(36)}` };
+  const txHash = await settle(transfer(from, destination, price, [signed]), "ACCOUNT_REFUSED");
+  console.log(JSON.stringify({ process: "store", event: heldIn ? "order.held" : "order.paid", item: asked.item, txHash, verdict: (verdict as Verdict).hash }));
+  return { txHash, orderId: `order-${Date.now().toString(36)}`, ...(heldIn && { held: true, escrow: heldIn }) };
 });

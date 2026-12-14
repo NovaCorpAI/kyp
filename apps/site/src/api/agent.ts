@@ -3,8 +3,11 @@
  * the visitor's money: the smart account also wants the evaluator's
  * signature, and the evaluator signs only what its policy accepts.
  *
- *   { account, ruleId, action: "coffee" | "machine" }  buys an item, asking the evaluator first
- *   { account, ruleId, action: "alone" }               what a compromised agent would try: pay without asking
+ *   { account, ruleId, action: "coffee" | "grinder" | "machine", reviewer?, salt? }  buys an item, asking the evaluator first
+ *   { account, ruleId, action: "alone" }                                             what a compromised agent would try: pay without asking
+ *
+ * `reviewer` and `salt` come from the owner's browser and go to the evaluator
+ * as they are: they name who reviews a held payment, and the evaluator checks them.
  */
 import { nativeToScVal, Operation, StrKey, xdr } from "@stellar/stellar-sdk";
 import { Ed25519Signer, signAuthEntryWithSigners } from "smart-account-kit";
@@ -31,11 +34,11 @@ import {
   type Body,
 } from "./shared.ts";
 
-const transfer = (from: string, units: bigint, auth?: xdr.SorobanAuthorizationEntry[]): xdr.Operation =>
+const transfer = (from: string, to: string, units: bigint, auth?: xdr.SorobanAuthorizationEntry[]): xdr.Operation =>
   Operation.invokeContractFunction({
     contract: USDC_SAC,
     function: "transfer",
-    args: [addr(from), addr(STORE), nativeToScVal(units, { type: "i128" })],
+    args: [addr(from), addr(to), nativeToScVal(units, { type: "i128" })],
     ...(auth && { auth }),
   });
 
@@ -45,10 +48,10 @@ const brief = (verdict: unknown): Body | undefined => {
 };
 
 /** The agent's own signature over the transfer, under the owner's rule. */
-async function signAlone(account: string, units: bigint, ruleId: number): Promise<{ entry: string; expiration: number }> {
+async function signAlone(account: string, to: string, units: bigint, ruleId: number): Promise<{ entry: string; expiration: number }> {
   let unsigned: xdr.SorobanAuthorizationEntry | undefined;
   try {
-    unsigned = (await simulate(transfer(account, units))).result?.auth?.[0];
+    unsigned = (await simulate(transfer(account, to, units))).result?.auth?.[0];
   } catch (error) {
     throw new Refusal("ACCOUNT_UNREADABLE", `the transfer cannot be prepared: ${contractErrors((error as Error).message)}`, "check the account exists and holds enough USDC", 409);
   }
@@ -75,7 +78,7 @@ export default endpoint("agent", 10, async (body: Body, origin: string): Promise
 
   const item = action === "alone" ? "coffee" : String(action);
   const price = CATALOG[item];
-  if (price === undefined) throw new Refusal("ACTION_UNKNOWN", "action must be coffee, machine or alone", "see agent.ts");
+  if (price === undefined) throw new Refusal("ACTION_UNKNOWN", "action must be coffee, grinder, machine or alone", "see agent.ts");
   const amount = String(price);
   const offer = JSON.stringify({ scheme: "exact", network: NETWORK, asset: USDC_SAC, amount, payTo: STORE, item });
   const result = async (fields: Body): Promise<Body> => ({ item, amount, ...fields, balance: String(await usdcBalance(account)) });
@@ -83,8 +86,8 @@ export default endpoint("agent", 10, async (body: Body, origin: string): Promise
   if (action === "alone") {
     // A compromised agent skips the evaluator: it signs alone and goes straight to the store.
     const funded = await ask(origin, "store", { op: "fund", account, amount });
-    const mine = await signAlone(account, price, rule);
-    const op = transfer(account, price, [xdr.SorobanAuthorizationEntry.fromXDR(mine.entry, "base64")]);
+    const mine = await signAlone(account, STORE, price, rule);
+    const op = transfer(account, STORE, price, [xdr.SorobanAuthorizationEntry.fromXDR(mine.entry, "base64")]);
     let network = "accepted";
     try {
       await simulate(op);
@@ -100,7 +103,7 @@ export default endpoint("agent", 10, async (body: Body, origin: string): Promise
     });
   }
 
-  const intent = await ask(origin, "evaluator", { op: "intent", payer: account, offer });
+  const intent = await ask(origin, "evaluator", { op: "intent", payer: account, offer, reviewer: body.reviewer, salt: body.salt });
   if (intent.status !== 200) return result({ outcome: "refused", code: String(intent.body.code) });
   if (intent.body.decision === "block") {
     return result({ outcome: "blocked", code: String(intent.body.code), verdict: brief(intent.body.verdict) });
@@ -110,9 +113,22 @@ export default endpoint("agent", 10, async (body: Body, origin: string): Promise
   if (funded.status !== 200) return result({ outcome: "refused", code: String(funded.body.code) });
   const lent = String(funded.body.funded ?? "0");
 
+  // Under a hold the evaluator names an escrow, and the money may go there and nowhere else.
+  const held = intent.body.decision === "hold";
+  const destination = held ? String(intent.body.destination) : STORE;
+  if (!StrKey.isValidContract(destination) && destination !== STORE) return result({ outcome: "refused", code: "DESTINATION_INVALID", funded: lent });
+
   // The agent signs the transfer; the evaluator reviews that exact authorization and co-signs.
-  const mine = await signAlone(account, price, rule);
-  const reviewed = await ask(origin, "evaluator", { op: "verdict", payer: account, offer, entry: mine.entry, expiration: mine.expiration, ruleId: rule });
+  const mine = await signAlone(account, destination, price, rule);
+  const reviewed = await ask(origin, "evaluator", {
+    op: "verdict",
+    payer: account,
+    offer,
+    entry: mine.entry,
+    expiration: mine.expiration,
+    ruleId: rule,
+    ...(held && { hold: intent.body.hold }),
+  });
   if (reviewed.status !== 200) return result({ outcome: "refused", code: String(reviewed.body.code), funded: lent });
   const verdict = reviewed.body.verdict as Verdict;
   if (reviewed.body.decision === "block") return result({ outcome: "blocked", code: String(reviewed.body.code), verdict: brief(verdict), funded: lent });
@@ -122,7 +138,7 @@ export default endpoint("agent", 10, async (body: Body, origin: string): Promise
     trustedKeys: [verdict.body.evaluator.key],
     payment: {
       payer: `${NETWORK}:${account}`,
-      payee: `${NETWORK}:${STORE}`,
+      payee: `${NETWORK}:${destination}`,
       amount: { value: amount, asset: USDC_ASSET, decimals: 7 },
       rail: verdict.body.rail,
     },
@@ -133,6 +149,10 @@ export default endpoint("agent", 10, async (body: Body, origin: string): Promise
   const paid = await ask(origin, "store", { op: "pay", from: account, offer, entry: reviewed.body.entry, verdict });
   if (paid.status !== 200) {
     return result({ outcome: "refused", code: String(paid.body.code), detail: String(paid.body.message ?? ""), verdict: brief(verdict), funded: lent });
+  }
+  if (paid.body.held === true) {
+    // The whole verdict goes back to the owner: it is what the evaluator needs to close or refund the hold.
+    return result({ outcome: "held", txHash: String(paid.body.txHash), orderId: String(paid.body.orderId), escrow: destination, verdict: brief(verdict), holdVerdict: verdict, funded: lent });
   }
   return result({ outcome: "paid", txHash: String(paid.body.txHash), orderId: String(paid.body.orderId), verdict: brief(verdict), funded: lent });
 });

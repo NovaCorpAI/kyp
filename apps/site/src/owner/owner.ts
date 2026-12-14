@@ -12,6 +12,11 @@
  *
  * The agent is somebody else: the page asks the hosted demo agent (/api/agent)
  * to go shopping, and shows what the evaluator and the network answered.
+ *
+ * A payment above the review threshold waits in a Trustless Work escrow. The
+ * owner approves or rejects it here, and in this demo the throwaway key signs
+ * that decision: it deployed the account, which is how the evaluator knows it
+ * speaks for the owner. A wallet would ask for the passkey instead.
  */
 import "./buffer-shim.ts";
 import {
@@ -73,6 +78,7 @@ type ErrorCode =
 
 /** The page's words, in the reader's language. Filled by the site generator. */
 interface Text {
+  review: Record<"pending" | "approving" | "rejecting" | "released" | "refunded" | "failed" | "seeEscrow", string>;
   none: string;
   ruleNone: string;
   ruleOn: string;
@@ -85,7 +91,7 @@ interface Text {
   resetDone: string;
   unexpected: string;
   shopping: string;
-  shop: Record<"paid" | "funded" | "blocked" | "rejected" | "noPermission" | "notReady" | "failed" | "verdict" | "network" | "store", string>;
+  shop: Record<"paid" | "held" | "notOwner" | "funded" | "blocked" | "rejected" | "noPermission" | "notReady" | "failed" | "verdict" | "network" | "store", string>;
   errors: Record<ErrorCode, { message: string; hint: string }>;
 }
 
@@ -110,6 +116,8 @@ interface OwnerState {
   lastRuleId?: number;
   createTx?: string;
   ruleTx?: string;
+  /** A payment waiting in escrow for this owner's decision, with the evaluator's hold verdict. */
+  hold?: { escrow: string; amount: string; verdict: { hash: string } };
 }
 
 const text = JSON.parse(document.getElementById("kyp-owner")!.textContent ?? "{}") as Text;
@@ -175,6 +183,12 @@ async function fundFees(): Promise<void> {
   if (!res.ok) throw new OwnerError("FEE_ACCOUNT_UNFUNDED", text, `friendbot ${res.status}`);
 }
 
+/** The passkey's credential id as bytes. The account's address is salted with their hash. */
+function credentialBytes(credentialId: string): Uint8Array {
+  const b64 = credentialId.replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+}
+
 function mustSucceed(result: TransactionResult): string {
   if (result.success) return result.hash;
   throw new OwnerError("OWNER_ACTION_FAILED", text, result.error.message);
@@ -185,8 +199,7 @@ function mustSucceed(result: TransactionResult): string {
  * Needed when the browser lost the kit's record of the account (created before the record was kept).
  */
 async function findCreation(contractId: string, credentialId: string): Promise<{ hash: string; ledger: number }> {
-  const b64 = credentialId.replace(/-/g, "+").replace(/_/g, "/");
-  const salt = xdr.encodeBytes(hash(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))), "hex");
+  const salt = xdr.encodeBytes(hash(credentialBytes(credentialId)), "hex");
   const res = await fetch(`${HORIZON_URL}/accounts/${fees.publicKey()}/transactions?order=desc&limit=100`);
   if (!res.ok) throw new OwnerError("OWNER_ACTION_FAILED", text, `horizon ${res.status}`);
   const page = (await res.json()) as {
@@ -296,9 +309,9 @@ async function revoke(): Promise<void> {
   revokedTx = hash;
 }
 
-type Step = "create" | "delegate" | "shop" | "revoke";
+type Step = "create" | "delegate" | "shop" | "review" | "revoke";
 type Kind = "ok" | "wait" | "error" | "stop" | "info";
-type Action = "coffee" | "machine" | "alone";
+type Action = "coffee" | "grinder" | "machine" | "alone";
 
 const buttons = {
   create: el("b-create") as HTMLButtonElement,
@@ -306,8 +319,11 @@ const buttons = {
   revoke: el("b-revoke") as HTMLButtonElement,
   reset: el("b-reset") as HTMLButtonElement,
   coffee: el("b-coffee") as HTMLButtonElement,
+  grinder: el("b-grinder") as HTMLButtonElement,
   machine: el("b-machine") as HTMLButtonElement,
   alone: el("b-alone") as HTMLButtonElement,
+  approve: el("b-approve") as HTMLButtonElement,
+  reject: el("b-reject") as HTMLButtonElement,
 };
 const supported = "PublicKeyCredential" in window;
 
@@ -335,9 +351,9 @@ const small = (value: string): HTMLElement => {
 };
 
 /** A refusal, in the reader's words first and the machine-readable code after. */
-function refusal(error: unknown): (Node | string)[] {
+function refusal(error: unknown, step?: Step): (Node | string)[] {
   if (error instanceof OwnerError) return [`${error.message} ${error.hint}`, small(error.code)];
-  return [text.unexpected, small(error instanceof Error ? `${error.name}: ${error.message}` : String(error))];
+  return [step === "review" ? text.review.failed : text.unexpected, small(error instanceof Error ? `${error.name}: ${error.message}` : String(error))];
 }
 
 /** What the agent's last shopping trip of this visit came to. */
@@ -350,7 +366,14 @@ async function shop(action: Action): Promise<void> {
   const res = await fetch("/api/agent", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ account: state.contractId, ruleId: state.ruleId ?? state.lastRuleId ?? 0, action }),
+    body: JSON.stringify({
+      account: state.contractId,
+      ruleId: state.ruleId ?? state.lastRuleId ?? 0,
+      action,
+      // Who reviews a held payment: the key that deployed this account, and the salt that proves it.
+      reviewer: fees.publicKey(),
+      ...(state.credentialId && { salt: xdr.encodeBytes(hash(credentialBytes(state.credentialId)), "hex") }),
+    }),
   });
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   const said = (key: string): string => (typeof body[key] === "string" ? (body[key] as string) : "");
@@ -358,11 +381,18 @@ async function shop(action: Action): Promise<void> {
   const verdict = (body.verdict as { hash?: string } | undefined)?.hash;
   const lent = /^[1-9]\d*$/.test(said("funded")) ? [small(text.shop.funded.replace("{n}", formatUsdc(BigInt(said("funded")))))] : [];
   const proof = verdict ? [small(`${text.shop.verdict} ${verdict}`)] : [];
-  if (!res.ok) {
-    if (said("code") === "DEMO_NOT_CONFIGURED") trip = { kind: "info", parts: [text.shop.notReady] };
-    else trip = { kind: "error", parts: [text.shop.failed, small(`${said("code")}: ${said("message")}`)] };
+  if (said("code") === "DEMO_NOT_CONFIGURED") {
+    trip = { kind: "info", parts: [text.shop.notReady] };
+  } else if (!res.ok) {
+    trip = { kind: "error", parts: [text.shop.failed, small(`${said("code")}: ${said("message")}`)] };
   } else if (body.outcome === "paid") {
     trip = { kind: "ok", parts: [`${text.shop.paid.replace("{n}", amount)} `, link(`${EXPLORER}/tx/${said("txHash")}`, text.seeTx), ...lent, ...proof] };
+  } else if (body.outcome === "held" && typeof (body.holdVerdict as { hash?: unknown } | undefined)?.hash === "string") {
+    state.hold = { escrow: said("escrow"), amount: said("amount"), verdict: body.holdVerdict as { hash: string } };
+    save();
+    trip = { kind: "info", parts: [`${text.shop.held.replace("{n}", amount)} `, link(`${EXPLORER}/tx/${said("txHash")}`, text.seeTx), ...lent, ...proof] };
+  } else if (said("code") === "REVIEWER_NOT_OWNER") {
+    trip = { kind: "stop", parts: [text.shop.notOwner] };
   } else if (body.outcome === "blocked") {
     trip = { kind: "stop", parts: [text.shop.blocked.replace("{n}", amount), ...proof] };
   } else if (body.outcome === "rejected") {
@@ -372,6 +402,100 @@ async function shop(action: Action): Promise<void> {
   } else {
     trip = { kind: "error", parts: [text.shop.failed, small(said("code"))] };
   }
+}
+
+/** Calls one of the demo's functions and returns its JSON, throwing what it refused with. */
+async function demo(name: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const res = await fetch(`/api/${name}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const answer = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) throw new Error(`${String(answer.code ?? res.status)}: ${String(answer.message ?? "")}`);
+  return answer;
+}
+
+/** What the escrow says about itself, read from the network. */
+async function escrowState(escrow: string): Promise<{ reported: boolean; approved: boolean; released: boolean; disputed: boolean }> {
+  const tx = new TransactionBuilder(new Account(NULL_ACCOUNT, "0"), { fee: "100", networkPassphrase: PASSPHRASE })
+    .addOperation(Operation.invokeContractFunction({ contract: escrow, function: "get_escrow", args: [] }))
+    .setTimeout(300)
+    .build();
+  const sim = await server.simulateTransaction(tx);
+  if (!rpc.Api.isSimulationSuccess(sim) || !sim.result) throw new OwnerError("RPC_SIMULATION_FAILED", text);
+  const read = scValToNative(sim.result.retval) as {
+    flags?: { released?: boolean; disputed?: boolean };
+    milestones?: { status?: string; approved?: boolean }[];
+  };
+  const milestone = read.milestones?.[0];
+  return {
+    reported: milestone?.status === "approved",
+    approved: milestone?.approved === true,
+    released: read.flags?.released === true,
+    disputed: read.flags?.disputed === true,
+  };
+}
+
+/**
+ * One step of the owner's decision: the escrow service builds the transaction,
+ * this page checks it is a single call to that escrow from the owner's key,
+ * signs it and hands it back.
+ */
+async function escrowStep(step: "report" | "approve" | "release" | "dispute", escrow: string, evidence?: string): Promise<void> {
+  const built = await demo("escrow", { op: "build", step, escrow, signer: fees.publicKey(), ...(evidence && { evidence }) });
+  const tx = TransactionBuilder.fromXDR(String(built.unsignedXdr), PASSPHRASE);
+  const op = "operations" in tx && !("innerTransaction" in tx) ? tx.operations[0] : undefined;
+  const target =
+    op?.type === "invokeHostFunction" && op.func.type === "hostFunctionTypeInvokeContract"
+      ? Address.fromScAddress(op.func.invokeContract.contractAddress).toString()
+      : "";
+  if ("innerTransaction" in tx || tx.operations.length !== 1 || tx.source !== fees.publicKey() || target !== escrow) {
+    throw new OwnerError("OWNER_ACTION_FAILED", text, "the escrow service returned an unexpected transaction");
+  }
+  tx.sign(fees);
+  await demo("escrow", { op: "send", signedXdr: tx.toXDR() });
+}
+
+/** The owner approves: the escrow pays the store, and the evaluator records it with a verdict. */
+async function approve(): Promise<void> {
+  const held = state.hold;
+  if (!held) return;
+  await fundFees();
+  const now = await escrowState(held.escrow);
+  if (!now.released) {
+    if (!now.reported && !now.approved) await escrowStep("report", held.escrow, `kyp-verdict:${held.verdict.hash}`);
+    if (!now.approved) await escrowStep("approve", held.escrow);
+    await escrowStep("release", held.escrow);
+  }
+  const closed = await demo("evaluator", { op: "close", verdict: held.verdict });
+  const amount = formatUsdc(BigInt(held.amount));
+  trip = {
+    kind: "ok",
+    parts: [
+      `${text.review.released.replace("{n}", amount)} `,
+      link(`${EXPLORER}/contract/${held.escrow}`, text.review.seeEscrow),
+      small(`${text.shop.verdict} ${String((closed.verdict as { hash?: string } | undefined)?.hash ?? "")}`),
+    ],
+  };
+  delete state.hold;
+  save();
+}
+
+/** The owner rejects: a dispute opens, and the evaluator sends the money back to the account. */
+async function reject(): Promise<void> {
+  const held = state.hold;
+  if (!held) return;
+  await fundFees();
+  if (!(await escrowState(held.escrow)).disputed) await escrowStep("dispute", held.escrow);
+  const back = await demo("evaluator", { op: "refund", verdict: held.verdict });
+  const amount = formatUsdc(BigInt(held.amount));
+  trip = {
+    kind: "stop",
+    parts: [
+      `${text.review.refunded.replace("{n}", amount)} `,
+      link(`${EXPLORER}/contract/${held.escrow}`, text.review.seeEscrow),
+      small(`${text.shop.verdict} ${String((back.verdict as { hash?: string } | undefined)?.hash ?? "")}`),
+    ],
+  };
+  delete state.hold;
+  save();
 }
 
 /** A failed action stays visible under its step until the next attempt. */
@@ -399,6 +523,18 @@ function paint(): void {
   el("s-shop").dataset.state = shoppable ? "now" : "later";
   el("s-revoke").dataset.state = ruled ? "now" : "later";
   for (const button of [buttons.coffee, buttons.machine, buttons.alone]) button.disabled = !shoppable;
+  // One payment waits for the owner at a time.
+  buttons.grinder.disabled = !shoppable || Boolean(state.hold);
+  const review = el("o-review");
+  review.hidden = !state.hold || !has;
+  buttons.approve.disabled = buttons.reject.disabled = !state.hold;
+  if (state.hold) {
+    el("o-review-what").replaceChildren(
+      `${text.review.pending.replace("{n}", formatUsdc(BigInt(state.hold.amount)))} `,
+      link(`${EXPLORER}/contract/${state.hold.escrow}`, text.review.seeEscrow),
+    );
+  }
+  note("review", "info");
   buttons.create.disabled = has || !supported;
   buttons.delegate.disabled = !has || ruled || !supported;
   buttons.revoke.disabled = !ruled || !supported;
@@ -440,7 +576,7 @@ async function act(step: Step, action: () => Promise<void>, waiting = text.waiti
   try {
     await action();
   } catch (error) {
-    failure = { step, parts: refusal(error) };
+    failure = { step, parts: refusal(error, step) };
   }
   busy = false;
   await refresh();
@@ -455,6 +591,7 @@ function reset(): void {
   delete state.lastRuleId;
   delete state.createTx;
   delete state.ruleTx;
+  delete state.hold;
   save();
   connected = false;
   revokedTx = undefined;
@@ -471,9 +608,11 @@ buttons.create.addEventListener("click", () => void act("create", create));
 buttons.delegate.addEventListener("click", () => void act("delegate", delegate));
 buttons.revoke.addEventListener("click", () => void act("revoke", revoke));
 buttons.reset.addEventListener("click", reset);
-for (const action of ["coffee", "machine", "alone"] as const) {
+for (const action of ["coffee", "grinder", "machine", "alone"] as const) {
   buttons[action].addEventListener("click", () => void act("shop", () => shop(action), text.shopping));
 }
+buttons.approve.addEventListener("click", () => void act("review", approve, text.review.approving));
+buttons.reject.addEventListener("click", () => void act("review", reject, text.review.rejecting));
 
 if (!supported) failure = { step: "create", parts: refusal(new OwnerError("NO_PASSKEY_SUPPORT", text)) };
 void refresh();

@@ -239,7 +239,7 @@
         "revoked": "Permission removed. Try the purchase again: the agent can no longer pay.",
         "seeTx": "See the transaction",
         "seeAccount": "See the account on the network",
-        "shopping": "Your agent is at the store. This takes about 15 seconds.",
+        "shopping": "Your agent is at the store. This takes 15 to 30 seconds.",
         "shop": {
           "paid": "Paid: {n} USDC to the store. KYP approved it.",
           "funded": "The test store first loaded {n} test USDC into your account.",
@@ -250,16 +250,34 @@
           "failed": "The purchase could not be attempted. Your account did not change. Try again.",
           "verdict": "verdict",
           "network": "network:",
-          "store": "store:"
+          "store": "store:",
+          "held": "Held for your review: {n} USDC left your account and waits in an escrow. The store gets it only if you approve.",
+          "notOwner": "This payment needs your review, and this browser did not create the account. Open the console in the browser where you created it."
+        },
+        "review": {
+          "pending": "{n} USDC is waiting in an escrow that can pay the store or return the money to you.",
+          "approving": "Releasing the payment to the store. Three steps on the network, about 20 seconds.",
+          "rejecting": "Returning the money to your account. About 15 seconds.",
+          "released": "Approved: the escrow paid the store {n} USDC, less the escrow service's fee. KYP recorded your approval.",
+          "refunded": "Rejected: {n} USDC came back to your account, less the escrow service's fee. The store was not paid.",
+          "failed": "That step did not go through. The money is still in the escrow. Try again.",
+          "seeEscrow": "See the escrow"
         }
       },
       "balance": "Balance",
       "shop": {
         "h": "Watch your agent shop",
-        "p": "The agent goes to a test store. It does not ask for your fingerprint: it uses the permission you gave it, and KYP checks every payment before it leaves your account.",
+        "p": "The agent goes to a test store. It does not ask for your fingerprint: it uses the permission you gave it, and KYP checks every payment before it leaves your account. Above 2 USDC, the payment waits for your decision.",
         "coffee": "Buy coffee, 1 USDC",
+        "grinder": "Buy a grinder, 3 USDC",
         "machine": "Buy a machine, 8 USDC",
         "alone": "Pay around KYP"
+      },
+      "review": {
+        "h": "A payment is waiting for you",
+        "approve": "Approve, pay the store",
+        "reject": "Reject, get the money back",
+        "note": "In this demo a test key kept in this browser signs your decision. A wallet would ask for your passkey."
       }
     },
     "ownerHref": "/owner"
@@ -504,7 +522,7 @@
         "revoked": "Permiso quitado. Prueba la compra otra vez: el agente ya no puede pagar.",
         "seeTx": "Ver la transacción",
         "seeAccount": "Ver la cuenta en la red",
-        "shopping": "Tu agente está en la tienda. Tarda unos 15 segundos.",
+        "shopping": "Tu agente está en la tienda. Tarda entre 15 y 30 segundos.",
         "shop": {
           "paid": "Pagado: {n} USDC a la tienda. KYP lo aprobó.",
           "funded": "La tienda de prueba cargó antes {n} USDC de prueba en tu cuenta.",
@@ -515,16 +533,34 @@
           "failed": "La compra no se pudo intentar. Tu cuenta no cambió. Prueba de nuevo.",
           "verdict": "veredicto",
           "network": "red:",
-          "store": "tienda:"
+          "store": "tienda:",
+          "held": "Retenido para tu revisión: {n} USDC salieron de tu cuenta y esperan en un depósito en garantía. La tienda los recibe solo si apruebas.",
+          "notOwner": "Este pago necesita tu revisión, y este navegador no creó la cuenta. Abre la consola en el navegador donde la creaste."
+        },
+        "review": {
+          "pending": "{n} USDC esperan en un depósito en garantía que puede pagar a la tienda o devolverte el dinero.",
+          "approving": "Liberando el pago a la tienda. Son tres pasos en la red, unos 20 segundos.",
+          "rejecting": "Devolviendo el dinero a tu cuenta. Unos 15 segundos.",
+          "released": "Aprobado: el depósito pagó a la tienda {n} USDC, menos la comisión del servicio de depósito. KYP registró tu aprobación.",
+          "refunded": "Rechazado: {n} USDC volvieron a tu cuenta, menos la comisión del servicio de depósito. La tienda no cobró.",
+          "failed": "Ese paso no se completó. El dinero sigue en el depósito. Intenta de nuevo.",
+          "seeEscrow": "Ver el depósito"
         }
       },
       "balance": "Saldo",
       "shop": {
         "h": "Mira a tu agente comprar",
-        "p": "El agente va a una tienda de prueba. No te pide la huella: usa el permiso que le diste, y KYP revisa cada pago antes de que salga de tu cuenta.",
+        "p": "El agente va a una tienda de prueba. No te pide la huella: usa el permiso que le diste, y KYP revisa cada pago antes de que salga de tu cuenta. Sobre 2 USDC, el pago espera tu decisión.",
         "coffee": "Comprar café, 1 USDC",
+        "grinder": "Comprar un molinillo, 3 USDC",
         "machine": "Comprar una máquina, 8 USDC",
         "alone": "Pagar saltándose a KYP"
+      },
+      "review": {
+        "h": "Un pago espera tu decisión",
+        "approve": "Aprobar y pagar a la tienda",
+        "reject": "Rechazar y recuperar el dinero",
+        "note": "En esta demo, una llave de prueba guardada en este navegador firma tu decisión. Una billetera te pediría la passkey."
       }
     },
     "ownerHref": "/es/owner"
