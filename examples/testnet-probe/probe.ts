@@ -107,7 +107,10 @@ const NULL_ACCOUNT = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 const POLICY_WASM = fileURLToPath(
   new URL("../../target/wasm32v1-none/release/kyp_policy.wasm", import.meta.url),
 );
-const STATE_PATH = fileURLToPath(new URL(NET.stateFile, import.meta.url));
+// KYP_STATE_FILE runs a second, independent deployment on testnet (a rehearsal) next to the main one.
+const STATE_PATH = fileURLToPath(
+  new URL(!MAINNET && process.env.KYP_STATE_FILE ? process.env.KYP_STATE_FILE : NET.stateFile, import.meta.url),
+);
 const CAP_USD = 5n * 10_000_000n; // 5 USD, 7 decimals
 const STROOPS = 10_000_000n;
 

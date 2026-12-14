@@ -90,13 +90,15 @@ node preflight-mainnet.ts        # read only: checks every address below, sends 
 
 export KYP_NETWORK=mainnet KYP_ALLOW_MAINNET=yes
 export KYP_PAYEE=G...            # your own wallet, with a USDC trustline
+export KYP_FUND_USDC=6           # one more than the 5 USD cap, so the cap can be shown
 node probe.ts setup              # prints the operator address and waits for 35 XLM
-node probe.ts setup              # opens the operator's USDC trustline and waits for 5 USDC
+node probe.ts setup              # opens the operator's USDC trustline and waits for 6 USDC
 node probe.ts setup              # uploads the policy, deploys both contracts, adds the USDC rule
+node probe.ts pay --amount 6                  # above the 5 USD cap: rejected, #4211. Run it first, while the
+                                              # balance covers it: an empty account fails on balance instead
 node probe.ts pay --amount 1 --local          # first payment under the rule, paid by the operator
 node probe.ts pay --amount 1 --own --replay   # KYP facilitator settles, then refuses the replay
 node probe.ts pay --amount 1 --no-evaluator   # rejected, #4205
-node probe.ts pay --amount 5                  # 5 USDC is worth more than 5 USD: rejected, #4211
 node probe.ts sweep                           # the rest goes back to your wallet
 ```
 
@@ -110,4 +112,16 @@ Checked on mainnet, read only, on 2026-12-10 (`preflight-mainnet.ts`):
 | Reflector feed (base USD, 14 decimals, 300 s) | `CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN`, USDC at 1.00056 USD |
 | Uploading the policy (19,400 bytes) | 23.25 XLM by simulation; deploying the account, 0.17 XLM |
 
-Nothing has been deployed on mainnet yet.
+Run on mainnet on 2026-12-14 with the owner's own funds (6 USDC, all of it back in the owner's wallet
+at the end). The policy contract is unaudited.
+
+| What | Result |
+| --- | --- |
+| kyp-policy | `CDV4TBUAMTG62VGGDPWLDH23YNHU5RSIEMTM46XWQMO2WGOOEOLQQB2F`, WASM `1bb675ac…1d65fd` |
+| Smart account | `CCWQOVMC64DN742I3UQQWBWUSA4MTWSAAIU2PCVWP2ECOI6JLYO647TD`, USDC rule 1, cap 5 USD |
+| 6 USDC, above the cap | rejected in simulation, `#4211`, with an `allow` verdict |
+| 1 USDC, operator pays the fee | settled, `75261be74d10a80eee3ecf641eb69675776e05012bd58d2f2f817a60d565d1e8` |
+| 1 USDC through the KYP facilitator | settled, `985349bf758baf7371f78cebfe9baa651db8f1f2cf87640551d3dc663c9e0a80`; the same payload again: `KYP_REPLAYED` |
+| 1 USDC without the evaluator | rejected in simulation, `#4205` |
+| Sweep | 4 USDC back to the owner, `d3bec72731b7a703ed402dd936077ffea9ecd8f0c8680a3d74f1f46bd6f6bdc2` |
+| Cost | 20.76 XLM to upload the policy, deploy both contracts and add the rule |
