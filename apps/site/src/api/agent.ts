@@ -64,7 +64,7 @@ async function signAlone(account: string, units: bigint, ruleId: number): Promis
   return { entry, expiration };
 }
 
-export default endpoint("agent", async (body: Body, origin: string): Promise<Body> => {
+export default endpoint("agent", 10, async (body: Body, origin: string): Promise<Body> => {
   const { account, ruleId, action } = body;
   if (typeof account !== "string" || !StrKey.isValidContract(account)) {
     throw new Refusal("ACCOUNT_INVALID", "account must be a smart account", "send its C... address");

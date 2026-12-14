@@ -120,7 +120,7 @@ function violation(offer: Offer): { code: string; checks: Check[] } | undefined 
   return undefined;
 }
 
-export default endpoint("evaluator", async (body: Body): Promise<Body> => {
+export default endpoint("evaluator", 60, async (body: Body): Promise<Body> => {
   const evaluator = ownKey("KYP_DEMO_EVALUATOR_SECRET", EVALUATOR);
   const seed = evaluator.rawSecretKey();
   const { payer, op } = body;

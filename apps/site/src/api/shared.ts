@@ -35,12 +35,37 @@ export class Refusal extends Error {
   readonly code: string;
   readonly hint: string;
   readonly status: number;
-  constructor(code: string, message: string, hint: string, status = 400) {
+  /** Seconds the caller should wait, sent as `Retry-After`. */
+  readonly retryAfter?: number;
+  constructor(code: string, message: string, hint: string, status = 400, retryAfter?: number) {
     super(message);
     this.code = code;
     this.hint = hint;
     this.status = status;
+    if (retryAfter !== undefined) this.retryAfter = retryAfter;
   }
+}
+
+/**
+ * Counts events per key in a fixed window, in this instance's memory. The host
+ * may run several instances, so this slows abuse down and is no hard quota.
+ */
+export function windowLimit(max: number, windowMs: number): (key: string) => void {
+  const seen = new Map<string, { start: number; count: number }>();
+  return (key: string): void => {
+    const now = Date.now();
+    if (seen.size > 5000) for (const [k, v] of seen) if (now - v.start >= windowMs) seen.delete(k);
+    const slot = seen.get(key);
+    if (!slot || now - slot.start >= windowMs) {
+      seen.set(key, { start: now, count: 1 });
+      return;
+    }
+    if (slot.count >= max) {
+      const wait = Math.max(1, Math.ceil((slot.start + windowMs - now) / 1000));
+      throw new Refusal("RATE_LIMITED", "too many requests", `wait ${wait} seconds and try again`, 429, wait);
+    }
+    slot.count += 1;
+  };
 }
 
 /** Loads this function's own key and checks it is the one the demo publishes. */
@@ -113,17 +138,37 @@ function siblings(req: Request): string {
   return process.env.KYP_DEMO_ORIGIN ?? "https://kyp.agentposhq.com";
 }
 
-/** Wraps a route as a POST only JSON endpoint whose refusals are `{ code, message, hint }`. */
-export function endpoint(name: string, route: (body: Body, origin: string) => Promise<Body>) {
+/** The caller's address as the host reports it. Sibling functions all arrive from the host's own address. */
+function caller(req: Request): string {
+  const forwarded = req.headers["x-forwarded-for"];
+  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim();
+  return first || req.socket.remoteAddress || "unknown";
+}
+
+/**
+ * Wraps a route as a POST only JSON endpoint whose refusals are `{ code, message, hint }`.
+ * `perMinute` caps the requests one address may make to this function each minute.
+ */
+export function endpoint(name: string, perMinute: number, route: (body: Body, origin: string) => Promise<Body>) {
+  const limit = windowLimit(perMinute, 60_000);
   return async (req: Request, res: ServerResponse): Promise<void> => {
-    const send = (status: number, body: unknown): void => {
-      res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(body));
+    const send = (status: number, body: unknown, retryAfter?: number): void => {
+      res
+        .writeHead(status, {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          ...(retryAfter !== undefined && { "retry-after": String(retryAfter) }),
+        })
+        .end(JSON.stringify(body));
     };
     try {
       if (req.method !== "POST") throw new Refusal("METHOD_NOT_ALLOWED", "this endpoint takes POST", "send a JSON body with POST", 405);
+      limit(caller(req));
       send(200, await route(await readBody(req), siblings(req)));
     } catch (error) {
-      if (error instanceof Refusal) return send(error.status, { code: error.code, message: error.message, hint: error.hint });
+      if (error instanceof Refusal) {
+        return send(error.status, { code: error.code, message: error.message, hint: error.hint }, error.retryAfter);
+      }
       const message = ((error as Error).message ?? "error").split("\n")[0]!.slice(0, 300);
       console.log(JSON.stringify({ process: name, event: "error", message }));
       send(500, { code: "DEMO_ERROR", message, hint: "try again; the testnet may be busy" });

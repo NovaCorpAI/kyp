@@ -26,11 +26,33 @@ import {
   USDC_ASSET,
   USDC_SAC,
   usdcBalance,
+  windowLimit,
   type Body,
 } from "./shared.ts";
 
 /** What a visitor's account is topped up to when it cannot afford the purchase. */
 const FLOAT = 5n * UNITS_PER_USDC;
+/** stellar-accounts v0.8.0: play money is lent to these smart accounts only. */
+const ACCOUNT_WASM_HASH = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
+/** Loans this instance makes, all visitors together. */
+const loans = windowLimit(10, 10 * 60_000);
+
+/** Refuses to lend to anything that is not a smart account of the kind the owner console creates. */
+async function requireSmartAccount(contract: string): Promise<void> {
+  let code: string | undefined;
+  try {
+    const found = await server.getContractData(contract, xdr.ScVal.scvLedgerKeyContractInstance());
+    const data = found.val;
+    const value = data.type === "contractData" ? data.contractData.val : undefined;
+    const executable = value?.type === "scvContractInstance" ? value.instance.executable : undefined;
+    if (executable?.type === "contractExecutableWasm") code = xdr.encodeBytes(executable.wasmHash.toBytes(), "hex");
+  } catch {
+    code = undefined;
+  }
+  if (code !== ACCOUNT_WASM_HASH) {
+    throw new Refusal("ACCOUNT_NOT_SUPPORTED", "this store lends play money to KYP demo smart accounts only", "create the account in the owner console");
+  }
+}
 
 const transfer = (from: string, to: string, units: bigint, auth?: xdr.SorobanAuthorizationEntry[]): xdr.Operation =>
   Operation.invokeContractFunction({
@@ -72,13 +94,18 @@ async function settle(op: xdr.Operation, refusedCode: string): Promise<string> {
   throw new Refusal("SETTLE_TIMEOUT", "the ledger did not confirm in time", "check the account's balance before trying again", 504);
 }
 
-export default endpoint("store", async (body: Body): Promise<Body> => {
+export default endpoint("store", 60, async (body: Body): Promise<Body> => {
   if (body.op === "fund") {
     const to = account(body.account);
     const need = typeof body.amount === "string" && /^[1-9]\d*$/.test(body.amount) ? BigInt(body.amount) : 0n;
     const balance = await usdcBalance(to);
     if (need === 0n || need > FLOAT || balance >= need) return { funded: "0", balance: String(balance) };
     const lent = FLOAT - balance;
+    await requireSmartAccount(to);
+    if ((await usdcBalance(STORE)) < lent) {
+      throw new Refusal("FUND_PAUSED", "the demo store is low on play money", "try again later", 503);
+    }
+    loans("all");
     const txHash = await settle(transfer(STORE, to, lent), "FUND_REFUSED");
     return { funded: String(lent), balance: String(FLOAT), txHash };
   }
