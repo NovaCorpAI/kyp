@@ -87,7 +87,6 @@ Not done yet:
 - Held payments in the hosted demo: hold, release and refund ran on the live service on testnet
   (2026-12-14). From a passkey-created account, one held payment was approved and released
   and another was rejected and refunded (2026-12-15).
-- A paid purchase from a passkey-created account has not been observed yet; block and revoke have.
 - Passkeys have not been tried on mainnet.
 
 ## Try it
