@@ -87,9 +87,9 @@ Lo que falta:
 - El revisor MCP es de nivel 0, no guarda estado y todavía no tiene una herramienta para resolver
   un `hold`. No se ha conectado a ningún framework de agentes; se llamó desde un cliente MCP en
   las pruebas.
-- Pagos retenidos en la demo alojada: el lado del servicio corrió completo en testnet (retener,
-  liberar, devolver). Los botones de aprobar y rechazar todavía no se han probado desde una
-  cuenta creada con passkey.
+- Pagos retenidos en la demo alojada: retener, liberar y devolver corrieron en el servicio en
+  vivo sobre testnet (2026-12-14). Los botones de aprobar y rechazar todavía no se han probado
+  desde una cuenta creada con passkey.
 - Todavía no se ha visto una compra pagada desde una cuenta creada con passkey; el bloqueo y la
   revocación sí.
 - Las passkeys no se han probado en mainnet.

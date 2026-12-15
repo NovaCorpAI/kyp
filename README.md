@@ -84,8 +84,8 @@ Not done yet:
 - No audit and no verified build tying the deployed contract to this source.
 - The MCP evaluator is level 0, keeps no state, and has no tool yet to resolve a `hold`. No agent
   framework has been connected to it; it was called from an MCP client in tests.
-- Held payments in the hosted demo: the service side ran end to end on testnet (hold, release,
-  refund). The approve and reject buttons have not been run from a passkey-created account yet.
+- Held payments in the hosted demo: hold, release and refund ran on the live service on testnet
+  (2026-12-14). The approve and reject buttons have not been run from a passkey-created account yet.
 - A paid purchase from a passkey-created account has not been observed yet; block and revoke have.
 - Passkeys have not been tried on mainnet.
 
