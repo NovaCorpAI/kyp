@@ -88,8 +88,8 @@ Lo que falta:
   un `hold`. No se ha conectado a ningún framework de agentes; se llamó desde un cliente MCP en
   las pruebas.
 - Pagos retenidos en la demo alojada: retener, liberar y devolver corrieron en el servicio en
-  vivo sobre testnet (2026-12-14). Los botones de aprobar y rechazar todavía no se han probado
-  desde una cuenta creada con passkey.
+  vivo sobre testnet (2026-12-14). Desde una cuenta creada con passkey se aprobó y liberó un pago
+  retenido, y otro se rechazó y se devolvió (2026-12-15).
 - Todavía no se ha visto una compra pagada desde una cuenta creada con passkey; el bloqueo y la
   revocación sí.
 - Las passkeys no se han probado en mainnet.

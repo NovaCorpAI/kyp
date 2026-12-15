@@ -85,7 +85,8 @@ Not done yet:
 - The MCP evaluator is level 0, keeps no state, and has no tool yet to resolve a `hold`. No agent
   framework has been connected to it; it was called from an MCP client in tests.
 - Held payments in the hosted demo: hold, release and refund ran on the live service on testnet
-  (2026-12-14). The approve and reject buttons have not been run from a passkey-created account yet.
+  (2026-12-14). From a passkey-created account, one held payment was approved and released
+  and another was rejected and refunded (2026-12-15).
 - A paid purchase from a passkey-created account has not been observed yet; block and revoke have.
 - Passkeys have not been tried on mainnet.
 
