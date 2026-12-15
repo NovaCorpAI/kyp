@@ -61,11 +61,31 @@ What is not settled:
   Tron; Stellar is not in that list. Stellar support is in its open-source
   [`stellar-wallet`](https://github.com/fystack/stellar-wallet), built on the same MPC engine.
   Its README describes it as unaudited and testnet only, sending classic payments from an
-  ordinary account, and does not mention the approval callback. Its code has not been read.
+  ordinary account, and does not mention the approval callback. What its code shows is below.
 - The callback's transaction context has no Stellar mode. For Stellar the server would get the
   bytes to sign and would have to match them to the transaction itself.
 - A `hold` has no equivalent in the callback, which only approves or rejects. A held payment would
   be rejected at the payee's address and approved only toward the escrow account.
+
+### On Stellar: `stellar-wallet`
+
+Status: its code was read on 2026-12-15 at commit `7e96fbf`. Nothing was run and nothing is built.
+
+- It is a wallet you host yourself: a Go backend, a web UI and three MPC nodes (2 of 3 sign). It
+  does not call Fystack's hosted API, and its code has no approval callback or other outbound hook.
+- The place to require a verdict is in its backend, in `TransactionService.Create`
+  (`backend/internal/service/transaction.go`), after the recipient is resolved and before the
+  transaction is built and sent to the nodes. That means a patch to the backend, which its
+  Apache-2.0 license allows.
+- A held payment has a home there. The wallet already parks a payment as a "payment request" that
+  the workspace's other members approve or reject, and sends it only after approval. A KYP `hold`
+  would create that request; `block` would refuse the payment.
+- The same check has to run again when an approved request is sent, because the wallet rebuilds
+  the transaction at that moment.
+- It only knows the Stellar testnet, sends classic payments from an ordinary account, and takes
+  requests from a signed-in browser session, not from an API key. An agent would need a way in.
+- The patch sits in the wallet's backend, so it protects only as long as the agent cannot reach
+  that backend or the nodes' signing channel directly.
 
 ## AgentPOS
 

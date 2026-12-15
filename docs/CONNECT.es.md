@@ -65,11 +65,34 @@ Lo que no está resuelto:
   Tron; Stellar no está en esa lista. El soporte de Stellar está en su
   [`stellar-wallet`](https://github.com/fystack/stellar-wallet) de código abierto, sobre el mismo
   motor MPC. Su README la describe como no auditada y solo para testnet, con pagos clásicos desde una cuenta
-  común, y no menciona la llamada de aprobación. Su código no se ha leído.
+  común, y no menciona la llamada de aprobación. Lo que muestra su código está más abajo.
 - El contexto de transacción de la llamada no tiene un modo para Stellar. En Stellar el servidor
   recibiría los bytes a firmar y tendría que relacionarlos con la transacción por su cuenta.
 - Un `hold` no tiene equivalente en la llamada, que solo aprueba o rechaza. Un pago retenido se
   rechazaría hacia la dirección de quien cobra y se aprobaría solo hacia la cuenta de custodia.
+
+### En Stellar: `stellar-wallet`
+
+Estado: su código se leyó el 2026-12-15 en el commit `7e96fbf`. No se corrió nada y no hay nada
+construido.
+
+- Es una billetera que alojas tú: un backend en Go, una interfaz web y tres nodos MPC (firman 2
+  de 3). No llama a la API alojada de Fystack, y su código no tiene llamada de aprobación ni otro
+  enganche hacia afuera.
+- El lugar para exigir un veredicto está en su backend, en `TransactionService.Create`
+  (`backend/internal/service/transaction.go`), después de resolver al destinatario y antes de
+  construir la transacción y enviarla a los nodos. Eso significa un parche al backend, que su
+  licencia Apache-2.0 permite.
+- Un pago retenido tiene dónde quedar. La billetera ya guarda un pago como "solicitud de pago"
+  que los demás miembros del espacio de trabajo aprueban o rechazan, y lo envía solo después de
+  la aprobación. Un `hold` de KYP crearía esa solicitud; un `block` negaría el pago.
+- La misma revisión tiene que repetirse cuando se envía una solicitud aprobada, porque la
+  billetera reconstruye la transacción en ese momento.
+- Solo conoce la testnet de Stellar, envía pagos clásicos desde una cuenta común y recibe pedidos
+  de una sesión iniciada en el navegador, no de una llave de API. Un agente necesitaría una forma
+  de entrar.
+- El parche vive en el backend de la billetera, así que protege solo mientras el agente no pueda
+  llegar directo a ese backend ni al canal de firma de los nodos.
 
 ## AgentPOS
 
