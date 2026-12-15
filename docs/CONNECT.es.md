@@ -61,13 +61,16 @@ no permitió.
 
 Lo que no está resuelto:
 
-- Stellar. La API alojada de Fystack lista Ethereum, Base, Solana, Polygon, BNB Chain, Bitcoin y
-  Tron; Stellar no está en esa lista. El soporte de Stellar está en su
-  [`stellar-wallet`](https://github.com/fystack/stellar-wallet) de código abierto, sobre el mismo
-  motor MPC. Su README la describe como no auditada y solo para testnet, con pagos clásicos desde una cuenta
-  común, y no menciona la llamada de aprobación. Lo que muestra su código está más abajo.
-- El contexto de transacción de la llamada no tiene un modo para Stellar. En Stellar el servidor
-  recibiría los bytes a firmar y tendría que relacionarlos con la transacción por su cuenta.
+- Stellar. La API alojada de Fystack la lista: el 2026-12-15 su `GET /api/v1/networks` público
+  devolvió "Stellar Testnet" (`STELLAR_TESTNET`) en el sandbox y "Stellar" (`STELLAR_MAINNET`)
+  en producción, con XLM y USDC como activos. Su página de documentación de
+  [redes](https://docs.fystack.io/networks) todavía no menciona Stellar. No se creó ninguna
+  billetera ni se envió ningún pago, así que no se sabe cómo se comporta ahí un pago en Stellar.
+  Fystack también publica una [`stellar-wallet`](https://github.com/fystack/stellar-wallet) de
+  código abierto sobre el mismo motor MPC; lo que muestra su código está más abajo.
+- El contexto de transacción documentado de la llamada no tiene un modo para Stellar. Salvo que
+  el sandbox muestre otra cosa, el servidor recibiría los bytes a firmar y tendría que
+  relacionarlos con la transacción por su cuenta.
 - Un `hold` no tiene equivalente en la llamada, que solo aprueba o rechaza. Un pago retenido se
   rechazaría hacia la dirección de quien cobra y se aprobaría solo hacia la cuenta de custodia.
 

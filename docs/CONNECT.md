@@ -57,13 +57,17 @@ The result: the wallet's key shares do not sign a payment the owner's evaluator 
 
 What is not settled:
 
-- Stellar. Fystack's hosted API lists Ethereum, Base, Solana, Polygon, BNB Chain, Bitcoin and
-  Tron; Stellar is not in that list. Stellar support is in its open-source
-  [`stellar-wallet`](https://github.com/fystack/stellar-wallet), built on the same MPC engine.
-  Its README describes it as unaudited and testnet only, sending classic payments from an
-  ordinary account, and does not mention the approval callback. What its code shows is below.
-- The callback's transaction context has no Stellar mode. For Stellar the server would get the
-  bytes to sign and would have to match them to the transaction itself.
+- Stellar. Fystack's hosted API lists it: on 2026-12-15 its public `GET /api/v1/networks`
+  returned "Stellar Testnet" (`STELLAR_TESTNET`) in the sandbox and "Stellar"
+  (`STELLAR_MAINNET`) in production, with XLM and USDC as assets. Its
+  [Networks](https://docs.fystack.io/networks) documentation page does not mention Stellar yet.
+  No wallet was created and no payment was sent, so how a Stellar payment behaves there is not
+  known. Fystack also publishes an open-source
+  [`stellar-wallet`](https://github.com/fystack/stellar-wallet) on the same MPC engine; what its
+  code shows is below.
+- The documented transaction context of the callback has no Stellar mode. Unless the sandbox
+  shows otherwise, the server would get the bytes to sign and would have to match them to the
+  transaction itself.
 - A `hold` has no equivalent in the callback, which only approves or rejects. A held payment would
   be rejected at the payee's address and approved only toward the escrow account.
 
