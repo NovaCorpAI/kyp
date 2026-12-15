@@ -122,6 +122,7 @@ revisor y un agente corriendo como procesos separados, mira
 | `apps/site` | El sitio público, la consola del dueño y la demo alojada |
 | `examples/` | Guía de despliegue, dueño con passkey, demo de varios procesos |
 | `docs/BUILDING-BLOCKS.md` | Las piezas que se pueden reutilizar por separado |
+| `docs/CONNECT.es.md` | Cómo conectar una billetera o una tienda; diseños para Fystack y AgentPOS, sin construir |
 
 ## Principios
 

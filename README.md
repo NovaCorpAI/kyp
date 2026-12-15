@@ -119,6 +119,7 @@ evaluator and an agent running as separate processes, see
 | `apps/site` | The public site, the owner console and the hosted demo |
 | `examples/` | Deployment walk-through, passkey owner, multi-process demo |
 | `docs/BUILDING-BLOCKS.md` | The pieces that can be reused on their own |
+| `docs/CONNECT.md` | How to connect a wallet or a store; Fystack and AgentPOS designs, not built |
 
 ## Principles
 

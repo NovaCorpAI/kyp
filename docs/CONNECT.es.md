@@ -1,0 +1,104 @@
+# Conectar una billetera o una tienda a KYP
+
+KYP tiene dos puntos de conexión. Quien paga le pide un veredicto a un revisor antes de pagar.
+Quien cobra, o lo que firma o liquida el pago, se niega a seguir sin un veredicto válido. Todo lo
+que pueda hacer una de esas dos cosas se puede conectar, sin cambios en KYP.
+
+English: [CONNECT.md](CONNECT.md).
+
+## Los dos puntos de conexión
+
+| Lado | Qué se llama | Dónde está |
+| ---- | ------------ | ---------- |
+| Pedir un veredicto | La herramienta MCP `kyp_check_payment` | [`apps/evaluator-mcp`](../apps/evaluator-mcp/README.es.md), especificación 7.1 |
+| Exigir un veredicto | `verifyVerdict` de `kyp-protocol`, o el facilitador x402 de KYP | [`packages/kyp`](../packages/kyp), [`apps/facilitator`](../apps/facilitator/README.md), especificación 6 y 7.2 |
+
+### Pedir
+
+Se envía `payer`, `payee`, `amount` (`{ value, asset, decimals }`, un entero en texto, en la
+unidad mínima del activo), `rail` (`{ protocol, network }`) y, cuando existe, la `offer` de quien
+cobra tal como llegó. Vuelve `{ decision, verdict }`.
+
+### Qué hacer con cada decisión
+
+| Decisión | Quien paga | Lo que firma o liquida |
+| -------- | ---------- | ---------------------- |
+| `allow` | Paga antes de `expiresAt` y adjunta el veredicto | Sigue si `verifyVerdict` aprueba ese pago exacto |
+| `hold` | No le paga a quien cobra. Con `route: "escrow"` puede pagar solo a `hold.account` | Se niega, o liquida solo hacia `hold.account` |
+| `block` | No paga | Se niega |
+| Sin veredicto, un error, un veredicto vencido o que no se puede verificar | No paga | Se niega |
+
+Tres reglas que todo conector debe cumplir:
+
+- Verificar, no confiar. El veredicto se comprueba con `verifyVerdict` contra las llaves de
+  revisor en las que se confía y contra el pago exacto. Nunca se actúa solo por el campo
+  `decision`.
+- Ante la duda, cerrar. Un tiempo agotado o un error del revisor es un rechazo, no un permiso.
+- El revisor corre donde el agente no alcanza su llave. Un conector que inicia el revisor dentro
+  del proceso del agente no conectó nada.
+
+## Fystack
+
+Estado: diseñado a partir de la documentación pública de Fystack, leída el 2026-12-15. No está
+construido ni se ha corrido.
+
+[Fystack](https://fystack.io) es infraestructura de billeteras MPC. Su cofirmante tiene una
+[llamada de aprobación](https://docs.fystack.io/cosigner/approval-callback): antes de unirse a una
+sesión de firma, el cofirmante envía un pedido firmado a un servidor que operas tú y espera un
+`approve` o un `reject` firmado. Ante cualquier falla, no firma. Esa llamada es el lugar para
+exigir un veredicto:
+
+1. El agente le pregunta al revisor con `kyp_check_payment` y recibe un veredicto.
+2. El agente pide el pago a la billetera Fystack y le entrega el veredicto al servidor de la
+   llamada (cómo viaja todavía no está diseñado).
+3. El servidor recibe el pedido SIGN, decodifica la transacción desde los bytes exactos que se
+   van a firmar y corre `verifyVerdict` para ese pagador, destinatario, monto y activo.
+4. Responde `approve` solo ante un `allow` válido. Todo lo demás es `reject`, con el código de
+   error de KYP como motivo, que Fystack escribe en su registro de auditoría.
+
+El resultado: las partes de la llave de la billetera no firman un pago que el revisor del dueño
+no permitió.
+
+Lo que no está resuelto:
+
+- Stellar. La API alojada de Fystack lista Ethereum, Base, Solana, Polygon, BNB Chain, Bitcoin y
+  Tron; Stellar no está en esa lista. El soporte de Stellar está en su
+  [`stellar-wallet`](https://github.com/fystack/stellar-wallet) de código abierto, sobre el mismo
+  motor MPC. Su README la describe como no auditada y solo para testnet, con pagos clásicos desde una cuenta
+  común, y no menciona la llamada de aprobación. Su código no se ha leído.
+- El contexto de transacción de la llamada no tiene un modo para Stellar. En Stellar el servidor
+  recibiría los bytes a firmar y tendría que relacionarlos con la transacción por su cuenta.
+- Un `hold` no tiene equivalente en la llamada, que solo aprueba o rechaza. Un pago retenido se
+  rechazaría hacia la dirección de quien cobra y se aprobaría solo hacia la cuenta de custodia.
+
+## AgentPOS
+
+Estado: diseñado. No está construido. AgentPOS vive en su propio repositorio y ahí no ha cambiado
+nada.
+
+[AgentPOS](https://github.com/NovaCorpAI/agentpos) convierte una tienda en un punto donde los
+agentes pueden comprar, con cobro por x402. Toca a KYP por los dos lados.
+
+- La tienda exige un veredicto. Anuncia `extensions.kyp` en su `PaymentRequired` (`required`,
+  `minLevel`, las llaves de revisor en las que confía) y, o bien apunta al facilitador de KYP para
+  `verify` y `settle`, o bien corre `verifyVerdict` antes de liquidar. La orden se sigue creando
+  solo después de la liquidación.
+- El comprador pregunta antes de firmar. El servidor MCP del comprador llama a
+  `kyp_check_payment` en el revisor del dueño, con la oferta de la tienda, y adjunta el veredicto
+  al pago. El revisor sigue siendo un proceso aparte, igual que el mandato: el servidor del
+  comprador no tiene la llave del revisor.
+
+En AgentPOS todo contacto con el formato de un protocolo pasa por sus adaptadores, así que ambos
+cambios van ahí, detrás de un adaptador, y no directo en el código de la tienda o del comprador.
+
+## Conectar otra cosa
+
+Una billetera, un servicio de custodia o una procesadora de pagos se puede conectar si tiene una
+de estas dos cosas:
+
+- Un paso antes de firmar donde tu propio código puede negarse (una llamada de aprobación, un
+  gancho de política, un cofirmante).
+- Un paso antes de liquidar donde tu propio código puede negarse (un facilitador, un manejador de
+  cobro).
+
+Ahí se pone `verifyVerdict`, cumpliendo las tres reglas de arriba.

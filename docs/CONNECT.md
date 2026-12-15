@@ -1,0 +1,95 @@
+# Connecting a wallet or a store to KYP
+
+KYP has two connection points. A payer asks an evaluator for a verdict before paying. A payee, or
+whatever signs or settles the payment, refuses to proceed without a valid verdict. Anything that
+can do one of those two things can be connected, without changes to KYP.
+
+Spanish: [CONNECT.es.md](CONNECT.es.md).
+
+## The two connection points
+
+| Side | What you call | Where it is |
+| ---- | ------------- | ----------- |
+| Ask for a verdict | The MCP tool `kyp_check_payment` | [`apps/evaluator-mcp`](../apps/evaluator-mcp/README.md), spec 7.1 |
+| Require a verdict | `verifyVerdict` from `kyp-protocol`, or the KYP x402 facilitator | [`packages/kyp`](../packages/kyp), [`apps/facilitator`](../apps/facilitator/README.md), spec 6 and 7.2 |
+
+### Asking
+
+Send `payer`, `payee`, `amount` (`{ value, asset, decimals }`, an integer string in the asset's
+smallest unit), `rail` (`{ protocol, network }`) and, when there is one, the payee's `offer`
+exactly as received. You get `{ decision, verdict }`.
+
+### What to do with each decision
+
+| Decision | The payer | Whatever signs or settles |
+| -------- | --------- | ------------------------- |
+| `allow` | Pays before `expiresAt` and attaches the verdict | Proceeds if `verifyVerdict` passes for that exact payment |
+| `hold` | Does not pay the payee. With `route: "escrow"` it may pay `hold.account` only | Refuses, or settles into `hold.account` only |
+| `block` | Does not pay | Refuses |
+| No verdict, an error, an expired or unverifiable verdict | Does not pay | Refuses |
+
+Three rules that every connector must keep:
+
+- Verify, do not trust. Check the verdict with `verifyVerdict` against the evaluator keys you
+  trust and the exact payment. Never act on the `decision` field alone.
+- Fail closed. A timeout or an error from the evaluator is a refusal, not a pass.
+- The evaluator runs where the agent cannot reach its key. A connector that starts the evaluator
+  inside the agent's own process has connected nothing.
+
+## Fystack
+
+Status: designed from Fystack's public documentation, read on 2026-12-15. Not built and not run.
+
+[Fystack](https://fystack.io) is MPC wallet infrastructure. Its cosigner has an
+[approval callback](https://docs.fystack.io/cosigner/approval-callback): before joining a signing
+session, the cosigner POSTs a signed request to a server you run and waits for a signed `approve`
+or `reject`. It fails closed. That callback is the place to require a verdict:
+
+1. The agent asks the evaluator through `kyp_check_payment` and gets a verdict.
+2. The agent requests the payment from the Fystack wallet and hands the verdict to the callback
+   server (how it travels is not designed yet).
+3. The callback server receives the SIGN request, decodes the transaction from the exact bytes to
+   be signed, and runs `verifyVerdict` for that payer, payee, amount and asset.
+4. It answers `approve` only for a valid `allow`. Anything else is `reject`, with the KYP error
+   code as the reason, which Fystack writes to its audit log.
+
+The result: the wallet's key shares do not sign a payment the owner's evaluator did not allow.
+
+What is not settled:
+
+- Stellar. Fystack's hosted API lists Ethereum, Base, Solana, Polygon, BNB Chain, Bitcoin and
+  Tron; Stellar is not in that list. Stellar support is in its open-source
+  [`stellar-wallet`](https://github.com/fystack/stellar-wallet), built on the same MPC engine.
+  Its README describes it as unaudited and testnet only, sending classic payments from an
+  ordinary account, and does not mention the approval callback. Its code has not been read.
+- The callback's transaction context has no Stellar mode. For Stellar the server would get the
+  bytes to sign and would have to match them to the transaction itself.
+- A `hold` has no equivalent in the callback, which only approves or rejects. A held payment would
+  be rejected at the payee's address and approved only toward the escrow account.
+
+## AgentPOS
+
+Status: designed. Not built. AgentPOS lives in its own repository and nothing there has changed.
+
+[AgentPOS](https://github.com/NovaCorpAI/agentpos) turns a store into an endpoint agents can buy
+from, paid over x402. It touches KYP on both sides.
+
+- The store requires a verdict. It advertises `extensions.kyp` in its `PaymentRequired`
+  (`required`, `minLevel`, the evaluator keys it trusts) and either points at the KYP facilitator
+  for `verify` and `settle`, or runs `verifyVerdict` before it settles. The order is still created
+  only after settlement.
+- The buyer asks before signing. The buyer's MCP server calls `kyp_check_payment` on the owner's
+  evaluator, passing the store's offer, and attaches the verdict to the payment. The evaluator
+  stays a separate process, like the mandate: the buyer's server holds no evaluator key.
+
+In AgentPOS all contact with a protocol format goes through its adapters, so both changes belong
+there, behind an adapter, and not in the store or buyer code directly.
+
+## Connecting something else
+
+A wallet, a custody service or a payment processor can be connected if it has one of these:
+
+- A step before signing where your own code can refuse (a callback, a policy hook, a co-signer).
+- A step before settlement where your own code can refuse (a facilitator, a checkout handler).
+
+Put `verifyVerdict` in that step and keep the three rules above.
