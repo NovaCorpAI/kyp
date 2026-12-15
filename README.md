@@ -45,8 +45,8 @@ The commands, costs and addresses are in [`examples/testnet-probe`](examples/tes
 1. **A verdict format.** An independent evaluator signs `allow`, `hold` or `block` for one exact
    payment: payer, payee, amount, asset and expiry. Anyone can verify it offline with the
    evaluator's public key.
-2. **A transport.** The verdict travels with the payment as an x402 extension. The specification
-   also defines an MCP tool for requesting a verdict; that tool is not implemented yet.
+2. **A transport.** The verdict travels with the payment as an x402 extension. An agent asks for
+   one through an MCP tool, `kyp_check_payment`.
 3. **On-chain enforcement.** On Stellar, a policy contract on the owner's smart account requires
    the evaluator's signature on the transfer and caps its value in USD. Without both, the network
    rejects the payment.
@@ -76,12 +76,14 @@ at v0 and will change.
 | TypeScript verifier and issuer (`packages/kyp`) | 51 tests, including every vector |
 | Soroban policy contract (`contracts/kyp-policy`) | 23 unit tests; deployed on testnet and mainnet |
 | KYP facilitator (`apps/facilitator`) | x402 service (`/verify`, `/settle`, `/supported`); 37 tests; settled on testnet and mainnet |
+| Evaluator over MCP (`apps/evaluator-mcp`) | The `kyp_check_payment` tool over a level 0 policy file; 21 tests; run locally over HTTP and stdio |
 | Owner console and hosted demo (`apps/site`) | Live on testnet |
 
 Not done yet:
 
 - No audit and no verified build tying the deployed contract to this source.
-- The MCP tool of the specification is not implemented.
+- The MCP evaluator is level 0, keeps no state, and has no tool yet to resolve a `hold`. No agent
+  framework has been connected to it; it was called from an MCP client in tests.
 - Held payments in the hosted demo: the service side ran end to end on testnet (hold, release,
   refund). The approve and reject buttons have not been run from a passkey-created account yet.
 - A paid purchase from a passkey-created account has not been observed yet; block and revoke have.
@@ -91,7 +93,7 @@ Not done yet:
 
 ```bash
 pnpm install
-pnpm test                  # verifier against the conformance vectors, and the facilitator
+pnpm test                  # verifier against the conformance vectors, facilitator, MCP evaluator
 cargo test -p kyp-policy   # on Windows use the MSVC toolchain: cargo +stable-x86_64-pc-windows-msvc
 ```
 
@@ -113,6 +115,7 @@ evaluator and an agent running as separate processes, see
 | `packages/kyp` | TypeScript verifier, issuer and x402 extension helpers (`kyp-protocol`) |
 | `contracts/kyp-policy` | Soroban policy contract for OpenZeppelin smart accounts |
 | `apps/facilitator` | x402 facilitator that refuses a payment without a valid verdict |
+| `apps/evaluator-mcp` | Evaluator as an MCP server: the `kyp_check_payment` tool |
 | `apps/site` | The public site, the owner console and the hosted demo |
 | `examples/` | Deployment walk-through, passkey owner, multi-process demo |
 | `docs/BUILDING-BLOCKS.md` | The pieces that can be reused on their own |

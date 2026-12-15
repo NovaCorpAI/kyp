@@ -1,0 +1,92 @@
+/**
+ * Runs the evaluator as an MCP server.
+ *
+ *   node src/main.ts keygen <seed file>   creates the evaluator key; prints the public key only
+ *   node src/main.ts                      serves MCP over Streamable HTTP (default 127.0.0.1:4810, path /mcp)
+ *   node src/main.ts --stdio              serves MCP over stdio
+ *
+ * Environment: KYP_EVALUATOR_SEED_FILE (the file keygen wrote), KYP_POLICY_FILE,
+ * KYP_EVALUATOR_ID (how relying parties name this evaluator), KYP_MCP_HOST, KYP_MCP_PORT.
+ *
+ * Run it over HTTP, on a machine the agent does not control. Over stdio the
+ * agent's host starts this process and can read its key, which makes every
+ * verdict meaningless (spec 9): stdio is for trying the tool, nothing else.
+ */
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { publicKeyFromSeed } from "kyp-protocol";
+import type { EvaluatorConfig } from "./check.ts";
+import { parsePolicy } from "./policy.ts";
+import { createEvaluatorServer } from "./server.ts";
+
+const fail = (code: string, message: string, hint: string): never => {
+  console.error(JSON.stringify({ code, message, hint }));
+  process.exit(1);
+};
+
+async function keygen(file: string | undefined): Promise<void> {
+  if (!file) return fail("USAGE", "keygen needs a file to write the seed to", "node src/main.ts keygen evaluator.seed");
+  if (existsSync(file)) return fail("SEED_EXISTS", `${file} already exists`, "a key is never overwritten: choose another file");
+  const seed = crypto.getRandomValues(new Uint8Array(32));
+  writeFileSync(file, `${Buffer.from(seed).toString("base64")}\n`, { mode: 0o600, flag: "wx" });
+  console.log(JSON.stringify({ seedFile: file, publicKey: await publicKeyFromSeed(seed) }));
+}
+
+async function config(): Promise<EvaluatorConfig> {
+  const seedFile = process.env.KYP_EVALUATOR_SEED_FILE;
+  const policyFile = process.env.KYP_POLICY_FILE;
+  if (!seedFile || !policyFile) return fail("CONFIG_MISSING", "set KYP_EVALUATOR_SEED_FILE and KYP_POLICY_FILE", "create the key with keygen and copy policy.example.json");
+  let seed: Buffer;
+  let policyText: string;
+  try {
+    seed = Buffer.from(readFileSync(seedFile, "utf8").trim(), "base64");
+    policyText = readFileSync(policyFile, "utf8");
+  } catch (error) {
+    return fail("CONFIG_UNREADABLE", (error as Error).message, "check both file paths");
+  }
+  if (seed.length !== 32) return fail("SEED_INVALID", "the seed file does not hold a 32 byte seed", "create it with keygen");
+  try {
+    return {
+      policy: parsePolicy(policyText),
+      policyText,
+      seed,
+      key: await publicKeyFromSeed(seed),
+      id: process.env.KYP_EVALUATOR_ID ?? "urn:kyp:evaluator:local",
+      // stdout belongs to the protocol under stdio: logs go to stderr.
+      log: (event) => console.error(JSON.stringify(event)),
+    };
+  } catch (error) {
+    return fail("POLICY_INVALID", (error as Error).message, "see policy.example.json");
+  }
+}
+
+const [command, argument] = process.argv.slice(2);
+if (command === "keygen") {
+  await keygen(argument);
+} else if (command === "--stdio") {
+  await createEvaluatorServer(await config()).connect(new StdioServerTransport());
+} else {
+  const settings = await config();
+  const host = process.env.KYP_MCP_HOST ?? "127.0.0.1";
+  const port = Number(process.env.KYP_MCP_PORT ?? 4810);
+  createServer(async (req, res) => {
+    if (req.url !== "/mcp") {
+      res.writeHead(404, { "content-type": "application/json" }).end(JSON.stringify({ code: "NOT_FOUND", message: "the MCP endpoint is /mcp", hint: "POST to /mcp" }));
+      return;
+    }
+    // Stateless (no session id generator): every request gets its own server and transport.
+    const transport = new StreamableHTTPServerTransport();;
+    res.on("close", () => void transport.close());
+    try {
+      await createEvaluatorServer(settings).connect(transport);
+      await transport.handleRequest(req, res);
+    } catch (error) {
+      console.error(JSON.stringify({ process: "evaluator-mcp", event: "error", message: (error as Error).message }));
+      if (!res.headersSent) res.writeHead(500, { "content-type": "application/json" }).end(JSON.stringify({ code: "EVALUATOR_ERROR", message: "the request could not be served", hint: "try again" }));
+    }
+  }).listen(port, host, () => {
+    console.error(JSON.stringify({ process: "evaluator-mcp", event: "listening", url: `http://${host}:${port}/mcp`, evaluatorKey: settings.key }));
+  });
+}

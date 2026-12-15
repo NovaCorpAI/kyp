@@ -47,9 +47,8 @@ Los comandos, costos y direcciones están en [`examples/testnet-probe`](examples
 1. **Un formato de veredicto.** Un revisor independiente firma `allow`, `hold` o `block` para un
    pago exacto: quién paga, a quién, monto, activo y vencimiento. Cualquiera puede verificarlo sin
    conexión con la llave pública del revisor.
-2. **Un transporte.** El veredicto viaja con el pago como extensión de x402. La especificación
-   también define una herramienta MCP para pedir el veredicto; esa herramienta todavía no está
-   implementada.
+2. **Un transporte.** El veredicto viaja con el pago como extensión de x402. Un agente lo pide con
+   una herramienta MCP, `kyp_check_payment`.
 3. **Cumplimiento en la red.** En Stellar, un contrato de política en la cuenta inteligente del
    dueño exige la firma del revisor en la transferencia y limita su valor en USD. Sin ambas cosas,
    la red rechaza el pago.
@@ -79,12 +78,15 @@ especificación está en v0 y va a cambiar.
 | Verificador y emisor en TypeScript (`packages/kyp`) | 51 pruebas, incluidos todos los vectores |
 | Contrato de política Soroban (`contracts/kyp-policy`) | 23 pruebas unitarias; desplegado en testnet y mainnet |
 | Facilitador KYP (`apps/facilitator`) | Servicio x402 (`/verify`, `/settle`, `/supported`); 37 pruebas; liquidó en testnet y mainnet |
+| Revisor sobre MCP (`apps/evaluator-mcp`) | La herramienta `kyp_check_payment` sobre un archivo de política de nivel 0; 21 pruebas; corrido en local por HTTP y stdio |
 | Consola del dueño y demo alojada (`apps/site`) | En vivo sobre testnet |
 
 Lo que falta:
 
 - No hay auditoría ni compilación verificable que ate el contrato desplegado a este código.
-- La herramienta MCP de la especificación no está implementada.
+- El revisor MCP es de nivel 0, no guarda estado y todavía no tiene una herramienta para resolver
+  un `hold`. No se ha conectado a ningún framework de agentes; se llamó desde un cliente MCP en
+  las pruebas.
 - Pagos retenidos en la demo alojada: el lado del servicio corrió completo en testnet (retener,
   liberar, devolver). Los botones de aprobar y rechazar todavía no se han probado desde una
   cuenta creada con passkey.
@@ -118,6 +120,7 @@ revisor y un agente corriendo como procesos separados, mira
 | `packages/kyp` | Verificador, emisor y utilidades de la extensión x402 en TypeScript (`kyp-protocol`) |
 | `contracts/kyp-policy` | Contrato de política Soroban para cuentas inteligentes de OpenZeppelin |
 | `apps/facilitator` | Facilitador x402 que rechaza un pago sin veredicto válido |
+| `apps/evaluator-mcp` | Revisor como servidor MCP: la herramienta `kyp_check_payment` |
 | `apps/site` | El sitio público, la consola del dueño y la demo alojada |
 | `examples/` | Guía de despliegue, dueño con passkey, demo de varios procesos |
 | `docs/BUILDING-BLOCKS.md` | Las piezas que se pueden reutilizar por separado |

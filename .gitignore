@@ -11,6 +11,7 @@ coverage/
 # keys and identities never belong in the repo
 *.pem
 *.key
+*.seed
 .stellar/
 # soroban test snapshots are regenerated on every test run
 test_snapshots/
