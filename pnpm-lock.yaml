@@ -58,6 +58,28 @@ importers:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@24.19.4)
 
+  apps/fystack-approver:
+    dependencies:
+      '@stellar/stellar-sdk':
+        specifier: ^17.5.0
+        version: 17.5.0(debug@4.4.3)
+      jose:
+        specifier: ^6.3.1
+        version: 6.3.1
+      kyp-protocol:
+        specifier: workspace:*
+        version: link:../../packages/kyp
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.4
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@24.19.4)
+
   apps/site:
     dependencies:
       '@stellar/stellar-sdk':
@@ -103,6 +125,22 @@ importers:
       smart-account-kit:
         specifier: 0.11.0
         version: 0.11.0(debug@4.4.3)
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.4
+        version: 24.19.4
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+  examples/fystack-pay:
+    dependencies:
+      '@kyp/evaluator-mcp':
+        specifier: workspace:*
+        version: link:../../apps/evaluator-mcp
+      kyp-protocol:
+        specifier: workspace:*
+        version: link:../../packages/kyp
     devDependencies:
       '@types/node':
         specifier: ^24.19.4

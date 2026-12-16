@@ -119,10 +119,11 @@ revisor y un agente corriendo como procesos separados, mira
 | `contracts/kyp-policy` | Contrato de política Soroban para cuentas inteligentes de OpenZeppelin |
 | `apps/facilitator` | Facilitador x402 que rechaza un pago sin veredicto válido |
 | `apps/evaluator-mcp` | Revisor como servidor MCP: la herramienta `kyp_check_payment` |
+| `apps/fystack-approver` | Servidor de la llamada de aprobación del cofirmante de Fystack en Stellar; probado solo, sin conectar todavía a un cofirmante de Fystack |
 | `apps/site` | El sitio público, la consola del dueño y la demo alojada |
-| `examples/` | Guía de despliegue, dueño con passkey, demo de varios procesos |
+| `examples/` | Guía de despliegue, dueño con passkey, demo de varios procesos, agente que paga desde una billetera Fystack |
 | `docs/BUILDING-BLOCKS.md` | Las piezas que se pueden reutilizar por separado |
-| `docs/CONNECT.es.md` | Cómo conectar una billetera o una tienda; diseños para Fystack y AgentPOS, sin construir |
+| `docs/CONNECT.es.md` | Cómo conectar una billetera o una tienda; Fystack y AgentPOS; una billetera Fystack paga en la red de prueba mediante un agente que le pregunta a KYP, falta la conexión a nivel de billetera y la de la tienda |
 
 ## Principios
 

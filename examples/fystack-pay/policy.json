@@ -1,0 +1,13 @@
+{
+  "payers": ["stellar:testnet:GANPEXAIKBYS77PV4YIMGSJABSPYE4F6Z4LYMWKH37FQIACDUVBSYU2Y"],
+  "rails": [{ "protocol": "stellar", "network": "stellar:testnet" }],
+  "assets": [
+    {
+      "asset": "stellar:testnet/slip44:148",
+      "decimals": 7,
+      "cap": "500000000",
+      "reviewAbove": "200000000"
+    }
+  ],
+  "payees": ["stellar:testnet:GDQ6OAYCKEAFLFKGWI45PC4Q6HPNFCZBZLIZYTELC3BHQ3WSB6RQEMJT"]
+}

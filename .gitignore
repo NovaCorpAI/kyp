@@ -20,3 +20,6 @@ test_snapshots/
 .state.*.json
 # local data of the demo store (holds its receipt signing key)
 .agentpos/
+
+# local credentials and ad hoc helpers
+.secrets/

@@ -38,7 +38,16 @@ Three rules that every connector must keep:
 
 ## Fystack
 
-Status: designed from Fystack's public documentation, read on 2026-12-15. Not built and not run.
+Status: the callback server is built ([`apps/fystack-approver`](../apps/fystack-approver)) and
+tested with simulated cosigner requests. It has not been connected to a Fystack cosigner. The
+design below comes from Fystack's public documentation, read on 2026-12-15.
+
+A simpler connection does work today: [`examples/fystack-pay`](../examples/fystack-pay) is an
+agent that asks KYP first and calls Fystack's hosted API only on `allow`. On 2026-12-16 it paid
+1 XLM from a Fystack MPC wallet on Stellar testnet (transaction
+`6783630616b3a3fabee1396d709d8eb2545d44e8158dff87bb7e461271343b7a`), after a person approved the
+withdrawal in Fystack. There the check lives in the agent, not in the wallet: whoever holds the
+Fystack credential can skip it. The cosigner design below is what closes that.
 
 [Fystack](https://fystack.io) is MPC wallet infrastructure. Its cosigner has an
 [approval callback](https://docs.fystack.io/cosigner/approval-callback): before joining a signing
@@ -46,8 +55,8 @@ session, the cosigner POSTs a signed request to a server you run and waits for a
 or `reject`. It fails closed. That callback is the place to require a verdict:
 
 1. The agent asks the evaluator through `kyp_check_payment` and gets a verdict.
-2. The agent requests the payment from the Fystack wallet and hands the verdict to the callback
-   server (how it travels is not designed yet).
+2. The agent presents the verdict to the callback server (`POST /kyp/verdicts`) and then requests
+   the payment from the Fystack wallet.
 3. The callback server receives the SIGN request, decodes the transaction from the exact bytes to
    be signed, and runs `verifyVerdict` for that payer, payee, amount and asset.
 4. It answers `approve` only for a valid `allow`. Anything else is `reject`, with the KYP error
@@ -61,8 +70,8 @@ What is not settled:
   returned "Stellar Testnet" (`STELLAR_TESTNET`) in the sandbox and "Stellar"
   (`STELLAR_MAINNET`) in production, with XLM and USDC as assets. Its
   [Networks](https://docs.fystack.io/networks) documentation page does not mention Stellar yet.
-  No wallet was created and no payment was sent, so how a Stellar payment behaves there is not
-  known. Fystack also publishes an open-source
+  An MPC Cloud wallet in the sandbox paid XLM on Stellar testnet on 2026-12-16 (see above); USDC
+  and co-signed wallets are not tested. Fystack also publishes an open-source
   [`stellar-wallet`](https://github.com/fystack/stellar-wallet) on the same MPC engine; what its
   code shows is below.
 - The documented transaction context of the callback has no Stellar mode. Unless the sandbox

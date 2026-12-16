@@ -1,0 +1,29 @@
+{
+  "name": "@kyp/fystack-approver",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Approval callback server for a Fystack cosigner: the wallet signs a Stellar payment only when a valid KYP verdict covers it.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "jose": "^6.3.1",
+    "kyp-protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

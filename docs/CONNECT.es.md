@@ -39,8 +39,18 @@ Tres reglas que todo conector debe cumplir:
 
 ## Fystack
 
-Estado: diseñado a partir de la documentación pública de Fystack, leída el 2026-12-15. No está
-construido ni se ha corrido.
+Estado: el servidor de la llamada está construido
+([`apps/fystack-approver`](../apps/fystack-approver/README.es.md)) y probado con pedidos
+simulados del cofirmante. No se ha conectado a un cofirmante de Fystack. El diseño de abajo sale
+de la documentación pública de Fystack, leída el 2026-12-15.
+
+Una conexión más simple sí funciona hoy: [`examples/fystack-pay`](../examples/fystack-pay/README.es.md)
+es un agente que primero le pregunta a KYP y llama a la API alojada de Fystack solo con `allow`.
+El 2026-12-16 pagó 1 XLM desde una billetera MPC de Fystack en la red de prueba de Stellar
+(transacción `6783630616b3a3fabee1396d709d8eb2545d44e8158dff87bb7e461271343b7a`), después de que
+una persona aprobó el retiro en Fystack. Ahí el control vive en el agente, no en la billetera:
+quien tenga la credencial de Fystack puede saltárselo. El diseño con cofirmante de abajo es lo
+que cierra eso.
 
 [Fystack](https://fystack.io) es infraestructura de billeteras MPC. Su cofirmante tiene una
 [llamada de aprobación](https://docs.fystack.io/cosigner/approval-callback): antes de unirse a una
@@ -49,8 +59,8 @@ sesión de firma, el cofirmante envía un pedido firmado a un servidor que opera
 exigir un veredicto:
 
 1. El agente le pregunta al revisor con `kyp_check_payment` y recibe un veredicto.
-2. El agente pide el pago a la billetera Fystack y le entrega el veredicto al servidor de la
-   llamada (cómo viaja todavía no está diseñado).
+2. El agente presenta el veredicto al servidor de la llamada (`POST /kyp/verdicts`) y después le
+   pide el pago a la billetera Fystack.
 3. El servidor recibe el pedido SIGN, decodifica la transacción desde los bytes exactos que se
    van a firmar y corre `verifyVerdict` para ese pagador, destinatario, monto y activo.
 4. Responde `approve` solo ante un `allow` válido. Todo lo demás es `reject`, con el código de
@@ -64,8 +74,9 @@ Lo que no está resuelto:
 - Stellar. La API alojada de Fystack la lista: el 2026-12-15 su `GET /api/v1/networks` público
   devolvió "Stellar Testnet" (`STELLAR_TESTNET`) en el sandbox y "Stellar" (`STELLAR_MAINNET`)
   en producción, con XLM y USDC como activos. Su página de documentación de
-  [redes](https://docs.fystack.io/networks) todavía no menciona Stellar. No se creó ninguna
-  billetera ni se envió ningún pago, así que no se sabe cómo se comporta ahí un pago en Stellar.
+  [redes](https://docs.fystack.io/networks) todavía no menciona Stellar. Una billetera MPC Cloud
+  del sandbox pagó XLM en la red de prueba de Stellar el 2026-12-16 (ver arriba); USDC y las
+  billeteras cofirmadas no están probadas.
   Fystack también publica una [`stellar-wallet`](https://github.com/fystack/stellar-wallet) de
   código abierto sobre el mismo motor MPC; lo que muestra su código está más abajo.
 - El contexto de transacción documentado de la llamada no tiene un modo para Stellar. Salvo que
