@@ -111,6 +111,12 @@ const POLICY_WASM = fileURLToPath(
 const STATE_PATH = fileURLToPath(
   new URL(!MAINNET && process.env.KYP_STATE_FILE ? process.env.KYP_STATE_FILE : NET.stateFile, import.meta.url),
 );
+/**
+ * The build of kyp-policy that is already installed on testnet and on mainnet.
+ * Without a local build, setup deploys an instance of that code, so a clone
+ * with no Rust toolchain can still run the whole sequence.
+ */
+const POLICY_WASM_HASH = "1bb675ac96a52f51cf9894d95357194b49c7443fa3c34496e906cd1dd11d65fd";
 const CAP_USD = 5n * 10_000_000n; // 5 USD, 7 decimals
 const STROOPS = 10_000_000n;
 
@@ -144,6 +150,9 @@ if (state.ruleId !== undefined) {
 }
 const save = (): void => writeFileSync(STATE_PATH, `${JSON.stringify(state, null, 2)}\n`);
 const log = (step: string, detail: unknown = ""): void => console.log(`[probe] ${step}`, detail);
+/** Hash of the last transaction this process submitted, for the explorer link. */
+let lastHash = "";
+const explorer = (hashHex: string): string => `https://stellar.expert/explorer/${MAINNET ? "public" : "testnet"}/tx/${hashHex}`;
 
 /** Who gets paid: a throwaway account on testnet, the owner's own wallet on mainnet. */
 const payeeAddress = (): string => {
@@ -187,6 +196,7 @@ async function submit(op: xdr.Operation, source: Keypair): Promise<xdr.ScVal | u
   prepared.sign(source);
   const sent = await server.sendTransaction(prepared);
   if (sent.status === "ERROR") throw new Error(`send failed: ${sent.errorResult?.toXDR("base64")}`);
+  lastHash = sent.hash;
   return (await wait(sent.hash)).returnValue;
 }
 
@@ -362,12 +372,19 @@ async function setup(): Promise<void> {
   log("reflector USDC price", scValToNative(price.result!.retval));
 
   if (!state.policy) {
-    const wasm = readFileSync(POLICY_WASM);
-    await submit(Operation.uploadContractWasm({ wasm }), operator);
+    let wasmHash = Buffer.from(POLICY_WASM_HASH, "hex");
+    if (existsSync(POLICY_WASM)) {
+      const wasm = readFileSync(POLICY_WASM);
+      await submit(Operation.uploadContractWasm({ wasm }), operator);
+      wasmHash = Buffer.from(hash(wasm));
+      log("kyp-policy code", `local build ${wasmHash.toString("hex")}`);
+    } else {
+      log("kyp-policy code", `no local build, using the one installed on the network ${POLICY_WASM_HASH}`);
+    }
     const ret = await submit(
       Operation.createCustomContract({
         address: new Address(operator.publicKey()),
-        wasmHash: hash(wasm),
+        wasmHash,
         salt: randomBytes(32),
       }),
       operator,
@@ -610,7 +627,7 @@ async function pay(flags: Set<string>, units: bigint, key: AssetKey, held?: { es
   if (flags.has("--local")) {
     const operator = Keypair.fromSecret(state.operator!);
     await submit(transfer([signed]), operator);
-    log("SETTLED locally (operator paid the fee)");
+    log("SETTLED locally (operator paid the fee)", explorer(lastHash));
     remember();
     return;
   }
@@ -667,6 +684,7 @@ async function pay(flags: Set<string>, units: bigint, key: AssetKey, held?: { es
   try {
     const settled = await facilitator.settle(payload as never, requirements as never);
     log("facilitator settle", settled);
+    if (settled.success && settled.transaction) log("settled on chain", explorer(settled.transaction));
     if (settled.success) remember();
     if (settled.success && (flags.has("--own") || flags.has("--replay"))) {
       log("same payload again, verify", await facilitator.verify(payload as never, requirements as never));

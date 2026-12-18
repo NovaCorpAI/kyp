@@ -89,16 +89,51 @@ Not done yet:
   and another was rejected and refunded (2026-12-15).
 - Passkeys have not been tried on mainnet.
 
-## Try it
+## How to run
+
+One command, from a fresh clone. It needs Node 22.18 or newer, pnpm and a network connection.
+No keys, no accounts, no Rust toolchain.
 
 ```bash
 pnpm install
-pnpm test                  # verifier against the conformance vectors, facilitator, MCP evaluator
+pnpm demo
+```
+
+`pnpm demo` creates throwaway keys, funds them from friendbot and, on Stellar testnet:
+
+1. deploys the KYP policy and an OpenZeppelin smart account, and adds one capped rule per asset;
+2. pays 1 XLM with the evaluator's co-signature: settles;
+3. pays without the evaluator: the account refuses (`#4205`);
+4. pays 100 XLM with a valid verdict, above the owner's 5 USD cap: the policy refuses (`#4211`);
+5. pays 1 USDC: settles;
+6. pays 1 USDC as an x402 payment through the KYP facilitator: settles, and the same payload
+   presented again is refused (`KYP_REPLAYED`);
+7. the same payment with the verdict removed: refused (`KYP_VERDICT_MISSING`);
+8. the same payment with a verdict from an evaluator the store does not trust: refused
+   (`KYP_UNTRUSTED_EVALUATOR`).
+
+It checks each result, prints an explorer link for every settled payment and ends with
+`8 of 8 steps did what KYP says they do`. It takes about a minute and a half. State is kept in
+`examples/testnet-probe/.state.demo.json`, ignored by git; delete it to deploy again from zero.
+The policy code it deploys is the build already installed on testnet (hash `1bb675ac…65fd`, the
+same one on mainnet); with a local build (`stellar contract build --package kyp-policy`) it
+uploads yours instead.
+
+Without running anything: [kyp.agentposhq.com](https://kyp.agentposhq.com) has a button per
+connected piece that questions the public network and prints the answer, and an owner console
+at [/owner](https://kyp.agentposhq.com/owner) where a passkey creates the account.
+
+The rest of the checks:
+
+```bash
+pnpm test                  # verifier against the conformance vectors, facilitator, MCP evaluator, Fystack gate and approver
 cargo test -p kyp-policy   # on Windows use the MSVC toolchain: cargo +stable-x86_64-pc-windows-msvc
 ```
 
-To deploy your own policy and account on testnet and make the payments above, follow
-[`examples/testnet-probe`](examples/testnet-probe/README.md). For a store, a facilitator, an
+Held payments through a Trustless Work escrow, the hosted OpenZeppelin facilitator and the
+Fystack wallet need an API key each: see
+[`examples/testnet-probe`](examples/testnet-probe/README.md) and
+[`examples/fystack-pay`](examples/fystack-pay/README.md). For a store, a facilitator, an
 evaluator and an agent running as separate processes, see
 [`examples/agent-store`](examples/agent-store/README.md).
 

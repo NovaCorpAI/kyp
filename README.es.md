@@ -92,18 +92,55 @@ Lo que falta:
   retenido, y otro se rechazó y se devolvió (2026-12-15).
 - Las passkeys no se han probado en mainnet.
 
-## Probarlo
+## Cómo correrlo
+
+Un comando, desde un clon limpio. Necesita Node 22.18 o superior, pnpm y conexión a internet.
+Sin llaves, sin cuentas y sin instalar Rust.
 
 ```bash
 pnpm install
-pnpm test                  # el verificador contra los vectores, y el facilitador
-cargo test -p kyp-policy   # en Windows usa el toolchain MSVC: cargo +stable-x86_64-pc-windows-msvc
+pnpm demo
 ```
 
-Para desplegar tu propia política y cuenta en testnet y hacer los pagos de arriba, sigue
-[`examples/testnet-probe`](examples/testnet-probe/README.md). Para una tienda, un facilitador, un
-revisor y un agente corriendo como procesos separados, mira
-[`examples/agent-store`](examples/agent-store/README.md). Ambas guías están en inglés.
+`pnpm demo` crea llaves desechables, las financia con friendbot y, en la testnet de Stellar:
+
+1. despliega la política de KYP y una cuenta inteligente de OpenZeppelin, y agrega una regla con
+   tope por activo;
+2. paga 1 XLM con la firma del evaluador: se liquida;
+3. paga sin el evaluador: la cuenta lo rechaza (`#4205`);
+4. paga 100 XLM con un veredicto válido, sobre el tope de 5 USD del dueño: la política lo rechaza
+   (`#4211`);
+5. paga 1 USDC: se liquida;
+6. paga 1 USDC como pago x402 por el facilitador de KYP: se liquida, y el mismo pago presentado
+   otra vez es rechazado (`KYP_REPLAYED`);
+7. el mismo pago sin el veredicto: rechazado (`KYP_VERDICT_MISSING`);
+8. el mismo pago con un veredicto de un evaluador en el que la tienda no confía: rechazado
+   (`KYP_UNTRUSTED_EVALUATOR`).
+
+Comprueba cada resultado, imprime un enlace al explorador por cada pago liquidado y termina con
+`8 of 8 steps did what KYP says they do`. Tarda cerca de un minuto y medio. El estado queda en
+`examples/testnet-probe/.state.demo.json`, ignorado por git; bórralo para desplegar de cero. El
+código de la política que despliega es la compilación ya instalada en testnet (hash
+`1bb675ac…65fd`, la misma de mainnet); con una compilación local
+(`stellar contract build --package kyp-policy`) sube la tuya.
+
+Sin correr nada: [kyp.agentposhq.com](https://kyp.agentposhq.com/es) tiene un botón por cada pieza
+conectada que le pregunta a la red pública y escribe la respuesta, y una consola del dueño en
+[/es/owner](https://kyp.agentposhq.com/es/owner) donde una passkey crea la cuenta.
+
+El resto de las pruebas:
+
+```bash
+pnpm test                  # verificador contra los vectores, facilitador, evaluador MCP, gate y aprobador de Fystack
+cargo test -p kyp-policy   # en Windows usa la cadena MSVC: cargo +stable-x86_64-pc-windows-msvc
+```
+
+Los pagos retenidos en un escrow de Trustless Work, el facilitador alojado de OpenZeppelin y la
+billetera de Fystack necesitan una llave de API cada uno: ver
+[`examples/testnet-probe`](examples/testnet-probe/README.md) y
+[`examples/fystack-pay`](examples/fystack-pay/README.es.md). Para una tienda, un facilitador, un
+evaluador y un agente corriendo como procesos separados, ver
+[`examples/agent-store`](examples/agent-store/README.md).
 
 ## Leer la especificación
 
