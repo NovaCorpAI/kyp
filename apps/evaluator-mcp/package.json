@@ -2,7 +2,7 @@
   "name": "@kyp/evaluator-mcp",
   "version": "0.0.1",
   "private": true,
-  "description": "KYP evaluator as an MCP server: the kyp_check_payment tool of the specification (7.1).",
+  "description": "KYP evaluator as an MCP server: the kyp_check_payment tool of the specification (7.1), with the Stellar co-signature (7.2).",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
@@ -18,7 +18,9 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@stellar/stellar-sdk": "^17.5.0",
     "kyp-protocol": "workspace:*",
+    "smart-account-kit": "0.11.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

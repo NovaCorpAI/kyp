@@ -230,6 +230,12 @@ An evaluator exposes a tool named `kyp_check_payment`. Input: payer, payee, amou
 payee's offer if any, and the task context the agent is acting under. Output: a verdict (4).
 The tool never moves money.
 
+On a rail where the evaluator's signature is part of the payment (7.3), the input may also carry
+the authorization the agent signed. The evaluator then checks that it authorizes exactly the
+payment described, sets `binding`, and returns the authorization with its signature added next to
+an `allow`. It adds no signature to a `hold` or a `block`, and none to an authorization that
+would stay valid after the verdict expires.
+
 ### 7.2 x402 extension
 
 KYP rides in the x402 v2 `extensions` map under the key `kyp`.

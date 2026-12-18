@@ -7,6 +7,8 @@
  *
  * Environment: KYP_EVALUATOR_SEED_FILE (the file keygen wrote), KYP_POLICY_FILE,
  * KYP_EVALUATOR_ID (how relying parties name this evaluator), KYP_MCP_HOST, KYP_MCP_PORT.
+ * To co-sign Stellar smart account authorizations: KYP_STELLAR_ED25519_VERIFIER (the
+ * verifier contract of the accounts) and KYP_STELLAR_RPC_URL (read only, for the ledger number).
  *
  * Run it over HTTP, on a machine the agent does not control. Over stdio the
  * agent's host starts this process and can read its key, which makes every
@@ -16,6 +18,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { rpc } from "@stellar/stellar-sdk";
 import { publicKeyFromSeed } from "kyp-protocol";
 import type { EvaluatorConfig } from "./check.ts";
 import { parsePolicy } from "./policy.ts";
@@ -47,8 +50,15 @@ async function config(): Promise<EvaluatorConfig> {
     return fail("CONFIG_UNREADABLE", (error as Error).message, "check both file paths");
   }
   if (seed.length !== 32) return fail("SEED_INVALID", "the seed file does not hold a 32 byte seed", "create it with keygen");
+  const verifier = process.env.KYP_STELLAR_ED25519_VERIFIER;
+  const rpcUrl = process.env.KYP_STELLAR_RPC_URL;
+  if ((verifier === undefined) !== (rpcUrl === undefined)) {
+    return fail("CONFIG_MISSING", "co-signing needs both KYP_STELLAR_ED25519_VERIFIER and KYP_STELLAR_RPC_URL", "set both, or neither to issue verdicts only");
+  }
+  const ledgers = rpcUrl ? new rpc.Server(rpcUrl, { allowHttp: rpcUrl.startsWith("http://") }) : undefined;
   try {
     return {
+      ...(verifier && ledgers && { stellar: { ed25519Verifier: verifier, latestLedger: async () => (await ledgers.getLatestLedger()).sequence } }),
       policy: parsePolicy(policyText),
       policyText,
       seed,
@@ -77,7 +87,7 @@ if (command === "keygen") {
       return;
     }
     // Stateless (no session id generator): every request gets its own server and transport.
-    const transport = new StreamableHTTPServerTransport();;
+    const transport = new StreamableHTTPServerTransport();
     res.on("close", () => void transport.close());
     try {
       await createEvaluatorServer(settings).connect(transport);

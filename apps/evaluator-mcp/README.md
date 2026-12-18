@@ -28,13 +28,34 @@ reach makes every verdict meaningless.
 
 Input: `payer`, `payee` (CAIP-10 accounts), `amount` (`{ value, asset, decimals }`, `value` an
 integer string in the asset's smallest unit), `rail` (`{ protocol, network }`), and optionally
-`offer` (the payee's offer exactly as received) and `context` (the task, in the agent's words).
+`offer` (the payee's offer exactly as received), `context` (the task, in the agent's words) and
+`authorization` (below).
 
-Output: `{ decision, verdict }`, as text and as structured content. Verify the verdict with
+Output: `{ decision, verdict }`, as text and as structured content, plus `authorization` when the
+evaluator co-signed. Verify the verdict with
 `verifyVerdict` from `kyp-protocol`; do not trust `decision` on its own.
 
 When the evaluator will not evaluate (a malformed request, a payer it does not serve) the result is
 an error `{ code, message, hint }` and there is no verdict. Treat that as a block.
+
+## Stellar smart accounts
+
+With `KYP_STELLAR_ED25519_VERIFIER` (the Ed25519 verifier contract of the accounts) and
+`KYP_STELLAR_RPC_URL` (read only, for the ledger number) set, the tool also takes
+`authorization`: `{ entry, expiration, ruleIds }`, the Soroban authorization entry the agent signed
+for the payment (base64 XDR), the ledger its signatures expire at and the account's context rule
+ids.
+
+The evaluator then checks `authorization.match`: the entry is a plain `transfer(from, to, amount)`
+on the asset's contract, from the payer, to the payee, for the amount, with no nested calls, and
+it expires no later than the verdict does. If that fails the verdict is a `block`. If the verdict
+is an `allow`, it carries `binding` (`stellar-auth`, the account's auth digest) and the result
+carries the entry with the evaluator's signature added. The same key signs verdicts and
+authorizations, so the account's rule names the key relying parties trust. A `hold` and a `block`
+get no signature.
+
+[`examples/agent-mcp`](../../examples/agent-mcp/README.md) runs this on testnet with a wallet, two
+stores and a real agent.
 
 ## The policy
 
@@ -52,7 +73,7 @@ something it ignores: an ignored rule would be a rule nobody enforces.
 
 | Outcome | When |
 |---|---|
-| `block` | Rail, asset or payee not allowed; amount above the cap; the payment differs from the offer it came with, or the offer could not be read |
+| `block` | Rail, asset or payee not allowed; amount above the cap; the payment differs from the offer it came with, or the offer could not be read; the authorization does not match the payment |
 | `hold` (`route: "human"`) | Amount above `reviewAbove` and within the cap |
 | `allow` | Everything else |
 
@@ -64,12 +85,14 @@ something it ignores: an ignored rule would be a rule nobody enforces.
 - A `hold` has no way out yet: there is no tool to record the person's decision and issue the
   `allow` that supersedes it.
 - It reads x402 offers only.
-- It does not produce the Stellar `binding`, and it does not co-sign a smart account's
-  authorization. On Stellar, the evaluator that does both is `apps/site/src/api/evaluator.ts`.
+- It co-signs `transfer` on OpenZeppelin smart accounts with an Ed25519 evaluator signer and the
+  `preimage-v1` digest, and nothing else. It does not hold payments in escrow: the evaluator that
+  does is `apps/site/src/api/evaluator.ts`.
 - No authentication on the HTTP endpoint. Verdicts are only issued for the payers in the policy,
   but anyone who can reach the port can ask. Put it behind your own access control.
 
 ## Tests
 
-`pnpm test`: 21 tests. The policy alone, and the tool called through an MCP client, with each
-verdict checked by `verifyVerdict`.
+`pnpm test`: 32 tests. The policy alone, the tool called through an MCP client with each verdict
+checked by `verifyVerdict`, and the authorization path: what is co-signed, and each way an
+authorization is refused.

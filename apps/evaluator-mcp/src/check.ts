@@ -5,8 +5,9 @@
  */
 import { newVerdictId, sha256Hex, signVerdict, type Check, type Verdict, type VerdictBody } from "kyp-protocol";
 import { evaluate, servesPayer, type PaymentRequest, type Policy } from "./policy.ts";
+import { bindingOf, cosign, reviewAuthorization, type Authorization, type StellarConfig } from "./stellar.ts";
 
-export type CheckErrorCode = "REQUEST_INVALID" | "PAYER_NOT_SERVED";
+export type CheckErrorCode = "REQUEST_INVALID" | "PAYER_NOT_SERVED" | "AUTHORIZATION_UNSUPPORTED";
 
 /** A refusal to evaluate. Not a verdict: a relying party treats it as no verdict at all. */
 export class CheckError extends Error {
@@ -25,6 +26,19 @@ export interface CheckInput extends PaymentRequest {
   offer?: string;
   /** The task the agent says it is acting under. Logged by hash; a level 0 evaluator does not judge it. */
   context?: string;
+  /**
+   * Stellar smart accounts: the authorization the agent signed for this payment.
+   * With it the verdict is bound to that authorization and, on `allow`, the
+   * evaluator co-signs it.
+   */
+  authorization?: Authorization;
+}
+
+/** What the evaluator answers: the verdict and, when it co-signed, the authorization with both signatures. */
+export interface CheckResult {
+  verdict: Verdict;
+  /** Base64 XDR of the authorization entry carrying the agent's signature and the evaluator's. */
+  authorization?: string;
 }
 
 export interface EvaluatorConfig {
@@ -39,6 +53,8 @@ export interface EvaluatorConfig {
   id: string;
   /** Minutes a verdict stays valid. The specification recommends 15 at most. */
   ttlMinutes?: number;
+  /** Set to review and co-sign Stellar smart account authorizations. */
+  stellar?: StellarConfig;
   now?: () => Date;
   log?: (event: Record<string, unknown>) => void;
 }
@@ -50,7 +66,7 @@ function request(input: unknown): CheckInput {
     throw new CheckError("REQUEST_INVALID", message, hint);
   };
   if (typeof input !== "object" || input === null) return refuse("the request must be an object", "send payer, payee, amount and rail");
-  const { payer, payee, amount, rail, offer, context } = input as Record<string, unknown>;
+  const { payer, payee, amount, rail, offer, context, authorization } = input as Record<string, unknown>;
   if (!filled(payer) || !filled(payee)) return refuse("payer and payee are required", "send both as CAIP-10 accounts");
   const a = amount as Record<string, unknown> | undefined;
   if (!a || typeof a.value !== "string" || !/^(0|[1-9]\d*)$/.test(a.value) || a.value.length > 78) {
@@ -63,6 +79,11 @@ function request(input: unknown): CheckInput {
   if (!r || !filled(r.protocol) || !filled(r.network)) return refuse("rail needs protocol and network", 'for example { "protocol": "x402", "network": "stellar:testnet" }');
   if (offer !== undefined && (typeof offer !== "string" || offer.length > 100_000)) return refuse("offer must be text", "send the payee's offer exactly as received");
   if (context !== undefined && (typeof context !== "string" || context.length > 20_000)) return refuse("context must be text", "describe the task in a few sentences");
+  const z = authorization as Record<string, unknown> | undefined;
+  const ledger = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 0xffffffff;
+  if (z !== undefined && (typeof z !== "object" || z === null || typeof z.entry !== "string" || z.entry.length === 0 || z.entry.length > 20_000 || !ledger(z.expiration) || !Array.isArray(z.ruleIds) || z.ruleIds.length === 0 || z.ruleIds.length > 8 || !z.ruleIds.every(ledger))) {
+    return refuse("authorization needs entry, expiration and ruleIds", "send the signed authorization entry as base64 XDR, the ledger it expires at and the account's context rule ids");
+  }
   return {
     payer,
     payee,
@@ -70,6 +91,7 @@ function request(input: unknown): CheckInput {
     rail: { protocol: r.protocol, network: r.network },
     ...(offer !== undefined && { offer }),
     ...(context !== undefined && { context }),
+    ...(z !== undefined && { authorization: { entry: z.entry as string, expiration: z.expiration as number, ruleIds: z.ruleIds as number[] } }),
   };
 }
 
@@ -108,23 +130,37 @@ export function offerMatch(asked: CheckInput): Check {
   return same ? { type: "offer.match", result: "pass" } : fail("PAYMENT_DIFFERS_FROM_OFFER");
 }
 
-/** Evaluates one payment and returns the signed verdict: `allow`, `hold` or `block`. */
-export async function checkPayment(input: unknown, config: EvaluatorConfig): Promise<Verdict> {
+/**
+ * Evaluates one payment: `allow`, `hold` or `block`, signed. With an
+ * `authorization`, the verdict is bound to it and an `allow` comes with the
+ * evaluator's signature on it.
+ */
+export async function evaluatePayment(input: unknown, config: EvaluatorConfig): Promise<CheckResult> {
   const asked = request(input);
   if (!servesPayer(config.policy, asked.payer)) {
     throw new CheckError("PAYER_NOT_SERVED", "this evaluator does not answer for that payer", "ask the evaluator the account's owner configured");
   }
+  const { authorization, stellar } = { authorization: asked.authorization, stellar: config.stellar };
+  if (authorization && !stellar) {
+    throw new CheckError("AUTHORIZATION_UNSUPPORTED", "this evaluator is not set up to co-sign authorizations", "ask without authorization, or set KYP_STELLAR_ED25519_VERIFIER and KYP_STELLAR_RPC_URL on the evaluator");
+  }
+  const ttlMinutes = config.ttlMinutes ?? 5;
   const policy = evaluate(config.policy, asked);
-  // A payment that differs from the payee's offer is blocked whatever the policy said.
+  // A payment that differs from the payee's offer, or from the authorization that
+  // would pay it, is blocked whatever the policy said.
   const offer = asked.offer !== undefined ? offerMatch(asked) : undefined;
-  const outcome = offer?.result === "fail" && policy.decision !== "block" ? { decision: "block" as const, checks: policy.checks, code: offer.code! } : policy;
-  const checks: Check[] = offer ? [...policy.checks, offer] : policy.checks;
+  const signed = authorization && stellar ? await reviewAuthorization(asked, authorization, stellar, ttlMinutes) : undefined;
+  const extra = [offer, signed].filter((check): check is Check => check !== undefined);
+  const failed = extra.find((check) => check.result === "fail");
+  const outcome = failed && policy.decision !== "block" ? { decision: "block" as const, checks: policy.checks, code: failed.code! } : policy;
+  const checks: Check[] = [...policy.checks, ...extra];
+  const bound = outcome.decision === "allow" && authorization && stellar ? bindingOf(asked, authorization, stellar) : undefined;
   const now = (config.now ?? (() => new Date()))().getTime();
   const body: VerdictBody = {
     v: "kyp-verdict-0",
     id: newVerdictId(),
     issuedAt: new Date(now).toISOString(),
-    expiresAt: new Date(now + (config.ttlMinutes ?? 5) * 60_000).toISOString(),
+    expiresAt: new Date(now + ttlMinutes * 60_000).toISOString(),
     decision: outcome.decision,
     level: 0,
     checks,
@@ -135,17 +171,26 @@ export async function checkPayment(input: unknown, config: EvaluatorConfig): Pro
     rail: asked.rail,
     policyHash: await sha256Hex(config.policyText),
     ...(asked.offer !== undefined && { offerHash: await sha256Hex(asked.offer) }),
+    ...(bound && { binding: bound }),
     // A person has to decide: nothing may move until a later allow supersedes this verdict.
     ...(outcome.decision === "hold" && { hold: { route: "human" as const, ref: `review-${newVerdictId()}` } }),
   };
   const verdict = await signVerdict(body, config.seed);
+  // The second signature exists only next to an allow verdict bound to the same authorization.
+  const cosigned = bound && authorization && stellar ? await cosign(asked, authorization, stellar, config.seed) : undefined;
   config.log?.({
     process: "evaluator-mcp",
     event: "verdict",
     decision: outcome.decision,
     ...(outcome.decision === "block" && { code: outcome.code }),
     verdict: verdict.hash,
+    ...(cosigned !== undefined && { cosigned: true }),
     ...(asked.context !== undefined && { contextHash: await sha256Hex(asked.context) }),
   });
-  return verdict;
+  return { verdict, ...(cosigned !== undefined && { authorization: cosigned }) };
+}
+
+/** Evaluates one payment and returns the signed verdict: `allow`, `hold` or `block`. */
+export async function checkPayment(input: unknown, config: EvaluatorConfig): Promise<Verdict> {
+  return (await evaluatePayment(input, config)).verdict;
 }

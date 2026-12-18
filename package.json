@@ -8,6 +8,7 @@
   },
   "scripts": {
     "demo": "node examples/testnet-probe/demo.ts",
+    "demo:agent": "node examples/agent-mcp/run.ts",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",

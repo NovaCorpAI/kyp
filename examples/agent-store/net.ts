@@ -37,7 +37,8 @@ export interface ProbeState {
   resolver?: string;
 }
 
-const STATE_PATH = fileURLToPath(new URL("../testnet-probe/.state.json", import.meta.url));
+// KYP_STATE_FILE picks another deployment of the probe, as it does for the probe itself.
+const STATE_PATH = fileURLToPath(new URL(process.env.KYP_STATE_FILE ?? "./.state.json", new URL("../testnet-probe/", import.meta.url)));
 const OWNER_STATE_PATH = fileURLToPath(new URL("../owner-passkey/.state.passkey.json", import.meta.url));
 
 export function loadState(): ProbeState {

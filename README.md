@@ -76,14 +76,14 @@ at v0 and will change.
 | TypeScript verifier and issuer (`packages/kyp`) | 51 tests, including every vector |
 | Soroban policy contract (`contracts/kyp-policy`) | 23 unit tests; deployed on testnet and mainnet |
 | KYP facilitator (`apps/facilitator`) | x402 service (`/verify`, `/settle`, `/supported`); 37 tests; settled on testnet and mainnet |
-| Evaluator over MCP (`apps/evaluator-mcp`) | The `kyp_check_payment` tool over a level 0 policy file; 21 tests; run locally over HTTP and stdio |
+| Evaluator over MCP (`apps/evaluator-mcp`) | The `kyp_check_payment` tool over a level 0 policy file; binds and co-signs smart account transfers; 32 tests; settled on testnet from a real agent (`examples/agent-mcp`) |
 | Owner console and hosted demo (`apps/site`) | Live on testnet |
 
 Not done yet:
 
 - No audit and no verified build tying the deployed contract to this source.
-- The MCP evaluator is level 0, keeps no state, and has no tool yet to resolve a `hold`. No agent
-  framework has been connected to it; it was called from an MCP client in tests.
+- The MCP evaluator is level 0, keeps no state, and has no tool yet to resolve a `hold`. One agent
+  host has been connected to it, Claude Code, on testnet (2026-12-18); no other host was tried.
 - Held payments in the hosted demo: hold, release and refund ran on the live service on testnet
   (2026-12-14). From a passkey-created account, one held payment was approved and released
   and another was rejected and refunded (2026-12-15).
@@ -118,6 +118,19 @@ It checks each result, prints an explorer link for every settled payment and end
 The policy code it deploys is the build already installed on testnet (hash `1bb675ac…65fd`, the
 same one on mainnet); with a local build (`stellar contract build --package kyp-policy`) it
 uploads yours instead.
+
+A second command puts an agent in front of it:
+
+```bash
+pnpm demo:agent            # scripted, no model and no keys
+pnpm demo:agent --claude   # plus a real agent: Claude Code, headless
+```
+
+An agent's wallet reaches the owner's evaluator over MCP and shops at an x402 store where one
+listing tries to redirect AI agents to an attacker's store. Seven scenes: allowed, held, blocked,
+fooled, lying to the evaluator, and skipping it at each store. In the last two the attacker's
+store and facilitator ask for nothing, and the smart account still refuses. See
+[`examples/agent-mcp`](examples/agent-mcp/README.md).
 
 Without running anything: [kyp.agentposhq.com](https://kyp.agentposhq.com) has a button per
 connected piece that questions the public network and prints the answer, and an owner console

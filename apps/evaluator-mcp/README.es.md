@@ -30,14 +30,34 @@ llave, y una llave al alcance del agente deja sin valor todos los veredictos.
 
 Entrada: `payer`, `payee` (cuentas CAIP-10), `amount` (`{ value, asset, decimals }`, con `value`
 como entero en texto, en la unidad mínima del activo), `rail` (`{ protocol, network }`) y, de forma
-opcional, `offer` (la oferta de quien cobra, tal como llegó) y `context` (la tarea, en palabras del
-agente).
+opcional, `offer` (la oferta de quien cobra, tal como llegó), `context` (la tarea, en palabras del
+agente) y `authorization` (más abajo).
 
-Salida: `{ decision, verdict }`, como texto y como contenido estructurado. Verifica el veredicto
+Salida: `{ decision, verdict }`, como texto y como contenido estructurado, más `authorization`
+cuando el revisor agregó su firma. Verifica el veredicto
 con `verifyVerdict` de `kyp-protocol`; no confíes en `decision` por sí sola.
 
 Cuando el revisor no evalúa (un pedido mal formado, un pagador que no atiende) el resultado es un
 error `{ code, message, hint }` y no hay veredicto. Eso se trata como un bloqueo.
+
+## Cuentas inteligentes de Stellar
+
+Con `KYP_STELLAR_ED25519_VERIFIER` (el contrato verificador Ed25519 de las cuentas) y
+`KYP_STELLAR_RPC_URL` (solo lectura, para el número de ledger) definidos, la herramienta también
+recibe `authorization`: `{ entry, expiration, ruleIds }`, la entrada de autorización de Soroban que
+el agente firmó para el pago (XDR en base64), el ledger en que vencen sus firmas y los ids de las
+reglas de contexto de la cuenta.
+
+El revisor comprueba entonces `authorization.match`: la entrada es un `transfer(from, to, amount)`
+simple sobre el contrato del activo, desde el pagador, hacia quien cobra, por el monto, sin
+llamadas anidadas, y no vence después que el veredicto. Si eso falla, el veredicto es un `block`.
+Si el veredicto es un `allow`, lleva `binding` (`stellar-auth`, el digest de autorización de la
+cuenta) y el resultado trae la entrada con la firma del revisor agregada. La misma llave firma
+veredictos y autorizaciones, así la regla de la cuenta nombra la llave en que confían los demás.
+Un `hold` y un `block` no reciben firma.
+
+[`examples/agent-mcp`](../../examples/agent-mcp/README.es.md) corre esto en testnet con un
+monedero, dos tiendas y un agente real.
 
 ## La política
 
@@ -55,7 +75,7 @@ que ignora: una regla ignorada sería una regla que nadie hace cumplir.
 
 | Resultado | Cuándo |
 |---|---|
-| `block` | Riel, activo o destinatario no permitido; monto sobre el tope; el pago difiere de la oferta con que llegó, o la oferta no se pudo leer |
+| `block` | Riel, activo o destinatario no permitido; monto sobre el tope; el pago difiere de la oferta con que llegó, o la oferta no se pudo leer; la autorización no coincide con el pago |
 | `hold` (`route: "human"`) | Monto sobre `reviewAbove` y dentro del tope |
 | `allow` | Todo lo demás |
 
@@ -67,12 +87,14 @@ que ignora: una regla ignorada sería una regla que nadie hace cumplir.
 - Un `hold` todavía no tiene salida: no hay una herramienta para registrar la decisión de la
   persona y emitir el `allow` que lo reemplaza.
 - Solo lee ofertas x402.
-- No produce el `binding` de Stellar ni firma junto al agente la autorización de una cuenta
-  inteligente. En Stellar, el revisor que hace ambas cosas es `apps/site/src/api/evaluator.ts`.
+- Firma junto al agente solo `transfer` en cuentas inteligentes de OpenZeppelin con un firmante
+  Ed25519 del revisor y el digest `preimage-v1`. No retiene pagos en un depósito en garantía: el
+  revisor que lo hace es `apps/site/src/api/evaluator.ts`.
 - El punto HTTP no tiene autenticación. Solo emite veredictos para los pagadores de la política,
   pero cualquiera que llegue al puerto puede preguntar. Ponlo detrás de tu propio control de acceso.
 
 ## Pruebas
 
-`pnpm test`: 21 pruebas. La política sola, y la herramienta llamada desde un cliente MCP, con cada
-veredicto comprobado por `verifyVerdict`.
+`pnpm test`: 32 pruebas. La política sola, la herramienta llamada desde un cliente MCP con cada
+veredicto comprobado por `verifyVerdict`, y el camino de la autorización: qué se firma, y cada
+forma en que una autorización se rechaza.
