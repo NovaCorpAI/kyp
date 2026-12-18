@@ -36,7 +36,10 @@ const json = (res: ServerResponse, status: number, value: unknown): void => {
   res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(value));
 };
 
-export function createHandler(approver: Approver, keys: ServerKeys): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
+/** Called once per cosigner callback, after the decision. `request` is absent when the JWT did not verify. */
+export type Observer = (event: { request?: CosignerRequest; action: string; reason?: string }) => void;
+
+export function createHandler(approver: Approver, keys: ServerKeys, observe?: Observer): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   return async (req, res) => {
     const path = (req.url ?? "").split("?")[0];
     if (req.method !== "POST" || (path !== "/cosigner/approve" && path !== "/kyp/verdicts")) {
@@ -69,10 +72,12 @@ export function createHandler(approver: Approver, keys: ServerKeys): (req: Incom
       if (typeof payload.request_id !== "string" || typeof payload.operation !== "string") throw new Error("request_id and operation must be strings");
       request = payload as unknown as CosignerRequest;
     } catch {
+      observe?.({ action: "unverified" });
       json(res, 401, { code: "REQUEST_NOT_VERIFIED", message: "the request is not a valid RS256 JWT from the pinned cosigner key", hint: "check which cosigner-public.pem this server loaded" });
       return;
     }
     const decision = await approver.decide(request);
+    observe?.({ request, action: decision.action, ...(decision.action === "reject" && { reason: decision.reason }) });
     const answer = await new SignJWT({ request_id: request.request_id, ...decision })
       .setProtectedHeader({ alg: "RS256", typ: "JWT" })
       .setIssuedAt()

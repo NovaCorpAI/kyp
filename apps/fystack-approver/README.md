@@ -6,10 +6,13 @@ A server for the [approval callback](https://docs.fystack.io/cosigner/approval-c
 Fystack cosigner. With it in place, the wallet's key shares sign a Stellar payment only when a
 valid KYP verdict covers that exact payment.
 
-**Status: built and tested on its own. It has not been connected to a Fystack cosigner.** The
-tests build real Stellar transactions and sign real verdicts, but the cosigner's requests are
-simulated from Fystack's documentation. Whether Fystack sends the transaction for Stellar in the
-shape this server reads is not known yet. See [Limits](#limits).
+**Status: connected to a real Fystack cosigner, but it has not decided a real payment.** On
+2026-12-17 a cosigner (v0.3.1, Fystack sandbox) was linked to this server and its signed pings
+were verified and answered. A Stellar payment never reached it: with the callback turned on, the
+cosigner itself refuses to sign Stellar transactions. Reading a payment and matching it to a
+verdict is covered only by the tests, which build real Stellar transactions and sign real
+verdicts but simulate the cosigner's request. See
+[Tried against a real cosigner](#tried-against-a-real-cosigner).
 
 ## What it does
 
@@ -47,6 +50,7 @@ It listens on `127.0.0.1:8089`, the default the cosigner expects on the same hos
 | `KYP_APPROVER_RAIL` | `rail.protocol` a verdict must carry. Default `stellar` |
 | `KYP_APPROVER_ALLOW_KEYGEN` | `1` to approve wallet creation. Off by default |
 | `KYP_APPROVER_ALLOW_RESHARE` | `1` to approve committee changes. Off by default |
+| `KYP_APPROVER_DUMP_DIR` | Folder where every verified cosigner request is written as JSON. For debugging |
 | `KYP_APPROVER_HOST`, `KYP_APPROVER_PORT` | Where it listens |
 
 Wallet creation is rejected until `KYP_APPROVER_ALLOW_KEYGEN=1` is set: turn it on to create the
@@ -74,12 +78,40 @@ evaluator's policy file.
 verifier (`KYP_BLOCKED`, `KYP_HOLD_PENDING`, `KYP_PAYMENT_MISMATCH`, `KYP_REPLAYED`, ...). Fystack
 writes the reason to its audit log.
 
+## Tried against a real cosigner
+
+On 2026-12-17, with Fystack's sandbox, a server cosigner (`cosigner-cli` and runtime v0.3.1, the
+newest that day) and a co-signed `hd_mpc` wallet on Stellar testnet:
+
+| Step | Result |
+|---|---|
+| `cosigner-cli callback add` with this server's public key | Linked; the fingerprints matched |
+| Cosigner's signed `PING` | Verified with the cosigner's key and answered `pong`; the cosigner accepted the answer |
+| Master key and wallet creation (2 of 2: Fystack and the cosigner) | Done. It is not known whether the callback was consulted |
+| 1 XLM payment with the callback on, approved by a person in Fystack | Not signed. The withdrawal ended `FAILED`, nothing reached the chain, and no request reached this server |
+| The same payment with the callback removed | Signed and paid: transaction `71830bdef3240fad305dd0098db4bcd21d9e108f88c2f45ab4d50bfb5a2d19c3` |
+
+The cosigner's audit log gives the reason for the failed payment:
+`callback authorization failed: validate callback request: invalid signing_context verification_mode`.
+The cosigner builds the callback request before sending it, and what Fystack's service sends for
+a Stellar signing session does not pass the cosigner's own check. Fystack's documentation lists
+verification modes for EVM, Solana, Tron and Bitcoin, plus `digest_only`, and none for Stellar.
+
+So today a Fystack cosigner with the approval callback on cannot sign a Stellar payment, and
+this server cannot gate one. That is in Fystack's cosigner, not in this server. It does fail
+closed: no approval, no signature.
+
+On Windows with Docker Desktop and WSL 2, `cosigner-cli start` could not hand the storage
+passphrase to its container: the CLI listens on an IPv6 socket and Docker Desktop's relay only
+forwards IPv4 listeners. Running the CLI with IPv6 sockets blocked made it work:
+`systemd-run --user -t -p RestrictAddressFamilies="~AF_INET6" cosigner-cli start`.
+
 ## Limits
 
-- Not run against a Fystack cosigner. The request format comes from Fystack's documentation, which
-  describes EVM, Solana, Tron and Bitcoin transactions and does not describe Stellar. This server
-  reads the transaction from `signing_context.tx.raw`. If Fystack sends something else for
-  Stellar, every payment is rejected with `TRANSACTION_NOT_PROVIDED` until this is adapted.
+- No real Stellar payment has reached this server (see above). It reads the transaction from
+  `signing_context.tx.raw`. What Fystack will send there for Stellar, once its cosigner supports
+  it, is not known; if it is something else, every payment is rejected with
+  `TRANSACTION_NOT_PROVIDED` until this is adapted.
 - Classic payments only. A contract call, a path payment or a transaction with several operations
   is rejected.
 - Verdicts and used verdict ids are kept in memory. A restart forgets them: waiting verdicts must

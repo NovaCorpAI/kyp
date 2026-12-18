@@ -11,6 +11,7 @@
  *   KYP_APPROVER_RAIL          rail.protocol verdicts must carry (default stellar)
  *   KYP_APPROVER_ALLOW_KEYGEN  set to 1 to approve wallet creation
  *   KYP_APPROVER_ALLOW_RESHARE set to 1 to approve committee changes
+ *   KYP_APPROVER_DUMP_DIR      folder where every verified callback request is written as JSON (debugging)
  *   KYP_APPROVER_HOST, KYP_APPROVER_PORT
  *
  * Run it where the agent cannot reach its key: whoever holds
@@ -68,7 +69,17 @@ if (command === "keygen") {
     allowReshare: process.env.KYP_APPROVER_ALLOW_RESHARE === "1",
     log: (event) => console.error(JSON.stringify(event)),
   });
-  const handler = createHandler(approver, keys!);
+  const dumpDir = process.env.KYP_APPROVER_DUMP_DIR;
+  if (dumpDir) mkdirSync(dumpDir, { recursive: true });
+  let pings = 0;
+  const handler = createHandler(approver, keys!, ({ request, action, reason }) => {
+    // Pings arrive every 30 seconds: log the first one, then every hundredth.
+    if (request?.operation === "PING" && pings++ % 100 !== 0) return;
+    console.error(JSON.stringify({ process: "fystack-approver", event: "callback", operation: request?.operation, request: request?.request_id, action, ...(reason !== undefined && { reason }) }));
+    if (dumpDir && request && request.operation !== "PING") {
+      writeFileSync(join(dumpDir, `${Date.now()}-${request.operation}.json`), JSON.stringify(request, null, 2));
+    }
+  });
   const host = process.env.KYP_APPROVER_HOST ?? "127.0.0.1";
   const port = Number(process.env.KYP_APPROVER_PORT ?? 8089);
   createServer((req, res) => {

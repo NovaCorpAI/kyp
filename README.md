@@ -116,7 +116,7 @@ evaluator and an agent running as separate processes, see
 | `contracts/kyp-policy` | Soroban policy contract for OpenZeppelin smart accounts |
 | `apps/facilitator` | x402 facilitator that refuses a payment without a valid verdict |
 | `apps/evaluator-mcp` | Evaluator as an MCP server: the `kyp_check_payment` tool |
-| `apps/fystack-approver` | Approval callback server for a Fystack cosigner on Stellar; tested alone, not yet connected to a Fystack cosigner |
+| `apps/fystack-approver` | Approval callback server for a Fystack cosigner on Stellar; linked to a real cosigner on 2026-12-17, which does not yet sign Stellar payments with the callback on |
 | `apps/site` | The public site, the owner console and the hosted demo |
 | `examples/` | Deployment walk-through, passkey owner, multi-process demo, agent paying from a Fystack wallet |
 | `docs/BUILDING-BLOCKS.md` | The pieces that can be reused on their own |

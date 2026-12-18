@@ -39,8 +39,12 @@ Three rules that every connector must keep:
 ## Fystack
 
 Status: the callback server is built ([`apps/fystack-approver`](../apps/fystack-approver)) and
-tested with simulated cosigner requests. It has not been connected to a Fystack cosigner. The
-design below comes from Fystack's public documentation, read on 2026-12-15.
+tested with simulated cosigner requests. On 2026-12-17 it was linked to a real Fystack cosigner
+(v0.3.1, sandbox): the two exchanged signed pings, but with the callback on the cosigner refused
+to sign a Stellar payment before asking the server, so no real payment has been decided by KYP at
+the wallet. The same payment went through with the callback off. Details in the
+[approver's README](../apps/fystack-approver/README.md#tried-against-a-real-cosigner). The design
+below comes from Fystack's public documentation, read on 2026-12-15.
 
 A simpler connection does work today: [`examples/fystack-pay`](../examples/fystack-pay) is an
 agent that asks KYP first and calls Fystack's hosted API only on `allow`. On 2026-12-16 it paid
@@ -70,8 +74,9 @@ What is not settled:
   returned "Stellar Testnet" (`STELLAR_TESTNET`) in the sandbox and "Stellar"
   (`STELLAR_MAINNET`) in production, with XLM and USDC as assets. Its
   [Networks](https://docs.fystack.io/networks) documentation page does not mention Stellar yet.
-  An MPC Cloud wallet in the sandbox paid XLM on Stellar testnet on 2026-12-16 (see above); USDC
-  and co-signed wallets are not tested. Fystack also publishes an open-source
+  An MPC Cloud wallet in the sandbox paid XLM on Stellar testnet on 2026-12-16 (see above); a
+  co-signed `hd_mpc` wallet paid XLM on 2026-12-17 with the approval callback off, and could not
+  with it on. USDC is not tested. Fystack also publishes an open-source
   [`stellar-wallet`](https://github.com/fystack/stellar-wallet) on the same MPC engine; what its
   code shows is below.
 - The documented transaction context of the callback has no Stellar mode. Unless the sandbox

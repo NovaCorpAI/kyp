@@ -41,8 +41,13 @@ Tres reglas que todo conector debe cumplir:
 
 Estado: el servidor de la llamada está construido
 ([`apps/fystack-approver`](../apps/fystack-approver/README.es.md)) y probado con pedidos
-simulados del cofirmante. No se ha conectado a un cofirmante de Fystack. El diseño de abajo sale
-de la documentación pública de Fystack, leída el 2026-12-15.
+simulados del cofirmante. El 2026-12-17 se enlazó con un cofirmante real de Fystack (v0.3.1,
+entorno de pruebas): los dos intercambiaron pings firmados, pero con la llamada activada el
+cofirmante se negó a firmar un pago en Stellar antes de preguntarle al servidor, así que KYP
+todavía no ha decidido un pago real a nivel de billetera. El mismo pago salió con la llamada
+desactivada. Detalle en el
+[README del aprobador](../apps/fystack-approver/README.es.md#probado-contra-un-cofirmante-real).
+El diseño de abajo sale de la documentación pública de Fystack, leída el 2026-12-15.
 
 Una conexión más simple sí funciona hoy: [`examples/fystack-pay`](../examples/fystack-pay/README.es.md)
 es un agente que primero le pregunta a KYP y llama a la API alojada de Fystack solo con `allow`.
@@ -75,8 +80,9 @@ Lo que no está resuelto:
   devolvió "Stellar Testnet" (`STELLAR_TESTNET`) en el sandbox y "Stellar" (`STELLAR_MAINNET`)
   en producción, con XLM y USDC como activos. Su página de documentación de
   [redes](https://docs.fystack.io/networks) todavía no menciona Stellar. Una billetera MPC Cloud
-  del sandbox pagó XLM en la red de prueba de Stellar el 2026-12-16 (ver arriba); USDC y las
-  billeteras cofirmadas no están probadas.
+  del sandbox pagó XLM en la red de prueba de Stellar el 2026-12-16 (ver arriba); una
+  billetera cofirmada `hd_mpc` pagó XLM el 2026-12-17 con la llamada de aprobación desactivada, y
+  no pudo con ella activada. USDC no está probado.
   Fystack también publica una [`stellar-wallet`](https://github.com/fystack/stellar-wallet) de
   código abierto sobre el mismo motor MPC; lo que muestra su código está más abajo.
 - El contexto de transacción documentado de la llamada no tiene un modo para Stellar. Salvo que
