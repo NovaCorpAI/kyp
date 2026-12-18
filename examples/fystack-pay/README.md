@@ -21,6 +21,14 @@ Two processes, two sets of keys:
 
 The verdict hash is sent as the Fystack idempotency key, so one verdict can produce one withdrawal at most.
 
+## The same, with the credential out of the agent
+
+`gate-demo.ts` runs three processes: the evaluator, [`apps/fystack-gate`](../../apps/fystack-gate) holding the Fystack credential, and an agent that holds nothing. The agent can only hand a verdict to the gate. It also tries an edited verdict and no verdict; both are refused.
+
+```sh
+pnpm --filter kyp-fystack-pay-demo demo:gate
+```
+
 ## Run it
 
 You need a Fystack sandbox workspace with Stellar Testnet enabled, an API key of the "client key pair" kind (Ed25519), and a funded wallet.
@@ -43,7 +51,7 @@ Two payments of 1 XLM went from the Fystack wallet to the store and settled on S
 
 ## Limits
 
-- **The wallet does not know KYP.** The check lives in the agent. Anyone holding the Fystack credential can call Fystack directly and skip it. Closing that gap needs a co-signed wallet whose cosigner asks KYP; see `apps/fystack-approver`.
+- **The wallet does not know KYP.** The check lives in the agent. Anyone holding the Fystack credential can call Fystack directly and skip it. `gate-demo.ts` closes it for the agent by moving the credential to `apps/fystack-gate`. Closing it at the wallet needs a co-signed wallet whose cosigner asks KYP; see `apps/fystack-approver`.
 - **A person approved each payment.** The sandbox workspace requires one human approval per withdrawal. A Fystack policy can lift that for a given API key; this example does not set one up.
 - **XLM only.** USDC through Fystack is not tested here.
 - **`hold` with an escrow route is not supported**: the agent returns `KYP_HOLD_ESCROW_UNSUPPORTED`.

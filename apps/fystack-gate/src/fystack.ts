@@ -1,5 +1,5 @@
 /**
- * The part of Fystack's hosted API this example uses: ask a wallet to pay, and
+ * The part of Fystack's hosted API the gate uses: ask a wallet to pay, and
  * read what became of it.
  *
  * Requests are signed with an Ed25519 key whose public half is registered on
@@ -14,11 +14,14 @@ export const SANDBOX_URL = "https://api.enterprise-sandbox.fystack.io";
 export class FystackError extends Error {
   readonly code: string;
   readonly hint: string;
-  constructor(code: string, message: string, hint: string) {
+  /** Seconds to wait before retrying. Set only when Fystack rate limited the call. */
+  readonly retryAfter?: number;
+  constructor(code: string, message: string, hint: string, retryAfter?: number) {
     super(message);
     this.name = "FystackError";
     this.code = code;
     this.hint = hint;
+    if (retryAfter !== undefined) this.retryAfter = retryAfter;
   }
 }
 
@@ -42,7 +45,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): FystackConf
   const apiKey = env.FYSTACK_API_KEY_SANDBOX?.trim();
   const file = env.FYSTACK_PRIVATE_KEY_FILE?.trim();
   if (!apiKey || !file) {
-    throw new FystackError("CONFIG_MISSING", "FYSTACK_API_KEY_SANDBOX and FYSTACK_PRIVATE_KEY_FILE are required", "see this example's README");
+    throw new FystackError("CONFIG_MISSING", "FYSTACK_API_KEY_SANDBOX and FYSTACK_PRIVATE_KEY_FILE are required", "see the README");
   }
   try {
     return { apiKey, privateKey: createPrivateKey(readFileSync(file)) };
@@ -74,11 +77,13 @@ async function call(config: FystackConfig, method: "GET" | "POST", path: string,
     // Left empty: reported below with the status.
   }
   if (!response.ok || parsed.success !== true) {
-    const retry = response.headers.get("Retry-After");
+    const seconds = Number(response.headers.get("Retry-After"));
+    const retry = Number.isInteger(seconds) && seconds > 0 ? seconds : 30;
     throw new FystackError(
       response.status === 403 ? "FYSTACK_DENIED" : response.status === 429 ? "FYSTACK_RATE_LIMITED" : "FYSTACK_REFUSED",
       `Fystack answered ${response.status}: ${parsed.message ?? text.slice(0, 200)}`,
-      response.status === 429 ? `retry after ${retry ?? "a while"} with the same idempotency key` : "see the message; a 403 is a Fystack policy denying the payment",
+      response.status === 429 ? `retry after ${retry} seconds with the same idempotency key` : "see the message; a 403 is a Fystack policy denying the payment",
+      response.status === 429 ? retry : undefined,
     );
   }
   return parsed.data;

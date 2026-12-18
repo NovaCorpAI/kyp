@@ -7,11 +7,11 @@
  * Only an `allow` reaches Fystack.
  *
  * What this does not give: the wallet itself does not know about KYP. An agent
- * that skipped this function could still call Fystack. Closing that needs the
- * wallet to ask, which is what `apps/fystack-approver` is for.
+ * that skipped this function could still call Fystack. `gate-demo.ts` closes
+ * that by taking the credential away from the agent (`apps/fystack-gate`).
  */
 import { verifyVerdict, type PresentedPayment } from "kyp-protocol";
-import { requestWithdrawal, type FystackConfig, type Withdrawal } from "./fystack.ts";
+import { requestWithdrawal, toDecimal, type FystackConfig, type Withdrawal } from "@kyp/fystack-gate";
 
 export interface PayConfig {
   fystack: FystackConfig;
@@ -30,14 +30,6 @@ export interface PayConfig {
 export type PayResult =
   | { paid: true; verdict: string; withdrawal: Withdrawal }
   | { paid: false; code: string; message: string; hint?: string; verdict?: string };
-
-/** `units` of the smallest unit as the decimal string Fystack takes. Exact: no float is involved. */
-export function toDecimal(units: bigint, decimals: number): string {
-  const text = units.toString().padStart(decimals + 1, "0");
-  const whole = text.slice(0, text.length - decimals);
-  const fraction = decimals === 0 ? "" : text.slice(-decimals).replace(/0+$/, "");
-  return fraction ? `${whole}.${fraction}` : whole;
-}
 
 export async function pay(config: PayConfig, to: string, units: bigint): Promise<PayResult> {
   const payment: PresentedPayment = {

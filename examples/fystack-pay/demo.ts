@@ -8,7 +8,7 @@ import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { pay, type PayConfig } from "./agent.ts";
-import { configFromEnv, FystackError, withdrawalStatus } from "./fystack.ts";
+import { configFromEnv, FystackError, withdrawalStatus } from "@kyp/fystack-gate";
 
 const WALLET_ID = process.env.FYSTACK_WALLET_ID ?? "cc51a51f-6005-43e7-bd4e-7def013319fd";
 const WALLET_ADDRESS = process.env.FYSTACK_WALLET_ADDRESS ?? "GANPEXAIKBYS77PV4YIMGSJABSPYE4F6Z4LYMWKH37FQIACDUVBSYU2Y";

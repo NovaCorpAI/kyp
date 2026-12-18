@@ -21,6 +21,14 @@ Dos procesos, dos juegos de llaves:
 
 El hash del veredicto se envía como llave de idempotencia a Fystack, así que un veredicto produce como máximo un retiro.
 
+## Lo mismo, con la credencial fuera del agente
+
+`gate-demo.ts` corre tres procesos: el evaluador, [`apps/fystack-gate`](../../apps/fystack-gate/README.es.md) con la credencial de Fystack, y un agente que no tiene nada. El agente solo puede entregarle un veredicto a la compuerta. También prueba con un veredicto editado y sin veredicto; ambos se rechazan.
+
+```sh
+pnpm --filter kyp-fystack-pay-demo demo:gate
+```
+
 ## Cómo correrlo
 
 Se necesita un espacio de trabajo en el sandbox de Fystack con Stellar Testnet habilitada, una clave API del tipo "par de claves del cliente" (Ed25519) y una billetera con fondos.
@@ -43,7 +51,7 @@ Dos pagos de 1 XLM salieron de la billetera de Fystack hacia la tienda y quedaro
 
 ## Límites
 
-- **La billetera no conoce a KYP.** El control vive en el agente. Quien tenga la credencial de Fystack puede llamar a Fystack directo y saltárselo. Cerrar esa brecha requiere una billetera cofirmada cuyo cofirmante le pregunte a KYP; ver `apps/fystack-approver`.
+- **La billetera no conoce a KYP.** El control vive en el agente. Quien tenga la credencial de Fystack puede llamar a Fystack directo y saltárselo. `gate-demo.ts` la cierra para el agente moviendo la credencial a `apps/fystack-gate`. Cerrarla en la billetera requiere una billetera cofirmada cuyo cofirmante le pregunte a KYP; ver `apps/fystack-approver`.
 - **Una persona aprobó cada pago.** El espacio de trabajo del sandbox exige una aprobación humana por retiro. Una política de Fystack puede levantar eso para una clave API dada; este ejemplo no la configura.
 - **Solo XLM.** USDC a través de Fystack no está probado aquí.
 - **`hold` con ruta de custodia no está soportado**: el agente devuelve `KYP_HOLD_ESCROW_UNSUPPORTED`.

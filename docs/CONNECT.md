@@ -51,7 +51,13 @@ agent that asks KYP first and calls Fystack's hosted API only on `allow`. On 202
 1 XLM from a Fystack MPC wallet on Stellar testnet (transaction
 `6783630616b3a3fabee1396d709d8eb2545d44e8158dff87bb7e461271343b7a`), after a person approved the
 withdrawal in Fystack. There the check lives in the agent, not in the wallet: whoever holds the
-Fystack credential can skip it. The cosigner design below is what closes that.
+Fystack credential can skip it.
+
+[`apps/fystack-gate`](../apps/fystack-gate) closes that for the agent: a separate process holds
+the Fystack credential and asks the wallet to pay only what a valid verdict allows, reading payee
+and amount from the verdict itself. On 2026-12-17 an agent with no credential paid 1 XLM through it on
+Stellar testnet (transaction `d594cff811834a9e50722cc2434c1dd02751f6ecbd4b7ac0c11424e25f812c47`), and an edited verdict was refused. Other API keys and the Fystack dashboard do
+not go through the gate; the cosigner design below is what would close that at the wallet.
 
 [Fystack](https://fystack.io) is MPC wallet infrastructure. Its cosigner has an
 [approval callback](https://docs.fystack.io/cosigner/approval-callback): before joining a signing

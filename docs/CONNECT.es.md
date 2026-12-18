@@ -54,8 +54,15 @@ es un agente que primero le pregunta a KYP y llama a la API alojada de Fystack s
 El 2026-12-16 pagó 1 XLM desde una billetera MPC de Fystack en la red de prueba de Stellar
 (transacción `6783630616b3a3fabee1396d709d8eb2545d44e8158dff87bb7e461271343b7a`), después de que
 una persona aprobó el retiro en Fystack. Ahí el control vive en el agente, no en la billetera:
-quien tenga la credencial de Fystack puede saltárselo. El diseño con cofirmante de abajo es lo
-que cierra eso.
+quien tenga la credencial de Fystack puede saltárselo.
+
+[`apps/fystack-gate`](../apps/fystack-gate/README.es.md) cierra eso para el agente: un proceso
+aparte guarda la credencial de Fystack y le pide a la billetera que pague solo lo que un veredicto
+válido permite, leyendo destinatario y monto del propio veredicto. El 2026-12-17 un agente sin
+credencial pagó 1 XLM a través de ella en la red de prueba de Stellar (transacción
+`d594cff811834a9e50722cc2434c1dd02751f6ecbd4b7ac0c11424e25f812c47`), y un veredicto editado fue
+rechazado. Otras llaves de API y el panel de Fystack no pasan por la compuerta; el diseño con
+cofirmante de abajo es lo que lo cerraría en la billetera.
 
 [Fystack](https://fystack.io) es infraestructura de billeteras MPC. Su cofirmante tiene una
 [llamada de aprobación](https://docs.fystack.io/cosigner/approval-callback): antes de unirse a una

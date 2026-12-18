@@ -5,10 +5,12 @@
   "license": "Apache-2.0",
   "scripts": {
     "demo": "node demo.ts",
+    "demo:gate": "node gate-demo.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@kyp/evaluator-mcp": "workspace:*",
+    "@kyp/fystack-gate": "workspace:*",
     "kyp-protocol": "workspace:*"
   },
   "devDependencies": {

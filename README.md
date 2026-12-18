@@ -118,6 +118,7 @@ evaluator and an agent running as separate processes, see
 | `apps/evaluator-mcp` | Evaluator as an MCP server: the `kyp_check_payment` tool |
 | `apps/fystack-approver` | Approval callback server for a Fystack cosigner on Stellar; linked to a real cosigner on 2026-12-17, which does not yet sign Stellar payments with the callback on |
 | `apps/site` | The public site, the owner console and the hosted demo |
+| `apps/fystack-gate` | Payment gate in front of a Fystack wallet: holds the Fystack credential and pays only what a valid verdict allows; run on Stellar testnet on 2026-12-17 |
 | `examples/` | Deployment walk-through, passkey owner, multi-process demo, agent paying from a Fystack wallet |
 | `docs/BUILDING-BLOCKS.md` | The pieces that can be reused on their own |
 | `docs/CONNECT.md` | How to connect a wallet or a store; Fystack and AgentPOS; a Fystack wallet pays on testnet through an agent that asks KYP, the wallet-level and store connections are not done |

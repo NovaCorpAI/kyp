@@ -1,0 +1,28 @@
+{
+  "name": "@kyp/fystack-gate",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Payment gate in front of a Fystack wallet: it holds the Fystack credential and asks the wallet to pay only what a valid KYP verdict allows.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./main": "./src/main.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "kyp-protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}
