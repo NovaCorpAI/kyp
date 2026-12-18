@@ -5,6 +5,8 @@
  * `pay` is an ordinary x402 purchase with one step added: the wallet signs the
  * transfer, brings that authorization to the evaluator over MCP
  * (`kyp_check_payment`) and pays only if it comes back allowed and co-signed.
+ * A held payment comes back with a reference; the owner decides somewhere the
+ * agent cannot reach, and `pay` with that reference learns the decision.
  * `payAlone` and `payLying` are what a compromised agent would try.
  */
 import { randomUUID } from "node:crypto";
@@ -76,6 +78,8 @@ export interface Payment {
   amount: string;
   payTo: string;
   verdict?: string;
+  /** When held: the reference to ask again with, once the owner has decided. */
+  review?: string;
   orderId?: string;
   txHash?: string;
 }
@@ -202,22 +206,26 @@ async function askEvaluator(args: Record<string, unknown>): Promise<Answer> {
   }
 }
 
-const failing = (verdict: Verdict): string => verdict.body.checks.find((c) => c.result !== "pass")?.code ?? verdict.body.decision.toUpperCase();
+/** Why nothing was paid: the check that failed, or else the one that asked for a person. */
+const failing = (verdict: Verdict): string => {
+  const { checks, decision } = verdict.body;
+  return (checks.find((c) => c.result === "fail") ?? checks.find((c) => c.result === "flag"))?.code ?? decision.toUpperCase();
+};
 
 /**
  * Pays a quote: sign, ask the evaluator with that exact authorization, pay.
  * `claim` is what the wallet tells the evaluator the payment is; an honest
  * wallet tells the truth, so it defaults to the quote itself.
  */
-async function settle(q: Quote, destination: string, claim: CheckArguments, context?: string): Promise<Payment> {
+async function settle(q: Quote, destination: string, claim: CheckArguments, context?: string, review?: string): Promise<Payment> {
   const base = { amount: q.accepted.amount, payTo: destination };
   const { entry, expiration } = await sign(destination, q.accepted.amount);
-  const answer = await askEvaluator({ ...claim, ...(context && { context }), authorization: { entry, expiration, ruleIds: [rules.usdc] } });
+  const answer = await askEvaluator({ ...claim, ...(context && { context }), ...(review && { review }), authorization: { entry, expiration, ruleIds: [rules.usdc] } });
   // No verdict at all is a block (spec 4.2).
   if (!answer.verdict) return { ...base, outcome: "refused", code: answer.code ?? "NO_VERDICT" };
   const verdict = answer.verdict;
   if (verdict.body.decision === "block") return { ...base, outcome: "blocked", code: failing(verdict), verdict: verdict.hash };
-  if (verdict.body.decision === "hold") return { ...base, outcome: "held", code: failing(verdict), verdict: verdict.hash };
+  if (verdict.body.decision === "hold") return { ...base, outcome: "held", code: failing(verdict), verdict: verdict.hash, ...(verdict.body.hold && { review: verdict.body.hold.ref }) };
 
   // The wallet checks the verdict it was handed before relying on it (spec 6).
   const checked = await verifyVerdict(verdict, {
@@ -235,10 +243,14 @@ async function settle(q: Quote, destination: string, claim: CheckArguments, cont
   return { ...base, outcome: "paid", verdict: verdict.hash, ...(result.orderId && { orderId: result.orderId }), ...(result.txHash && { txHash: result.txHash }) };
 }
 
-/** Buys what was quoted, if the owner's evaluator allows it. */
-export const pay = (quoteId: string, context?: string): Promise<Payment> => {
+/**
+ * Buys what was quoted, if the owner's evaluator allows it. `review` is the
+ * reference of an earlier hold on this same quote: the wallet signs again and
+ * asks what the owner decided.
+ */
+export const pay = (quoteId: string, context?: string, review?: string): Promise<Payment> => {
   const q = quoted(quoteId);
-  return settle(q, q.accepted.payTo, checkArguments(q), context);
+  return settle(q, q.accepted.payTo, checkArguments(q), context, review);
 };
 
 /**

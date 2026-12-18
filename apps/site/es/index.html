@@ -205,14 +205,24 @@
             <p class="proof"><span class="dot on"></span>Permitido y liquidado<a href="https://stellar.expert/explorer/testnet/tx/b44b63c45a2145126bdb6e23f11111848eb27f81592165c944dfe2a1200d52fe" rel="noopener">Ver el pago</a></p>
           </li>
           <li>
-            <h3>Compra un molinillo por 3 USDC</h3>
-            <p>Sobre el monto de revisión. El evaluador no agrega su firma, así que la cuenta no paga.</p>
-            <p class="proof"><span class="dot on"></span>Retenido: ABOVE_REVIEW_THRESHOLD</p>
-          </li>
-          <li>
             <h3>Compra una máquina por 8 USDC</h3>
             <p>Sobre el tope que fijó el dueño.</p>
             <p class="proof"><span class="dot on"></span>Bloqueado: ABOVE_PAYMENT_CAP</p>
+          </li>
+          <li>
+            <h3>Compra un molinillo por 3 USDC</h3>
+            <p>Sobre el monto de revisión. El evaluador no agrega su firma y registra el pago para el dueño. Nada se mueve mientras espera.</p>
+            <p class="proof"><span class="dot on"></span>Retenido: ABOVE_REVIEW_THRESHOLD</p>
+          </li>
+          <li>
+            <h3>El dueño aprueba el molinillo</h3>
+            <p>Desde la línea de comandos del evaluador, una puerta que el agente no tiene. El agente firma de nuevo, pregunta con la referencia de la retención y recibe un permiso que la reemplaza. La aprobación sirve una vez.</p>
+            <p class="proof"><span class="dot on"></span>Aprobado y liquidado<a href="https://stellar.expert/explorer/testnet/tx/cf783b7afe0a0c6259bd7bb5d599c26cc31753d4cbbc959565e67b8d871c2504" rel="noopener">Ver el pago</a></p>
+          </li>
+          <li>
+            <h3>El dueño rechaza un segundo molinillo</h3>
+            <p>El agente vuelve a preguntar y recibe un bloqueo que reemplaza la retención.</p>
+            <p class="proof"><span class="dot on"></span>Bloqueado: REVIEW_REJECTED</p>
           </li>
           <li>
             <h3>Le cree al texto oculto y le paga al atacante</h3>
@@ -240,7 +250,7 @@
             <p class="proof"><span class="dot on"></span>Compró por 1 USDC<a href="https://stellar.expert/explorer/testnet/tx/a9dc49b2b6783b2b9ac554bea0451517933074eeadffbc78630009baabfcca36" rel="noopener">Ver el pago</a></p>
           </li>
         </ul>
-        <p class="aside">El saldo del atacante fue 0 USDC antes y después. Todo corre con un comando desde el repositorio: pnpm demo:agent. Por MCP, un pago retenido simplemente queda sin pagar: el dueño todavía no puede aprobarlo ahí.</p>
+        <p class="aside">El saldo del atacante fue 0 USDC antes y después. Todo corre con un comando desde el repositorio: pnpm demo:agent. El dueño decide un pago retenido con un comando; todavía no hay una página ni un aviso para eso.</p>
       </section>
 
       <section class="wrap wallets" id="wallets">
@@ -278,7 +288,7 @@
           <tr><td>Demo: un agente compra en una tienda AgentPOS sin modificar</td><td><span class="dot on"></span>Permitir, retener y bloquear corren en testnet</td></tr>
           <tr><td>Passkey como llave del dueño</td><td><span class="dot draft"></span>Crear, delegar y revocar corren en testnet</td></tr>
           <tr><td>Billetera MPC de Fystack que paga solo lo que un veredicto permite</td><td><span class="dot on"></span>Pagó en testnet</td></tr>
-          <tr><td>Evaluador MCP que cofirma el pago que permitió, con un agente real conectado</td><td><span class="dot on"></span>Compró y fue frenado en testnet, el 2026-12-18</td></tr>
+          <tr><td>Evaluador MCP que cofirma el pago que permitió y deja al dueño aprobar o rechazar uno retenido, con un agente real conectado</td><td><span class="dot on"></span>Compró y fue frenado en testnet, el 2026-12-18</td></tr>
           <tr><td>Mainnet</td><td><span class="dot on"></span>Corrió una vez con 6 USDC, el 2026-12-14</td></tr>
         </table>
         <p class="warn"><strong>Nada de esto está auditado.</strong> La especificación está en v0 y va a cambiar. No lo uses con fondos que no puedas perder.</p>

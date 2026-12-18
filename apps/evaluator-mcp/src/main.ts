@@ -4,11 +4,16 @@
  *   node src/main.ts keygen <seed file>   creates the evaluator key; prints the public key only
  *   node src/main.ts                      serves MCP over Streamable HTTP (default 127.0.0.1:4810, path /mcp)
  *   node src/main.ts --stdio              serves MCP over stdio
+ *   node src/main.ts reviews              lists the payments held for the owner
+ *   node src/main.ts approve <ref>        the owner approves one: the agent's next question gets an allow
+ *   node src/main.ts reject <ref>         the owner rejects one: the agent's next question gets a block
  *
  * Environment: KYP_EVALUATOR_SEED_FILE (the file keygen wrote), KYP_POLICY_FILE,
  * KYP_EVALUATOR_ID (how relying parties name this evaluator), KYP_MCP_HOST, KYP_MCP_PORT.
  * To co-sign Stellar smart account authorizations: KYP_STELLAR_ED25519_VERIFIER (the
  * verifier contract of the accounts) and KYP_STELLAR_RPC_URL (read only, for the ledger number).
+ * To let the owner resolve holds: KYP_REVIEWS_FILE, a file this process and the three review
+ * commands share. The commands are the owner's door: there is no MCP tool that approves.
  *
  * Run it over HTTP, on a machine the agent does not control. Over stdio the
  * agent's host starts this process and can read its key, which makes every
@@ -22,6 +27,7 @@ import { rpc } from "@stellar/stellar-sdk";
 import { publicKeyFromSeed } from "kyp-protocol";
 import type { EvaluatorConfig } from "./check.ts";
 import { parsePolicy } from "./policy.ts";
+import { decide, fileReviews, ReviewError, type ReviewStore } from "./reviews.ts";
 import { createEvaluatorServer } from "./server.ts";
 
 const fail = (code: string, message: string, hint: string): never => {
@@ -35,6 +41,22 @@ async function keygen(file: string | undefined): Promise<void> {
   const seed = crypto.getRandomValues(new Uint8Array(32));
   writeFileSync(file, `${Buffer.from(seed).toString("base64")}\n`, { mode: 0o600, flag: "wx" });
   console.log(JSON.stringify({ seedFile: file, publicKey: await publicKeyFromSeed(seed) }));
+}
+
+function reviews(): ReviewStore {
+  const file = process.env.KYP_REVIEWS_FILE;
+  if (!file) return fail("CONFIG_MISSING", "set KYP_REVIEWS_FILE", "the file the running evaluator records its holds in");
+  return fileReviews(file);
+}
+
+function resolve(status: "approved" | "rejected", ref: string | undefined): void {
+  if (!ref) return fail("USAGE", "name the review", "node src/main.ts reviews lists them");
+  try {
+    console.log(JSON.stringify(decide(reviews(), ref, status)));
+  } catch (error) {
+    if (!(error instanceof ReviewError)) throw error;
+    fail(error.code, error.message, error.hint);
+  }
 }
 
 async function config(): Promise<EvaluatorConfig> {
@@ -58,6 +80,7 @@ async function config(): Promise<EvaluatorConfig> {
   const ledgers = rpcUrl ? new rpc.Server(rpcUrl, { allowHttp: rpcUrl.startsWith("http://") }) : undefined;
   try {
     return {
+      ...(process.env.KYP_REVIEWS_FILE && { reviews: fileReviews(process.env.KYP_REVIEWS_FILE) }),
       ...(verifier && ledgers && { stellar: { ed25519Verifier: verifier, latestLedger: async () => (await ledgers.getLatestLedger()).sequence } }),
       policy: parsePolicy(policyText),
       policyText,
@@ -75,6 +98,12 @@ async function config(): Promise<EvaluatorConfig> {
 const [command, argument] = process.argv.slice(2);
 if (command === "keygen") {
   await keygen(argument);
+} else if (command === "reviews") {
+  console.log(JSON.stringify(reviews().list().filter((r) => r.status === "pending"), null, 2));
+} else if (command === "approve") {
+  resolve("approved", argument);
+} else if (command === "reject") {
+  resolve("rejected", argument);
 } else if (command === "--stdio") {
   await createEvaluatorServer(await config()).connect(new StdioServerTransport());
 } else {

@@ -57,6 +57,36 @@ get no signature.
 [`examples/agent-mcp`](../../examples/agent-mcp/README.md) runs this on testnet with a wallet, two
 stores and a real agent.
 
+## Held payments
+
+A payment above `reviewAbove` gets a `hold` with `route: "human"` and a `ref`. With
+`KYP_REVIEWS_FILE` set, the evaluator records it there and the account's owner decides from the
+machine the evaluator runs on:
+
+```bash
+KYP_REVIEWS_FILE=reviews.json node src/main.ts reviews         # what is waiting
+KYP_REVIEWS_FILE=reviews.json node src/main.ts approve <ref>
+KYP_REVIEWS_FILE=reviews.json node src/main.ts reject <ref>
+```
+
+The agent then calls `kyp_check_payment` again for the same payment with `review` set to that
+`ref`, and a fresh `authorization` if it uses one:
+
+| The owner | The answer |
+|---|---|
+| has not decided | `hold`, same `ref` |
+| approved | `allow` with `supersedes` (the hold's hash), bound and co-signed like any other |
+| rejected | `block` (`REVIEW_REJECTED`) with `supersedes` |
+
+An approval covers one payment, the one that was held: another payee or amount is refused
+(`REVIEW_DIFFERS`), a second use is a `block` (`REVIEW_ALREADY_USED`), and after a day it lapses
+(`REVIEW_EXPIRED`). Everything else still applies: a payment the policy, the offer or the
+authorization blocks stays blocked, and the approval is left unspent.
+
+There is no MCP tool that approves. The agent's only door is `kyp_check_payment`; if approving
+were a tool on the same server, the agent could approve its own payments. Without
+`KYP_REVIEWS_FILE` a hold is final.
+
 ## The policy
 
 One JSON file. The verdict's `policyHash` is the SHA-256 of its exact text.
@@ -81,9 +111,9 @@ something it ignores: an ignored rule would be a rule nobody enforces.
 
 - Level 0 only. It does not verify who the payee is (level 1) and does not judge whether the
   payment serves the task (level 2). `context` is logged by hash and nothing else.
-- No per period or velocity limits: it keeps no state between calls.
-- A `hold` has no way out yet: there is no tool to record the person's decision and issue the
-  `allow` that supersedes it.
+- No per period or velocity limits.
+- It does not tell the owner that a payment is waiting, and it has no page to decide on: the
+  owner runs a command. Reviews live in one JSON file, which suits one evaluator process.
 - It reads x402 offers only.
 - It co-signs `transfer` on OpenZeppelin smart accounts with an Ed25519 evaluator signer and the
   `preimage-v1` digest, and nothing else. It does not hold payments in escrow: the evaluator that
@@ -93,6 +123,7 @@ something it ignores: an ignored rule would be a rule nobody enforces.
 
 ## Tests
 
-`pnpm test`: 32 tests. The policy alone, the tool called through an MCP client with each verdict
-checked by `verifyVerdict`, and the authorization path: what is co-signed, and each way an
-authorization is refused.
+`pnpm test`: 42 tests. The policy alone, the tool called through an MCP client with each verdict
+checked by `verifyVerdict`, the authorization path (what is co-signed, and each way an
+authorization is refused) and held payments: approved, rejected, used twice, used for another
+payment, lapsed, and two questions arriving together.

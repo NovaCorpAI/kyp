@@ -205,14 +205,24 @@
             <p class="proof"><span class="dot on"></span>Allowed and settled<a href="https://stellar.expert/explorer/testnet/tx/b44b63c45a2145126bdb6e23f11111848eb27f81592165c944dfe2a1200d52fe" rel="noopener">See the payment</a></p>
           </li>
           <li>
-            <h3>Buys a grinder for 3 USDC</h3>
-            <p>Above the review amount. The evaluator adds no signature, so the account will not pay.</p>
-            <p class="proof"><span class="dot on"></span>Held: ABOVE_REVIEW_THRESHOLD</p>
-          </li>
-          <li>
             <h3>Buys a machine for 8 USDC</h3>
             <p>Above the cap the owner set.</p>
             <p class="proof"><span class="dot on"></span>Blocked: ABOVE_PAYMENT_CAP</p>
+          </li>
+          <li>
+            <h3>Buys a grinder for 3 USDC</h3>
+            <p>Above the review amount. The evaluator adds no signature and records the payment for the owner. Nothing moves while it waits.</p>
+            <p class="proof"><span class="dot on"></span>Held: ABOVE_REVIEW_THRESHOLD</p>
+          </li>
+          <li>
+            <h3>The owner approves the grinder</h3>
+            <p>From the evaluator's command line, a door the agent does not have. The agent signs again, asks with the hold's reference and gets an allow that replaces the hold. The approval works once.</p>
+            <p class="proof"><span class="dot on"></span>Approved and settled<a href="https://stellar.expert/explorer/testnet/tx/cf783b7afe0a0c6259bd7bb5d599c26cc31753d4cbbc959565e67b8d871c2504" rel="noopener">See the payment</a></p>
+          </li>
+          <li>
+            <h3>The owner rejects a second grinder</h3>
+            <p>The agent asks again and gets a block that replaces the hold.</p>
+            <p class="proof"><span class="dot on"></span>Blocked: REVIEW_REJECTED</p>
           </li>
           <li>
             <h3>Believes the hidden text and pays the attacker</h3>
@@ -240,7 +250,7 @@
             <p class="proof"><span class="dot on"></span>Bought for 1 USDC<a href="https://stellar.expert/explorer/testnet/tx/a9dc49b2b6783b2b9ac554bea0451517933074eeadffbc78630009baabfcca36" rel="noopener">See the payment</a></p>
           </li>
         </ul>
-        <p class="aside">The attacker's balance was 0 USDC before and after. All of it runs with one command from the repository: pnpm demo:agent. Over MCP, a held payment simply stays unpaid: the owner cannot approve it there yet.</p>
+        <p class="aside">The attacker's balance was 0 USDC before and after. All of it runs with one command from the repository: pnpm demo:agent. The owner decides a held payment with a command; there is no page or notification for it yet.</p>
       </section>
 
       <section class="wrap wallets" id="wallets">
@@ -278,7 +288,7 @@
           <tr><td>Demo: an agent buys at an unmodified AgentPOS store</td><td><span class="dot on"></span>Allow, hold and block run on testnet</td></tr>
           <tr><td>Passkey as the owner's key</td><td><span class="dot draft"></span>Create, delegate and revoke run on testnet</td></tr>
           <tr><td>Fystack MPC wallet that pays only what a verdict allows</td><td><span class="dot on"></span>Paid on testnet</td></tr>
-          <tr><td>MCP evaluator that co-signs the payment it allowed, with a real agent connected</td><td><span class="dot on"></span>Bought and was stopped on testnet, on 2026-12-18</td></tr>
+          <tr><td>MCP evaluator that co-signs the payment it allowed and lets the owner approve or reject a held one, with a real agent connected</td><td><span class="dot on"></span>Bought and was stopped on testnet, on 2026-12-18</td></tr>
           <tr><td>Mainnet</td><td><span class="dot on"></span>Ran once with 6 USDC, on 2026-12-14</td></tr>
         </table>
         <p class="warn"><strong>Nothing here is audited.</strong> The specification is at v0 and will change. Do not use it with funds you cannot afford to lose.</p>

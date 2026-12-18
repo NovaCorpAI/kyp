@@ -59,6 +59,36 @@ Un `hold` y un `block` no reciben firma.
 [`examples/agent-mcp`](../../examples/agent-mcp/README.es.md) corre esto en testnet con un
 monedero, dos tiendas y un agente real.
 
+## Pagos retenidos
+
+Un pago sobre `reviewAbove` recibe un `hold` con `route: "human"` y un `ref`. Con
+`KYP_REVIEWS_FILE` definido, el revisor lo registra ahí y el dueño de la cuenta decide desde la
+máquina donde corre el revisor:
+
+```bash
+KYP_REVIEWS_FILE=reviews.json node src/main.ts reviews         # lo que está esperando
+KYP_REVIEWS_FILE=reviews.json node src/main.ts approve <ref>
+KYP_REVIEWS_FILE=reviews.json node src/main.ts reject <ref>
+```
+
+Después el agente vuelve a llamar a `kyp_check_payment` por el mismo pago con `review` igual a ese
+`ref`, y con una `authorization` nueva si la usa:
+
+| El dueño | La respuesta |
+|---|---|
+| no ha decidido | `hold`, el mismo `ref` |
+| aprobó | `allow` con `supersedes` (el hash del hold), atado y con la segunda firma como cualquier otro |
+| rechazó | `block` (`REVIEW_REJECTED`) con `supersedes` |
+
+Una aprobación cubre un pago, el que se retuvo: otro destinatario u otro monto se rechaza
+(`REVIEW_DIFFERS`), un segundo uso es un `block` (`REVIEW_ALREADY_USED`) y después de un día vence
+(`REVIEW_EXPIRED`). Todo lo demás sigue valiendo: un pago que la política, la oferta o la
+autorización bloquean sigue bloqueado, y la aprobación queda sin gastar.
+
+No hay una herramienta MCP que apruebe. La única puerta del agente es `kyp_check_payment`; si
+aprobar fuera una herramienta del mismo servidor, el agente podría aprobar sus propios pagos. Sin
+`KYP_REVIEWS_FILE` un hold es definitivo.
+
 ## La política
 
 Un archivo JSON. El `policyHash` del veredicto es el SHA-256 de su texto exacto.
@@ -83,9 +113,9 @@ que ignora: una regla ignorada sería una regla que nadie hace cumplir.
 
 - Solo nivel 0. No verifica quién es el que cobra (nivel 1) ni juzga si el pago sirve a la tarea
   (nivel 2). De `context` solo se registra su hash.
-- No tiene límites por período ni de velocidad: no guarda estado entre llamadas.
-- Un `hold` todavía no tiene salida: no hay una herramienta para registrar la decisión de la
-  persona y emitir el `allow` que lo reemplaza.
+- No tiene límites por período ni de velocidad.
+- No le avisa al dueño que hay un pago esperando ni tiene una página para decidir: el dueño corre
+  un comando. Las revisiones viven en un archivo JSON, lo que sirve para un solo proceso revisor.
 - Solo lee ofertas x402.
 - Firma junto al agente solo `transfer` en cuentas inteligentes de OpenZeppelin con un firmante
   Ed25519 del revisor y el digest `preimage-v1`. No retiene pagos en un depósito en garantía: el
@@ -95,6 +125,7 @@ que ignora: una regla ignorada sería una regla que nadie hace cumplir.
 
 ## Pruebas
 
-`pnpm test`: 32 pruebas. La política sola, la herramienta llamada desde un cliente MCP con cada
-veredicto comprobado por `verifyVerdict`, y el camino de la autorización: qué se firma, y cada
-forma en que una autorización se rechaza.
+`pnpm test`: 42 pruebas. La política sola, la herramienta llamada desde un cliente MCP con cada
+veredicto comprobado por `verifyVerdict`, el camino de la autorización (qué se firma, y cada forma
+en que una autorización se rechaza) y los pagos retenidos: aprobado, rechazado, usado dos veces,
+usado para otro pago, vencido, y dos preguntas que llegan juntas.

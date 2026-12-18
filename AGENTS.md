@@ -19,7 +19,7 @@ continues from `examples/testnet-probe/.state.demo.json`.
 
 ```bash
 pnpm typecheck
-pnpm test                  # 155 tests, no network
+pnpm test                  # 165 tests, no network
 cargo test -p kyp-policy   # needs Rust; on Windows: cargo +stable-x86_64-pc-windows-msvc
 ```
 
@@ -31,7 +31,7 @@ cargo test -p kyp-policy   # needs Rust; on Windows: cargo +stable-x86_64-pc-win
 | `packages/kyp` | Issuer and verifier (WebCrypto only) |
 | `contracts/kyp-policy` | Policy for OpenZeppelin smart accounts: evaluator co-signature and a USD cap priced by Reflector |
 | `apps/facilitator` | x402 facilitator that settles only payments carrying a valid verdict |
-| `apps/evaluator-mcp` | Evaluator as an MCP server, tool `kyp_check_payment`; co-signs smart account transfers |
+| `apps/evaluator-mcp` | Evaluator as an MCP server, tool `kyp_check_payment`; co-signs smart account transfers; holds the owner resolves with `approve` and `reject` |
 | `examples/agent-mcp` | An agent's wallet, two stores and that evaluator: `pnpm demo:agent` |
 | `apps/fystack-gate`, `apps/fystack-approver` | KYP in front of a Fystack custody wallet |
 | `apps/site` | Public site, owner console with a passkey, live test bench |

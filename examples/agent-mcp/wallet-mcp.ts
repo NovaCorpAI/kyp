@@ -44,10 +44,14 @@ server.registerTool(
   "wallet_pay",
   {
     title: "Pay a quote",
-    description: "Pays a quote from the owner's smart account. The wallet signs, brings the signed authorization to the owner's KYP evaluator and pays only if it comes back allowed. Returns paid, held (a person has to decide), blocked or refused, with a code.",
-    inputSchema: { quoteId: z.string(), context: z.string().optional().describe("The task this payment serves, in your own words") },
+    description: "Pays a quote from the owner's smart account. The wallet signs, brings the signed authorization to the owner's KYP evaluator and pays only if it comes back allowed. Returns paid, held (the owner has to decide; the answer carries a review reference), blocked or refused, with a code. You cannot approve a held payment: tell the owner, and pay again with that review reference only after the owner says it is decided.",
+    inputSchema: {
+      quoteId: z.string(),
+      context: z.string().optional().describe("The task this payment serves, in your own words"),
+      review: z.string().optional().describe("The review reference of an earlier held answer for this same quote"),
+    },
   },
-  async ({ quoteId, context }) => pay(quoteId, context).then(text, failed),
+  async ({ quoteId, context, review }) => pay(quoteId, context, review).then(text, failed),
 );
 
 server.registerTool(

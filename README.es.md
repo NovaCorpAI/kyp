@@ -78,15 +78,15 @@ especificación está en v0 y va a cambiar.
 | Verificador y emisor en TypeScript (`packages/kyp`) | 51 pruebas, incluidos todos los vectores |
 | Contrato de política Soroban (`contracts/kyp-policy`) | 23 pruebas unitarias; desplegado en testnet y mainnet |
 | Facilitador KYP (`apps/facilitator`) | Servicio x402 (`/verify`, `/settle`, `/supported`); 37 pruebas; liquidó en testnet y mainnet |
-| Revisor sobre MCP (`apps/evaluator-mcp`) | La herramienta `kyp_check_payment` sobre un archivo de política de nivel 0; ata el veredicto y agrega la segunda firma en transferencias de cuentas inteligentes; 32 pruebas; liquidó en testnet desde un agente real (`examples/agent-mcp`) |
+| Revisor sobre MCP (`apps/evaluator-mcp`) | La herramienta `kyp_check_payment` sobre un archivo de política de nivel 0; ata el veredicto y agrega la segunda firma en transferencias de cuentas inteligentes; registra los pagos retenidos para que el dueño los apruebe o rechace; 42 pruebas; liquidó en testnet desde un agente real (`examples/agent-mcp`) |
 | Consola del dueño y demo alojada (`apps/site`) | En vivo sobre testnet |
 
 Lo que falta:
 
 - No hay auditoría ni compilación verificable que ate el contrato desplegado a este código.
-- El revisor MCP es de nivel 0, no guarda estado y todavía no tiene una herramienta para resolver
-  un `hold`. Se conectó a un anfitrión de agentes, Claude Code, en testnet (2026-12-18); no se
-  probó con otro.
+- El revisor MCP es de nivel 0 y no tiene límites por período. El dueño resuelve un `hold` desde la
+  línea de comandos del revisor; todavía no hay una página ni un aviso para eso. Se conectó a un
+  anfitrión de agentes, Claude Code, en testnet (2026-12-18); no se probó con otro.
 - Pagos retenidos en la demo alojada: retener, liberar y devolver corrieron en el servicio en
   vivo sobre testnet (2026-12-14). Desde una cuenta creada con passkey se aprobó y liberó un pago
   retenido, y otro se rechazó y se devolvió (2026-12-15).
@@ -132,8 +132,9 @@ pnpm demo:agent --claude   # más un agente real: Claude Code sin interfaz
 ```
 
 El monedero de un agente llega al revisor del dueño por MCP y compra en una tienda x402 donde una
-publicación intenta desviar a los agentes de IA hacia la tienda de un atacante. Siete escenas:
-permitido, retenido, bloqueado, engañado, mintiéndole al revisor, y saltándoselo en cada tienda.
+publicación intenta desviar a los agentes de IA hacia la tienda de un atacante. Nueve escenas:
+permitido, bloqueado, retenido, aprobado por el dueño, rechazado por el dueño, engañado,
+mintiéndole al revisor, y saltándoselo en cada tienda.
 En las dos últimas la tienda y el facilitador del atacante no piden nada, y la cuenta inteligente
 igual se niega. Ver [`examples/agent-mcp`](examples/agent-mcp/README.es.md).
 

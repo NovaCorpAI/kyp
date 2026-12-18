@@ -117,6 +117,7 @@ Registered types in v0:
 | `policy.payee`   | 0     | Payee allow list, deny list, new payee rule                        |
 | `policy.category`| 0     | Category or purpose restrictions                                   |
 | `offer.match`    | 0     | Amount, asset and payee equal the payee's signed offer             |
+| `human.review`   | 0     | The operator approved (`pass`), rejected (`fail`) or has not yet decided (`flag`) a held payment |
 | `payee.verify`   | 1     | The payee is who it claims to be (domain, registry, reputation)    |
 | `intent.match`   | 2     | The payment serves the task the operator delegated                 |
 
@@ -235,6 +236,13 @@ the authorization the agent signed. The evaluator then checks that it authorizes
 payment described, sets `binding`, and returns the authorization with its signature added next to
 an `allow`. It adds no signature to a `hold` or a `block`, and none to an authorization that
 would stay valid after the verdict expires.
+
+After a `hold` with `route: "human"`, the agent may ask again for the same payment with `review`
+set to `hold.ref`. The answer is the operator's decision: a `hold` with the same `ref` while it is
+pending, an `allow` with `supersedes` once approved, a `block` with `supersedes` once rejected.
+An approval covers one payment: the evaluator MUST NOT issue a second `allow` for it. The
+operator's decision MUST reach the evaluator by a channel the agent cannot use; an evaluator MUST
+NOT expose approval as a tool of the server the agent calls.
 
 ### 7.2 x402 extension
 

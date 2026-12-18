@@ -24,6 +24,7 @@ const inputSchema = {
   rail: z.object({ protocol: z.string(), network: z.string() }).describe('How it would be paid, for example { "protocol": "x402", "network": "stellar:testnet" }'),
   offer: z.string().optional().describe("The payee's offer exactly as received, if there is one"),
   context: z.string().optional().describe("The task this payment serves, in the agent's words"),
+  review: z.string().optional().describe("The hold.ref of an earlier hold verdict for this same payment. Send it to learn what the account's owner decided: allow once approved, block once rejected, hold while pending."),
   authorization: z
     .object({
       entry: z.string().describe("Base64 XDR of the Soroban authorization entry, already signed by the agent"),
@@ -42,7 +43,7 @@ export function createEvaluatorServer(config: EvaluatorConfig): McpServer {
     {
       title: "KYP: check a payment before making it",
       description:
-        "Ask the account owner's evaluator whether a payment may be made. Returns a signed KYP verdict: allow (pay before it expires), hold (do not pay; a person decides) or block (do not pay). Call it before every payment and attach the verdict to the payment. This tool never moves money.",
+        "Ask the account owner's evaluator whether a payment may be made. Returns a signed KYP verdict: allow (pay before it expires), hold (do not pay; the account's owner decides, and you may ask again later with review set to hold.ref) or block (do not pay). Call it before every payment and attach the verdict to the payment. This tool never moves money.",
       inputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },

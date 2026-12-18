@@ -76,14 +76,15 @@ at v0 and will change.
 | TypeScript verifier and issuer (`packages/kyp`) | 51 tests, including every vector |
 | Soroban policy contract (`contracts/kyp-policy`) | 23 unit tests; deployed on testnet and mainnet |
 | KYP facilitator (`apps/facilitator`) | x402 service (`/verify`, `/settle`, `/supported`); 37 tests; settled on testnet and mainnet |
-| Evaluator over MCP (`apps/evaluator-mcp`) | The `kyp_check_payment` tool over a level 0 policy file; binds and co-signs smart account transfers; 32 tests; settled on testnet from a real agent (`examples/agent-mcp`) |
+| Evaluator over MCP (`apps/evaluator-mcp`) | The `kyp_check_payment` tool over a level 0 policy file; binds and co-signs smart account transfers; records held payments for the owner to approve or reject; 42 tests; settled on testnet from a real agent (`examples/agent-mcp`) |
 | Owner console and hosted demo (`apps/site`) | Live on testnet |
 
 Not done yet:
 
 - No audit and no verified build tying the deployed contract to this source.
-- The MCP evaluator is level 0, keeps no state, and has no tool yet to resolve a `hold`. One agent
-  host has been connected to it, Claude Code, on testnet (2026-12-18); no other host was tried.
+- The MCP evaluator is level 0 and has no per period limits. The owner resolves a `hold` from the
+  evaluator's command line; there is no page or notification for it yet. One agent host has been
+  connected to it, Claude Code, on testnet (2026-12-18); no other host was tried.
 - Held payments in the hosted demo: hold, release and refund ran on the live service on testnet
   (2026-12-14). From a passkey-created account, one held payment was approved and released
   and another was rejected and refunded (2026-12-15).
@@ -127,8 +128,9 @@ pnpm demo:agent --claude   # plus a real agent: Claude Code, headless
 ```
 
 An agent's wallet reaches the owner's evaluator over MCP and shops at an x402 store where one
-listing tries to redirect AI agents to an attacker's store. Seven scenes: allowed, held, blocked,
-fooled, lying to the evaluator, and skipping it at each store. In the last two the attacker's
+listing tries to redirect AI agents to an attacker's store. Nine scenes: allowed, blocked, held,
+approved by the owner, rejected by the owner, fooled, lying to the evaluator, and skipping it at
+each store. In the last two the attacker's
 store and facilitator ask for nothing, and the smart account still refuses. See
 [`examples/agent-mcp`](examples/agent-mcp/README.md).
 

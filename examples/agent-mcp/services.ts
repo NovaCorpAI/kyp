@@ -2,7 +2,7 @@
  * Starts the five services of the demo, each in its own process with only the
  * keys it needs. Used by run.ts; `node services.ts` keeps them up.
  */
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import { attackerWallet, ED25519_VERIFIER, evaluatorKey, here, loadState, LOCAL, NETWORK, policyText, PORTS, RPC_URL } from "./net.ts";
@@ -13,6 +13,11 @@ export interface Services {
   store: string;
   /** The attacker's wallet: it must end the demo as empty as it started. */
   attacker: string;
+  /**
+   * The owner decides a held payment, from the evaluator's command line: a
+   * process of its own, holding the reviews file and no key. The agent has no such door.
+   */
+  owner(decision: "approve" | "reject", ref: string): void;
 }
 
 async function waitFor(url: string, name: string): Promise<void> {
@@ -38,6 +43,14 @@ export async function startServices(onLine: (line: string) => void = () => {}): 
   const policyFile = here("./.state.policy.json");
   writeFileSync(seedFile, `${Buffer.from(Keypair.fromSecret(state.evaluator).rawSecretKey()).toString("base64")}\n`, { mode: 0o600 });
   writeFileSync(policyFile, policyText());
+  // Where the evaluator records the payments it holds for the owner. Each run starts with none.
+  const reviewsFile = here("./.state.reviews.json");
+  writeFileSync(reviewsFile, "[]\n", { mode: 0o600 });
+  const evaluatorMain = here("../../apps/evaluator-mcp/src/main.ts");
+  const owner = (decision: "approve" | "reject", ref: string): void => {
+    const done = spawnSync(process.execPath, [evaluatorMain, decision, ref], { env: { ...process.env, KYP_REVIEWS_FILE: reviewsFile, NODE_NO_WARNINGS: "1" }, encoding: "utf8" });
+    if (done.status !== 0) throw new Error(`the owner's ${decision} failed: ${done.stderr.trim()}`);
+  };
 
   const children: ChildProcess[] = [];
   const run = (file: string, env: Record<string, string>, args: string[] = []): void => {
@@ -50,7 +63,8 @@ export async function startServices(onLine: (line: string) => void = () => {}): 
   const stop = (): void => children.forEach((c) => c.kill());
   try {
     // The evaluator: the owner's side. It never sees the agent's key, and the agent never sees this one.
-    run(here("../../apps/evaluator-mcp/src/main.ts"), {
+    run(evaluatorMain, {
+      KYP_REVIEWS_FILE: reviewsFile,
       KYP_EVALUATOR_SEED_FILE: seedFile,
       KYP_POLICY_FILE: policyFile,
       KYP_EVALUATOR_ID: LOCAL.evaluator,
@@ -80,7 +94,7 @@ export async function startServices(onLine: (line: string) => void = () => {}): 
     stop();
     throw error;
   }
-  return { stop, store, attacker };
+  return { stop, store, attacker, owner };
 }
 
 if (process.argv[1] === here("services.ts")) {
