@@ -18,6 +18,10 @@ Nothing here is audited.
 | 7d | Evaluator over MCP: the `kyp_check_payment` tool, a declarative level 0 policy file (payers, rails, assets with cap and review threshold, payee allow list) and the `offer.match` check for x402 offers | `apps/evaluator-mcp` | `@modelcontextprotocol/sdk` 1.32, `zod`, `kyp-protocol` | `pnpm --filter @kyp/evaluator-mcp test` (21 tests, tool called through an MCP client); run as a process over Streamable HTTP and stdio. Not connected to an agent framework yet |
 | 8 | Deployment walk-through and read-only mainnet preflight | `examples/testnet-probe/probe.ts`, `preflight-mainnet.ts` | funded testnet account | `node probe.ts setup` on testnet; preflight reads mainnet without sending anything. The full sequence ran on mainnet on 2026-12-14 (two payments settled, three refusals, funds swept back); hashes in the probe README |
 | 9 | Multi-process demo harness: store, facilitator, evaluator and agent as separate processes | `examples/agent-store/launch.ts`, `demo.ts` | AgentPOS from npm, blocks 1 to 5 | `node demo.ts` and `node demo.ts --reject` on testnet |
+| 10 | Fystack client: signed requests (Ed25519), withdrawal request with an idempotency key, withdrawal status, typed errors with `Retry-After` | `apps/fystack-gate/src/fystack.ts` | `node:crypto`, a Fystack API key and its private key file | used by every Fystack run on the sandbox (Stellar testnet); no unit tests of its own |
+| 11 | Payment gate for a custody wallet: a process that holds the wallet credential and pays only what a valid verdict allows. Payee and amount are read from the signed verdict, the verdict hash is the idempotency key | `apps/fystack-gate` | block 1, block 10 (or any `WalletClient` with `request` and `status`) | `pnpm --filter @kyp/fystack-gate test` (15 tests). Run against the Fystack sandbox on 2026-12-17: one allow paid on Stellar testnet (tx `d594cff8…2c47`), hold, block, edited verdict and missing verdict refused. Each payment still needs a person's approval in the Fystack panel. XLM only, state in memory, no caller authentication |
+| 12 | Approver for a Fystack cosigner callback: approves a Stellar payment only when a verdict covers that exact transaction | `apps/fystack-approver` | block 1, `@stellar/stellar-sdk`, `node:crypto` (RS256) | `pnpm --filter @kyp/fystack-approver test` (20 tests). Linked to a real cosigner (v0.3.1) on 2026-12-17: signed pings verified and answered. It has not decided a real payment, because that cosigner version refuses Stellar transactions when the callback is on |
+| 13 | Read-only test bench: a function that questions public RPC and Horizon about contracts, an oracle price and transactions, and a page script that prints each answer and verifies a verdict in the browser | `apps/site/src/api/probe.ts`, `apps/site/src/bench/bench.ts` | `@stellar/stellar-sdk`, block 1, block 7d, `esbuild` | run on the public site on 2026-12-18: 11 of 11 checks answered as expected. Holds no key and sends no transaction |
 
 ## Reusing a block
 
@@ -39,6 +43,16 @@ Nothing here is audited.
    Or use the hosted console at `https://kyp.agentposhq.com/owner` (block 7b) and then
    `node adopt.ts <account> <rule id>` in `examples/owner-passkey`. A passkey belongs to the site it was
    created on, so an account made on one of the two consoles cannot be managed from the other.
+
+7. **Fystack gate (11).** `createGate({ trustedKeys, network, payer, walletId, assets, wallet })`
+   returns `pay(verdict)` and `status(id)`. Give the wallet credential to this process only; the
+   agent sends the verdict and nothing else. To put it in front of another custody API, write a
+   `WalletClient` for it and keep the rest.
+8. **Fystack approver (12).** `node src/main.ts keygen keys`, register the public key with the
+   cosigner, then run it with `KYP_TRUSTED_EVALUATORS`. It stays ready for the day the cosigner
+   accepts Stellar transactions with the callback on.
+9. **Test bench (13).** Change the contract ids and transaction hashes at the top of `probe.ts`
+   and the rows of the table in `template.html`. Keep the two lists equal.
 
 ## Steps that repeat in every deployment
 

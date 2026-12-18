@@ -184,6 +184,12 @@ footer p { margin: 0; }
   .exits, .how ol, .principles ul { grid-template-columns: 1fr; }
   .exit + .exit { border-left: 0; }
   .top nav a:not(.lang):not(.try) { display: none; }
+  .top { gap: 16px; }
+  .top nav { gap: 14px; align-items: center; text-align: right; }
+  .log { padding: 12px 14px; }
+  .log .line { grid-template-columns: 1.1em minmax(0, 1fr); }
+  .log time { display: none; }
+  .log .a { grid-column: 2; }
   .route { grid-template-columns: 1fr; padding: 22px 0 6px; box-shadow: 5px 5px 0 var(--ink); }
   .route li { padding: 0 18px 22px 52px; }
   .route li::before { left: 27px; right: auto; top: 0; bottom: 0; width: 2.5px; height: auto; }
