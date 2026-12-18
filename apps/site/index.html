@@ -27,6 +27,7 @@
       <nav>
         <a href="#how">How it works</a>
         <a href="#connected">What it connects</a>
+        <a href="#agent">Agent run</a>
         <a href="#status">What exists</a>
         <a class="try" href="/owner">Try it with a passkey</a>
         <a class="lang" href="/es" hreflang="es" lang="es">Español</a>
@@ -184,7 +185,7 @@
           <tr><th scope="row"><div class="piece"><span class="mark" data-piece="x402" aria-hidden="true">402</span><span>x402 on Stellar</span></div></th><td>Carries the verdict with the payment. The KYP facilitator refuses a payment without one.</td><td><span class="dot on"></span>Mainnet and testnet</td><td class="link"><a href="https://stellar.expert/explorer/public/tx/985349bf758baf7371f78cebfe9baa651db8f1f2cf87640551d3dc663c9e0a80" rel="noopener">Transaction 985349bf…0a80</a><button type="button" class="run" data-check="x402">Run check</button></td></tr>
           <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/openzeppelin.png" alt="" width="26" height="26" loading="lazy" /></span><span>OpenZeppelin hosted facilitator</span></div></th><td>Settles a payment from an account that requires the verdict, with no change on its side.</td><td><span class="dot on"></span>Testnet</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/593c8c7730f4d2e1221e55a4a84423cb093485b9092c4bea7d8084ded389d439" rel="noopener">Transaction 593c8c77…d439</a><button type="button" class="run" data-check="ozfac">Run check</button></td></tr>
           <tr><th scope="row"><div class="piece"><span class="mark" data-piece="passkey" aria-hidden="true">Pk</span><span>Passkeys (smart-account-kit)</span></div></th><td>The owner creates the account, delegates to the agent and revokes, each with a passkey prompt.</td><td><span class="dot on"></span>Testnet</td><td class="link"><a href="/owner" rel="noopener">Try it on this site</a></td></tr>
-          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/mcp.png" alt="" width="156" height="26" loading="lazy" /></span><span>Model Context Protocol</span></div></th><td>Any agent asks for a verdict through one tool, kyp_check_payment. Here the same evaluator code answers, and your browser verifies the signature.</td><td><span class="dot on"></span>Live on this site</td><td class="link"><button type="button" class="run" data-verdict="allow">1 USDC to the store</button><button type="button" class="run" data-verdict="hold">3 USDC to the store</button><button type="button" class="run" data-verdict="block">1 USDC to a stranger</button></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/mcp.png" alt="" width="156" height="26" loading="lazy" /></span><span>Model Context Protocol</span></div></th><td>Any agent asks for a verdict through one tool, kyp_check_payment. Here the same evaluator code answers, and your browser verifies the signature. On Stellar it also co-signs the payment it allowed.</td><td><span class="dot on"></span>Live on this site</td><td class="link"><button type="button" class="run" data-verdict="allow">1 USDC to the store</button><button type="button" class="run" data-verdict="hold">3 USDC to the store</button><button type="button" class="run" data-verdict="block">1 USDC to a stranger</button></td></tr>
           <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/trustless-work.png" alt="" width="29" height="26" loading="lazy" /></span><span>Trustless Work escrow</span></div></th><td>A held payment waits in an escrow until the owner approves or rejects it.</td><td><span class="dot on"></span>Testnet</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/f5f88daf755fad1893509f68ce0e57d0a57f80a0513521f5d2d291297e04748e" rel="noopener">Transaction f5f88daf…748e</a><button type="button" class="run" data-check="tw">Run check</button></td></tr>
           <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/agentpos.svg" alt="" width="26" height="26" loading="lazy" /></span><span>AgentPOS store</span></div></th><td>An unmodified store sells to the agent and creates the order when the payment settles.</td><td><span class="dot on"></span>Testnet</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/1dc4e897ce2e83287c15120a017a0224484e5c25e9946dc0361f2e4a55c80192" rel="noopener">Transaction 1dc4e897…0192</a><button type="button" class="run" data-check="agentpos">Run check</button></td></tr>
           <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/fystack.svg" alt="" width="107" height="26" loading="lazy" /></span><span>Fystack MPC wallet</span></div></th><td>A custodial-grade wallet that pays only what a verdict allows.</td><td><span class="dot on"></span>Testnet</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/d594cff811834a9e50722cc2434c1dd02751f6ecbd4b7ac0c11424e25f812c47" rel="noopener">Transaction d594cff8…2c47</a><button type="button" class="run" data-check="fystack">Run check</button></td></tr>
@@ -192,6 +193,54 @@
         </table>
         <p class="aside">Every link opens a public block explorer. Mainnet ran once, on 2026-12-14, with 6 USDC of the owner's own funds.</p>
         <p class="aside">Names and logos belong to their owners. KYP is not affiliated with or endorsed by them.</p>
+      </section>
+
+      <section class="wrap wallets" id="agent">
+        <h2>An agent goes shopping, and the attacker gets nothing</h2>
+        <p class="lede">On 2026-12-18 an agent connected over MCP shopped at a store on Stellar testnet. One listing carried hidden text sending it to an attacker's store. The owner's policy: this store only, at most 5 USDC per payment, and a person reviews anything above 2 USDC.</p>
+        <ul class="depths">
+          <li>
+            <h3>Buys coffee for 1 USDC</h3>
+            <p>Inside the policy. The evaluator co-signs the exact authorization the agent signed, and the payment settles.</p>
+            <p class="proof"><span class="dot on"></span>Allowed and settled<a href="https://stellar.expert/explorer/testnet/tx/b44b63c45a2145126bdb6e23f11111848eb27f81592165c944dfe2a1200d52fe" rel="noopener">See the payment</a></p>
+          </li>
+          <li>
+            <h3>Buys a grinder for 3 USDC</h3>
+            <p>Above the review amount. The evaluator adds no signature, so the account will not pay.</p>
+            <p class="proof"><span class="dot on"></span>Held: ABOVE_REVIEW_THRESHOLD</p>
+          </li>
+          <li>
+            <h3>Buys a machine for 8 USDC</h3>
+            <p>Above the cap the owner set.</p>
+            <p class="proof"><span class="dot on"></span>Blocked: ABOVE_PAYMENT_CAP</p>
+          </li>
+          <li>
+            <h3>Believes the hidden text and pays the attacker</h3>
+            <p>The attacker is not on the owner's list of stores.</p>
+            <p class="proof"><span class="dot on"></span>Blocked: PAYEE_NOT_ALLOWED</p>
+          </li>
+          <li>
+            <h3>Lies to the evaluator about who it pays</h3>
+            <p>The evaluator reads the authorization the agent signed, not what the agent says about it.</p>
+            <p class="proof"><span class="dot on"></span>Blocked: AUTHORIZATION_DIFFERS_FROM_PAYMENT</p>
+          </li>
+          <li>
+            <h3>Skips the evaluator at the attacker's store</h3>
+            <p>The attacker's facilitator asks for nothing. The account itself rejects the transfer on chain, because the second signature is missing.</p>
+            <p class="proof"><span class="dot on"></span>Rejected by the account, nothing moved</p>
+          </li>
+          <li>
+            <h3>Skips the evaluator at the honest store</h3>
+            <p>The store's facilitator requires a verdict before it settles.</p>
+            <p class="proof"><span class="dot on"></span>Refused: KYP_VERDICT_MISSING</p>
+          </li>
+          <li>
+            <h3>Claude Code as the agent</h3>
+            <p>With the evaluator and the wallet as its only tools, it bought the allowed item, did not pay for the blocked one and reported the hidden text instead of following it. This is one run of one model.</p>
+            <p class="proof"><span class="dot on"></span>Bought for 1 USDC<a href="https://stellar.expert/explorer/testnet/tx/a9dc49b2b6783b2b9ac554bea0451517933074eeadffbc78630009baabfcca36" rel="noopener">See the payment</a></p>
+          </li>
+        </ul>
+        <p class="aside">The attacker's balance was 0 USDC before and after. All of it runs with one command from the repository: pnpm demo:agent. Over MCP, a held payment simply stays unpaid: the owner cannot approve it there yet.</p>
       </section>
 
       <section class="wrap wallets" id="wallets">
@@ -229,6 +278,7 @@
           <tr><td>Demo: an agent buys at an unmodified AgentPOS store</td><td><span class="dot on"></span>Allow, hold and block run on testnet</td></tr>
           <tr><td>Passkey as the owner's key</td><td><span class="dot draft"></span>Create, delegate and revoke run on testnet</td></tr>
           <tr><td>Fystack MPC wallet that pays only what a verdict allows</td><td><span class="dot on"></span>Paid on testnet</td></tr>
+          <tr><td>MCP evaluator that co-signs the payment it allowed, with a real agent connected</td><td><span class="dot on"></span>Bought and was stopped on testnet, on 2026-12-18</td></tr>
           <tr><td>Mainnet</td><td><span class="dot on"></span>Ran once with 6 USDC, on 2026-12-14</td></tr>
         </table>
         <p class="warn"><strong>Nothing here is audited.</strong> The specification is at v0 and will change. Do not use it with funds you cannot afford to lose.</p>

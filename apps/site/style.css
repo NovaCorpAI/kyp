@@ -160,7 +160,7 @@ h3 { margin: 0 0 6px; }
 .depths li:last-child { border-bottom: 0; }
 .depths h3 { font: 700 20px/1.25 var(--display); margin: 0; }
 .depths p { margin: 0; }
-.proof { font-weight: 500; }
+.proof { font-weight: 500; overflow-wrap: anywhere; }
 .proof a { display: block; margin-top: 4px; font: 400 13px/1.6 var(--mono); color: var(--soft); }
 .aside { margin: 18px 0 0; color: var(--soft); font-size: 15.5px; }
 
