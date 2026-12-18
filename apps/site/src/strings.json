@@ -16,10 +16,11 @@
     "nav": {
       "how": "How it works",
       "status": "What exists",
-      "owner": "Try it with a passkey"
+      "owner": "Try it with a passkey",
+      "connected": "What it connects"
     },
     "hero": {
-      "state": "Working draft, Stellar testnet, not audited",
+      "state": "Working draft, run on Stellar mainnet and testnet, not audited",
       "h1": "A signed verdict before an AI agent pays.",
       "lede": "KYP, Know Your Payment, is an open protocol. An independent evaluator looks at one exact payment and signs allow, hold or block. Without that signature the payment does not go through.",
       "kya": "Know Your Agent tells you who the agent is. KYP tells you whether this payment should happen."
@@ -140,10 +141,12 @@
       "v7": "Allow, hold and block run on testnet",
       "r8": "Passkey as the owner's key",
       "v8": "Create, delegate and revoke run on testnet",
-      "r9": "Mainnet",
-      "v9": "Not deployed",
+      "r9": "Fystack MPC wallet that pays only what a verdict allows",
+      "v9": "Paid on testnet",
       "warnStrong": "Nothing here is audited.",
-      "warn": "The specification is at v0 and will change. Do not use it with funds you cannot afford to lose."
+      "warn": "The specification is at v0 and will change. Do not use it with funds you cannot afford to lose.",
+      "r10": "Mainnet",
+      "v10": "Ran once with 6 USDC, on 2026-12-14"
     },
     "pr": {
       "h2": "What KYP will not do",
@@ -280,7 +283,155 @@
         "note": "In this demo a test key kept in this browser signs your decision. A wallet would ask for your passkey."
       }
     },
-    "ownerHref": "/owner"
+    "ownerHref": "/owner",
+    "fy": {
+      "h2": "The same verdict in front of a Fystack wallet",
+      "lede": "Fystack is MPC wallet infrastructure with Stellar support. KYP was connected to it at three depths on Stellar testnet. Each one stops more than the one before.",
+      "a": {
+        "t": "In the agent",
+        "p": "The agent asks KYP and calls Fystack only on allow. An agent that skips the check can still pay.",
+        "s": "Paid on testnet",
+        "tx": "Transaction 6783…3b7a"
+      },
+      "b": {
+        "t": "In a gate that holds the credential",
+        "p": "The agent has no Fystack credential. It hands the verdict to a gate, and the gate asks the wallet for exactly the payee and amount the verdict names. A verdict edited after signing is refused.",
+        "s": "Paid on testnet",
+        "tx": "Transaction d594…2c47"
+      },
+      "c": {
+        "t": "In the wallet's own signature",
+        "p": "A cosigner that holds one share of the key asks KYP before it signs. The server is built and was linked to a real Fystack cosigner, which does not sign Stellar payments with its approval callback on yet.",
+        "s": "Built, waiting on the cosigner"
+      },
+      "note": "All three ran in Fystack's sandbox. A person still approved each withdrawal in Fystack."
+    },
+    "cx": {
+      "h2": "Everything a payment touches, and the proof that it ran",
+      "lede": "KYP is not a closed product. It plugs into pieces of the Stellar ecosystem that already exist. This is the route of one payment and what is connected at each stop.",
+      "s1": {
+        "t": "The owner sets the rule",
+        "p": "A passkey creates the account and gives the agent one capped permission.",
+        "a": "Passkeys",
+        "b": "OpenZeppelin smart account"
+      },
+      "s2": {
+        "t": "The agent asks",
+        "p": "Before paying, it calls an evaluator it does not control.",
+        "a": "MCP tool kyp_check_payment"
+      },
+      "s3": {
+        "t": "The verdict travels",
+        "p": "It rides with the payment as an x402 extension.",
+        "a": "x402 on Stellar",
+        "b": "OpenZeppelin facilitator"
+      },
+      "s4": {
+        "t": "The wallet demands it",
+        "p": "A smart account refuses the transfer on chain. An MPC wallet pays through a gate that demands the verdict.",
+        "a": "Soroban policy contract",
+        "b": "Reflector price feed",
+        "c": "Fystack MPC wallet"
+      },
+      "s5": {
+        "t": "The money lands",
+        "p": "In one of three places.",
+        "a": "AgentPOS store",
+        "b": "Trustless Work escrow",
+        "c": "nowhere"
+      },
+      "th": {
+        "n": "Connected piece",
+        "d": "What it does for the payment",
+        "w": "Where it ran",
+        "l": "Check it yourself"
+      },
+      "soroban": {
+        "n": "Stellar smart contracts (Soroban)",
+        "d": "The policy contract that requires the evaluator's signature on every transfer.",
+        "w": "Mainnet and testnet",
+        "l": "Contract CDV4TB…QB2F"
+      },
+      "oz": {
+        "n": "OpenZeppelin smart accounts",
+        "d": "The owner's account and the agent's capped rule.",
+        "w": "Mainnet and testnet",
+        "l": "Account CCWQOV…47TD"
+      },
+      "reflector": {
+        "n": "Reflector oracle",
+        "d": "Prices the payment in USD, so the owner's cap holds in any asset.",
+        "w": "Mainnet and testnet",
+        "l": "Feed CAFJZQ…4DLN"
+      },
+      "x402": {
+        "n": "x402 on Stellar",
+        "d": "Carries the verdict with the payment. The KYP facilitator refuses a payment without one.",
+        "w": "Mainnet and testnet",
+        "l": "Transaction 985349bf…0a80"
+      },
+      "ozfac": {
+        "n": "OpenZeppelin hosted facilitator",
+        "d": "Settles a payment from an account that requires the verdict, with no change on its side.",
+        "w": "Testnet",
+        "l": "Transaction 593c8c77…d439"
+      },
+      "passkey": {
+        "n": "Passkeys (smart-account-kit)",
+        "d": "The owner creates the account, delegates to the agent and revokes, each with a passkey prompt.",
+        "w": "Testnet",
+        "l": "Try it on this site"
+      },
+      "mcp": {
+        "n": "Model Context Protocol",
+        "d": "Any agent asks for a verdict through one tool, kyp_check_payment. Here the same evaluator code answers, and your browser verifies the signature.",
+        "w": "Live on this site"
+      },
+      "tw": {
+        "n": "Trustless Work escrow",
+        "d": "A held payment waits in an escrow until the owner approves or rejects it.",
+        "w": "Testnet",
+        "l": "Transaction f5f88daf…748e"
+      },
+      "agentpos": {
+        "n": "AgentPOS store",
+        "d": "An unmodified store sells to the agent and creates the order when the payment settles.",
+        "w": "Testnet",
+        "l": "Transaction 1dc4e897…0192"
+      },
+      "fystack": {
+        "n": "Fystack MPC wallet",
+        "d": "A custodial-grade wallet that pays only what a verdict allows.",
+        "w": "Testnet",
+        "l": "Transaction d594cff8…2c47"
+      },
+      "note": "Every link opens a public block explorer. Mainnet ran once, on 2026-12-14, with 6 USDC of the owner's own funds.",
+      "marks": "Names and logos belong to their owners. KYP is not affiliated with or endorsed by them."
+    },
+    "bench": {
+      "intro": "Do not take the table on trust. Each button asks the public network right now and prints the answer under its row.",
+      "all": "Run every check",
+      "run": "Run check",
+      "v": {
+        "allow": "1 USDC to the store",
+        "hold": "3 USDC to the store",
+        "block": "1 USDC to a stranger"
+      },
+      "js": {
+        "run": "Run check",
+        "again": "Run again",
+        "running": "Asking…",
+        "summary": "{ok} of {n} checks answered as expected",
+        "unreachable": "The check service did not answer. Use the explorer link in this row instead.",
+        "askEvaluator": "Ask the evaluator for a verdict",
+        "verifyHere": "Verify the signature in this browser (WebCrypto, Ed25519)",
+        "verified": "Hash and signature valid, payment authorized",
+        "refusedAsExpected": "Signature valid, and the verifier refuses to pay",
+        "tamper": "Edit the amount to ten times more and verify again",
+        "tamperRefused": "Edited copy refused",
+        "tamperAccepted": "The edited copy was accepted, which must never happen"
+      }
+    }
   },
   "es": {
     "lang": "es",
@@ -299,10 +450,11 @@
     "nav": {
       "how": "Cómo funciona",
       "status": "Qué existe",
-      "owner": "Pruébalo con una passkey"
+      "owner": "Pruébalo con una passkey",
+      "connected": "Qué conecta"
     },
     "hero": {
-      "state": "Borrador de trabajo, Stellar testnet, sin auditar",
+      "state": "Borrador de trabajo, corrió en Stellar mainnet y testnet, sin auditar",
       "h1": "Un veredicto firmado antes de que un agente de IA pague.",
       "lede": "KYP, Know Your Payment, es un protocolo abierto. Un evaluador independiente mira un pago exacto y firma allow (permitir), hold (retener) o block (bloquear). Sin esa firma el pago no pasa.",
       "kya": "Know Your Agent dice quién es el agente. KYP dice si este pago debe ocurrir."
@@ -423,10 +575,12 @@
       "v7": "Permitir, retener y bloquear corren en testnet",
       "r8": "Passkey como llave del dueño",
       "v8": "Crear, delegar y revocar corren en testnet",
-      "r9": "Mainnet",
-      "v9": "Sin desplegar",
+      "r9": "Billetera MPC de Fystack que paga solo lo que un veredicto permite",
+      "v9": "Pagó en testnet",
       "warnStrong": "Nada de esto está auditado.",
-      "warn": "La especificación está en v0 y va a cambiar. No lo uses con fondos que no puedas perder."
+      "warn": "La especificación está en v0 y va a cambiar. No lo uses con fondos que no puedas perder.",
+      "r10": "Mainnet",
+      "v10": "Corrió una vez con 6 USDC, el 2026-12-14"
     },
     "pr": {
       "h2": "Lo que KYP no va a hacer",
@@ -563,6 +717,154 @@
         "note": "En esta demo, una llave de prueba guardada en este navegador firma tu decisión. Una billetera te pediría la passkey."
       }
     },
-    "ownerHref": "/es/owner"
+    "ownerHref": "/es/owner",
+    "fy": {
+      "h2": "El mismo veredicto delante de una billetera Fystack",
+      "lede": "Fystack es infraestructura de billeteras MPC con soporte para Stellar. KYP se conectó a ella a tres profundidades en la testnet de Stellar. Cada una detiene más que la anterior.",
+      "a": {
+        "t": "En el agente",
+        "p": "El agente le pregunta a KYP y llama a Fystack solo con allow. Un agente que se salta la revisión igual puede pagar.",
+        "s": "Pagó en testnet",
+        "tx": "Transacción 6783…3b7a"
+      },
+      "b": {
+        "t": "En una compuerta que guarda la credencial",
+        "p": "El agente no tiene credencial de Fystack. Le entrega el veredicto a una compuerta, y la compuerta le pide a la billetera exactamente el destinatario y el monto que el veredicto nombra. Un veredicto editado después de firmado se rechaza.",
+        "s": "Pagó en testnet",
+        "tx": "Transacción d594…2c47"
+      },
+      "c": {
+        "t": "En la firma de la propia billetera",
+        "p": "Un cofirmante que guarda una parte de la llave le pregunta a KYP antes de firmar. El servidor está construido y se enlazó con un cofirmante real de Fystack, que todavía no firma pagos de Stellar con su llamada de aprobación activada.",
+        "s": "Construido, a la espera del cofirmante"
+      },
+      "note": "Las tres corrieron en el sandbox de Fystack. Una persona igual aprobó cada retiro en Fystack."
+    },
+    "cx": {
+      "h2": "Todo lo que toca un pago, y la prueba de que corrió",
+      "lede": "KYP no es un producto cerrado. Se conecta a piezas del ecosistema Stellar que ya existen. Esta es la ruta de un pago y qué está conectado en cada parada.",
+      "s1": {
+        "t": "El dueño pone la regla",
+        "p": "Una passkey crea la cuenta y le da al agente un solo permiso con tope.",
+        "a": "Passkeys",
+        "b": "Cuenta inteligente OpenZeppelin"
+      },
+      "s2": {
+        "t": "El agente pregunta",
+        "p": "Antes de pagar, llama a un evaluador que no controla.",
+        "a": "Herramienta MCP kyp_check_payment"
+      },
+      "s3": {
+        "t": "El veredicto viaja",
+        "p": "Va con el pago como una extensión de x402.",
+        "a": "x402 en Stellar",
+        "b": "Facilitador de OpenZeppelin"
+      },
+      "s4": {
+        "t": "La billetera lo exige",
+        "p": "Una cuenta inteligente rechaza la transferencia en la cadena. Una billetera MPC paga a través de una compuerta que exige el veredicto.",
+        "a": "Contrato de política Soroban",
+        "b": "Precios de Reflector",
+        "c": "Billetera MPC Fystack"
+      },
+      "s5": {
+        "t": "El dinero llega",
+        "p": "A uno de tres lugares.",
+        "a": "Tienda AgentPOS",
+        "b": "Escrow de Trustless Work",
+        "c": "a ninguna parte"
+      },
+      "th": {
+        "n": "Pieza conectada",
+        "d": "Qué hace por el pago",
+        "w": "Dónde corrió",
+        "l": "Compruébalo tú"
+      },
+      "soroban": {
+        "n": "Contratos inteligentes de Stellar (Soroban)",
+        "d": "El contrato de política que exige la firma del evaluador en cada transferencia.",
+        "w": "Mainnet y testnet",
+        "l": "Contrato CDV4TB…QB2F"
+      },
+      "oz": {
+        "n": "Cuentas inteligentes de OpenZeppelin",
+        "d": "La cuenta del dueño y la regla con tope del agente.",
+        "w": "Mainnet y testnet",
+        "l": "Cuenta CCWQOV…47TD"
+      },
+      "reflector": {
+        "n": "Oráculo Reflector",
+        "d": "Valora el pago en USD, para que el tope del dueño valga en cualquier activo.",
+        "w": "Mainnet y testnet",
+        "l": "Feed CAFJZQ…4DLN"
+      },
+      "x402": {
+        "n": "x402 en Stellar",
+        "d": "Lleva el veredicto con el pago. El facilitador de KYP rechaza un pago que no lo trae.",
+        "w": "Mainnet y testnet",
+        "l": "Transacción 985349bf…0a80"
+      },
+      "ozfac": {
+        "n": "Facilitador alojado de OpenZeppelin",
+        "d": "Liquida un pago de una cuenta que exige el veredicto, sin cambios de su lado.",
+        "w": "Testnet",
+        "l": "Transacción 593c8c77…d439"
+      },
+      "passkey": {
+        "n": "Passkeys (smart-account-kit)",
+        "d": "El dueño crea la cuenta, delega en el agente y revoca, cada paso con su passkey.",
+        "w": "Testnet",
+        "l": "Pruébalo en este sitio"
+      },
+      "mcp": {
+        "n": "Model Context Protocol",
+        "d": "Cualquier agente pide un veredicto con una sola herramienta, kyp_check_payment. Aquí responde el mismo código del evaluador, y tu navegador verifica la firma.",
+        "w": "En vivo en este sitio"
+      },
+      "tw": {
+        "n": "Escrow de Trustless Work",
+        "d": "Un pago retenido espera en un escrow hasta que el dueño lo aprueba o lo rechaza.",
+        "w": "Testnet",
+        "l": "Transacción f5f88daf…748e"
+      },
+      "agentpos": {
+        "n": "Tienda AgentPOS",
+        "d": "Una tienda sin modificar le vende al agente y crea la orden cuando el pago se liquida.",
+        "w": "Testnet",
+        "l": "Transacción 1dc4e897…0192"
+      },
+      "fystack": {
+        "n": "Billetera MPC de Fystack",
+        "d": "Una billetera de nivel custodia que paga solo lo que un veredicto permite.",
+        "w": "Testnet",
+        "l": "Transacción d594cff8…2c47"
+      },
+      "note": "Cada enlace abre un explorador público de bloques. Mainnet corrió una vez, el 2026-12-14, con 6 USDC de fondos del propio dueño.",
+      "marks": "Los nombres y logos pertenecen a sus dueños. KYP no está afiliado ni respaldado por ellos."
+    },
+    "bench": {
+      "intro": "No hay que creerle a la tabla. Cada botón le pregunta a la red pública en este momento y escribe la respuesta debajo de su fila.",
+      "all": "Correr todas las pruebas",
+      "run": "Correr prueba",
+      "v": {
+        "allow": "1 USDC a la tienda",
+        "hold": "3 USDC a la tienda",
+        "block": "1 USDC a un desconocido"
+      },
+      "js": {
+        "run": "Correr prueba",
+        "again": "Correr de nuevo",
+        "running": "Preguntando…",
+        "summary": "{ok} de {n} pruebas respondieron lo esperado",
+        "unreachable": "El servicio de pruebas no respondió. Usa el enlace al explorador de esta fila.",
+        "askEvaluator": "Pedirle un veredicto al evaluador",
+        "verifyHere": "Verificar la firma en este navegador (WebCrypto, Ed25519)",
+        "verified": "Hash y firma válidos, pago autorizado",
+        "refusedAsExpected": "Firma válida, y el verificador se niega a pagar",
+        "tamper": "Editar el monto a diez veces más y verificar de nuevo",
+        "tamperRefused": "Copia editada rechazada",
+        "tamperAccepted": "La copia editada fue aceptada, y eso nunca debe pasar"
+      }
+    }
   }
 }

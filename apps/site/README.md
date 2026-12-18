@@ -6,6 +6,33 @@ commit the output. Vercel serves the folder as is. `app.js` drives the hero demo
 illustration that runs in the browser and sends nothing. Every claim in the "What exists today" table must match the
 repository's README before a deploy.
 
+## Test bench (`/api/probe`, `bench.js`)
+
+The "connected pieces" section of the landing page has a button per piece. Each one asks
+`/api/probe` (source in `src/api/probe.ts`) to question the public network right now, and prints
+the steps under its row:
+
+- Contracts: reads the instance from a mainnet Soroban RPC and compares its WASM hash.
+- Reflector: simulates `lastprice` on the mainnet feed. Nothing is sent.
+- Transactions: reads the transaction and its operations from Horizon.
+- Verdicts: runs the evaluator's `checkPayment` on one of three payments, signed with a key made
+  for that request. `bench.js` (source in `src/bench/bench.ts`) then runs the real `verifyVerdict`
+  in the visitor's browser, and again on a copy with the amount edited.
+
+The function holds no key, needs no environment variable and sends no transaction. It limits
+requests per address. The contract ids and transaction hashes it checks are constants at the top
+of `probe.ts`: keep them equal to the ones linked in `src/template.html`.
+
+## Logos (`logos/`)
+
+The table of connected pieces shows each project's own logo, unaltered, as downloaded on
+2026-12-18: Stellar from the logo pack on `stellar.org/brand-resources`, Fystack and Trustless Work
+from their sites, Model Context Protocol and OpenZeppelin from their GitHub organizations. They are
+their owners' trademarks, used only to name what KYP connects to; the page says so and states that
+KYP is not affiliated with them. Stellar's brand policy asks for both. Reflector and x402 publish
+no logo file that was found, and the FIDO passkey icon has terms this use may not meet, so those
+rows carry a text badge. Remove a logo if its owner asks.
+
 ## Owner console (`/owner`, `/es/owner`)
 
 A page where a visitor creates a testnet smart account with a passkey, gives the demo agent one

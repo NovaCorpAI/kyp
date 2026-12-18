@@ -26,6 +26,7 @@
       </a>
       <nav>
         <a href="#how">How it works</a>
+        <a href="#connected">What it connects</a>
         <a href="#status">What exists</a>
         <a class="try" href="/owner">Try it with a passkey</a>
         <a class="lang" href="/es" hreflang="es" lang="es">Español</a>
@@ -37,7 +38,7 @@
         <svg class="guilloche" aria-hidden="true" viewBox="0 0 1200 520" preserveAspectRatio="none"><g id="waves"></g></svg>
         <div class="wrap hero-grid">
           <div class="pitch">
-            <p class="state">Working draft, Stellar testnet, not audited</p>
+            <p class="state">Working draft, run on Stellar mainnet and testnet, not audited</p>
             <h1>A signed verdict before an AI agent pays.</h1>
             <p class="lede">KYP, Know Your Payment, is an open protocol. An independent evaluator looks at one exact payment and signs allow, hold or block. Without that signature the payment does not go through.</p>
             <p class="kya">Know Your Agent tells you who the agent is. KYP tells you whether this payment should happen.</p>
@@ -133,6 +134,89 @@
         </div>
       </section>
 
+      <section class="wrap connected" id="connected">
+        <h2>Everything a payment touches, and the proof that it ran</h2>
+        <p class="lede">KYP is not a closed product. It plugs into pieces of the Stellar ecosystem that already exist. This is the route of one payment and what is connected at each stop.</p>
+        <ol class="route">
+          <li>
+            <h3>The owner sets the rule</h3>
+            <p>A passkey creates the account and gives the agent one capped permission.</p>
+            <span class="plug">Passkeys</span>
+            <span class="plug">OpenZeppelin smart account</span>
+          </li>
+          <li>
+            <h3>The agent asks</h3>
+            <p>Before paying, it calls an evaluator it does not control.</p>
+            <span class="plug">MCP tool kyp_check_payment</span>
+          </li>
+          <li>
+            <h3>The verdict travels</h3>
+            <p>It rides with the payment as an x402 extension.</p>
+            <span class="plug">x402 on Stellar</span>
+            <span class="plug">OpenZeppelin facilitator</span>
+          </li>
+          <li>
+            <h3>The wallet demands it</h3>
+            <p>A smart account refuses the transfer on chain. An MPC wallet pays through a gate that demands the verdict.</p>
+            <span class="plug">Soroban policy contract</span>
+            <span class="plug">Reflector price feed</span>
+            <span class="plug">Fystack MPC wallet</span>
+          </li>
+          <li>
+            <h3>The money lands</h3>
+            <p>In one of three places.</p>
+            <span class="plug allow"><b>allow</b> AgentPOS store</span>
+            <span class="plug hold"><b>hold</b> Trustless Work escrow</span>
+            <span class="plug block"><b>block</b> nowhere</span>
+          </li>
+        </ol>
+        <div class="bench-bar">
+          <p>Do not take the table on trust. Each button asks the public network right now and prints the answer under its row.</p>
+          <button type="button" class="go" id="bench-all">Run every check</button>
+          <p id="bench-sum" aria-live="polite"></p>
+        </div>
+        <table class="proofs">
+          <thead><tr><th scope="col">Connected piece</th><th scope="col">What it does for the payment</th><th scope="col">Where it ran</th><th scope="col">Check it yourself</th></tr></thead>
+          <tbody>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/stellar.png" alt="" width="104" height="26" loading="lazy" /></span><span>Stellar smart contracts (Soroban)</span></div></th><td>The policy contract that requires the evaluator's signature on every transfer.</td><td><span class="dot on"></span>Mainnet and testnet</td><td class="link"><a href="https://stellar.expert/explorer/public/contract/CDV4TBUAMTG62VGGDPWLDH23YNHU5RSIEMTM46XWQMO2WGOOEOLQQB2F" rel="noopener">Contract CDV4TB…QB2F</a><button type="button" class="run" data-check="soroban">Run check</button></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/openzeppelin.png" alt="" width="26" height="26" loading="lazy" /></span><span>OpenZeppelin smart accounts</span></div></th><td>The owner's account and the agent's capped rule.</td><td><span class="dot on"></span>Mainnet and testnet</td><td class="link"><a href="https://stellar.expert/explorer/public/contract/CCWQOVMC64DN742I3UQQWBWUSA4MTWSAAIU2PCVWP2ECOI6JLYO647TD" rel="noopener">Account CCWQOV…47TD</a><button type="button" class="run" data-check="oz">Run check</button></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark" data-piece="reflector" aria-hidden="true">Re</span><span>Reflector oracle</span></div></th><td>Prices the payment in USD, so the owner's cap holds in any asset.</td><td><span class="dot on"></span>Mainnet and testnet</td><td class="link"><a href="https://stellar.expert/explorer/public/contract/CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN" rel="noopener">Feed CAFJZQ…4DLN</a><button type="button" class="run" data-check="reflector">Run check</button></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark" data-piece="x402" aria-hidden="true">402</span><span>x402 on Stellar</span></div></th><td>Carries the verdict with the payment. The KYP facilitator refuses a payment without one.</td><td><span class="dot on"></span>Mainnet and testnet</td><td class="link"><a href="https://stellar.expert/explorer/public/tx/985349bf758baf7371f78cebfe9baa651db8f1f2cf87640551d3dc663c9e0a80" rel="noopener">Transaction 985349bf…0a80</a><button type="button" class="run" data-check="x402">Run check</button></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/openzeppelin.png" alt="" width="26" height="26" loading="lazy" /></span><span>OpenZeppelin hosted facilitator</span></div></th><td>Settles a payment from an account that requires the verdict, with no change on its side.</td><td><span class="dot on"></span>Testnet</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/593c8c7730f4d2e1221e55a4a84423cb093485b9092c4bea7d8084ded389d439" rel="noopener">Transaction 593c8c77…d439</a><button type="button" class="run" data-check="ozfac">Run check</button></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark" data-piece="passkey" aria-hidden="true">Pk</span><span>Passkeys (smart-account-kit)</span></div></th><td>The owner creates the account, delegates to the agent and revokes, each with a passkey prompt.</td><td><span class="dot on"></span>Testnet</td><td class="link"><a href="/owner" rel="noopener">Try it on this site</a></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/mcp.png" alt="" width="156" height="26" loading="lazy" /></span><span>Model Context Protocol</span></div></th><td>Any agent asks for a verdict through one tool, kyp_check_payment. Here the same evaluator code answers, and your browser verifies the signature.</td><td><span class="dot on"></span>Live on this site</td><td class="link"><button type="button" class="run" data-verdict="allow">1 USDC to the store</button><button type="button" class="run" data-verdict="hold">3 USDC to the store</button><button type="button" class="run" data-verdict="block">1 USDC to a stranger</button></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/trustless-work.png" alt="" width="29" height="26" loading="lazy" /></span><span>Trustless Work escrow</span></div></th><td>A held payment waits in an escrow until the owner approves or rejects it.</td><td><span class="dot on"></span>Testnet</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/f5f88daf755fad1893509f68ce0e57d0a57f80a0513521f5d2d291297e04748e" rel="noopener">Transaction f5f88daf…748e</a><button type="button" class="run" data-check="tw">Run check</button></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/agentpos.svg" alt="" width="26" height="26" loading="lazy" /></span><span>AgentPOS store</span></div></th><td>An unmodified store sells to the agent and creates the order when the payment settles.</td><td><span class="dot on"></span>Testnet</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/1dc4e897ce2e83287c15120a017a0224484e5c25e9946dc0361f2e4a55c80192" rel="noopener">Transaction 1dc4e897…0192</a><button type="button" class="run" data-check="agentpos">Run check</button></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/fystack.svg" alt="" width="107" height="26" loading="lazy" /></span><span>Fystack MPC wallet</span></div></th><td>A custodial-grade wallet that pays only what a verdict allows.</td><td><span class="dot on"></span>Testnet</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/d594cff811834a9e50722cc2434c1dd02751f6ecbd4b7ac0c11424e25f812c47" rel="noopener">Transaction d594cff8…2c47</a><button type="button" class="run" data-check="fystack">Run check</button></td></tr>
+          </tbody>
+        </table>
+        <p class="aside">Every link opens a public block explorer. Mainnet ran once, on 2026-12-14, with 6 USDC of the owner's own funds.</p>
+        <p class="aside">Names and logos belong to their owners. KYP is not affiliated with or endorsed by them.</p>
+      </section>
+
+      <section class="wrap wallets" id="wallets">
+        <h2>The same verdict in front of a Fystack wallet</h2>
+        <p class="lede">Fystack is MPC wallet infrastructure with Stellar support. KYP was connected to it at three depths on Stellar testnet. Each one stops more than the one before.</p>
+        <ul class="depths">
+          <li>
+            <h3>In the agent</h3>
+            <p>The agent asks KYP and calls Fystack only on allow. An agent that skips the check can still pay.</p>
+            <p class="proof"><span class="dot on"></span>Paid on testnet<a href="https://stellar.expert/explorer/testnet/tx/6783630616b3a3fabee1396d709d8eb2545d44e8158dff87bb7e461271343b7a" rel="noopener">Transaction 6783…3b7a</a></p>
+          </li>
+          <li>
+            <h3>In a gate that holds the credential</h3>
+            <p>The agent has no Fystack credential. It hands the verdict to a gate, and the gate asks the wallet for exactly the payee and amount the verdict names. A verdict edited after signing is refused.</p>
+            <p class="proof"><span class="dot on"></span>Paid on testnet<a href="https://stellar.expert/explorer/testnet/tx/d594cff811834a9e50722cc2434c1dd02751f6ecbd4b7ac0c11424e25f812c47" rel="noopener">Transaction d594…2c47</a></p>
+          </li>
+          <li>
+            <h3>In the wallet's own signature</h3>
+            <p>A cosigner that holds one share of the key asks KYP before it signs. The server is built and was linked to a real Fystack cosigner, which does not sign Stellar payments with its approval callback on yet.</p>
+            <p class="proof"><span class="dot draft"></span>Built, waiting on the cosigner</p>
+          </li>
+        </ul>
+        <p class="aside">All three ran in Fystack's sandbox. A person still approved each withdrawal in Fystack.</p>
+      </section>
+
       <section class="wrap status" id="status">
         <h2>What exists today</h2>
         <table>
@@ -144,7 +228,8 @@
           <tr><td>Held payments through a Trustless Work escrow</td><td><span class="dot on"></span>Approve and reject run on testnet</td></tr>
           <tr><td>Demo: an agent buys at an unmodified AgentPOS store</td><td><span class="dot on"></span>Allow, hold and block run on testnet</td></tr>
           <tr><td>Passkey as the owner's key</td><td><span class="dot draft"></span>Create, delegate and revoke run on testnet</td></tr>
-          <tr><td>Mainnet</td><td><span class="dot off"></span>Not deployed</td></tr>
+          <tr><td>Fystack MPC wallet that pays only what a verdict allows</td><td><span class="dot on"></span>Paid on testnet</td></tr>
+          <tr><td>Mainnet</td><td><span class="dot on"></span>Ran once with 6 USDC, on 2026-12-14</td></tr>
         </table>
         <p class="warn"><strong>Nothing here is audited.</strong> The specification is at v0 and will change. Do not use it with funds you cannot afford to lose.</p>
       </section>
@@ -168,5 +253,7 @@
 
     <script type="application/json" id="kyp-demo">{"labels":{"pass":"pass","review":"needs review","fail":"fail"},"checks":{"limits":"Within the owner's limits","payee":"Payee is a known store","offer":"Amount matches the quote"},"allow":{"payee":"Café Faro, known store","quoted":"1.50 USDC","asked":"1.50 USDC","checks":["pass","pass","pass"],"sub":"signed","result":"Allowed. The payment settles like any x402 payment."},"hold":{"payee":"Café Faro, known store","quoted":"4.00 USDC","asked":"4.00 USDC","checks":["review","pass","pass"],"sub":"owner decides","result":"Held. The money waits in an escrow until the owner approves or rejects."},"block":{"payee":"Café Faro, known store","quoted":"1.50 USDC","asked":"4.80 USDC","checks":["pass","pass","fail"],"sub":"nothing signed","result":"Blocked. The store asked for more than it quoted, so no funds move."}}</script>
     <script src="/app.js" defer></script>
+    <script type="application/json" id="kyp-bench">{"run":"Run check","again":"Run again","running":"Asking…","summary":"{ok} of {n} checks answered as expected","unreachable":"The check service did not answer. Use the explorer link in this row instead.","askEvaluator":"Ask the evaluator for a verdict","verifyHere":"Verify the signature in this browser (WebCrypto, Ed25519)","verified":"Hash and signature valid, payment authorized","refusedAsExpected":"Signature valid, and the verifier refuses to pay","tamper":"Edit the amount to ten times more and verify again","tamperRefused":"Edited copy refused","tamperAccepted":"The edited copy was accepted, which must never happen"}</script>
+    <script type="module" src="/bench.js"></script>
   </body>
 </html>

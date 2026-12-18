@@ -20,7 +20,7 @@ function lookup(tree, path) {
 const embed = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
 
 function render(template, tree) {
-  const json = { demoJson: embed(tree.demoData), ownerJson: embed(tree.owner.js) };
+  const json = { demoJson: embed(tree.demoData), ownerJson: embed(tree.owner.js), benchJson: embed(tree.bench.js) };
   return template.replace(/\{\{([\w.]+)\}\}/g, (_, path) => json[path] ?? escapeHtml(lookup(tree, path)));
 }
 

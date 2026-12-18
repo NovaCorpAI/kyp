@@ -22,8 +22,23 @@ const result = await build({
 const bytes = Object.values(result.metafile.outputs)[0].bytes;
 console.log(`bundled owner.js (${Math.round(bytes / 1024)} kB)`);
 
+// The test bench of the landing page: the real verifier, run in the visitor's browser.
+const bench = await build({
+  entryPoints: [here("src/bench/bench.ts")],
+  outfile: here("bench.js"),
+  bundle: true,
+  format: "esm",
+  platform: "browser",
+  target: "es2022",
+  minify: true,
+  legalComments: "none",
+  metafile: true,
+  logLevel: "warning",
+});
+console.log(`bundled bench.js (${Math.round(Object.values(bench.metafile.outputs)[0].bytes / 1024)} kB)`);
+
 // Each function is self-contained: the host installs nothing.
-for (const name of ["agent", "evaluator", "store", "escrow"]) {
+for (const name of ["agent", "evaluator", "store", "escrow", "probe"]) {
   const fn = await build({
     entryPoints: [here(`src/api/${name}.ts`)],
     outfile: here(`api/${name}.js`),
