@@ -47,8 +47,9 @@ CI runs the Node tests, the type check and the contract tests on every push.
 
 A self-review by the author, assisted by an AI model, on 2026-12-18, of
 `contracts/kyp-policy/src/lib.rs` (324 lines) against the recurring failure classes of Soroban
-contracts. It is not an audit and does not replace one. No static analyzer and no dependency
-advisory scan has been run yet; both are listed under "Not done".
+contracts. It is not an audit and does not replace one. The linter and the dependency
+advisory scan were run and are reported below; Scout, the static analyzer for Soroban, has not
+produced a result yet and is listed under "Not done".
 
 | Class | Finding |
 | ----- | ------- |
@@ -62,6 +63,28 @@ advisory scan has been run yet; both are listed under "Not done".
 | Cross-contract calls | Two read-only calls to the oracle (`lastprice`, `decimals`). The oracle is chosen by the owner at installation. The host forbids reentrancy, and `enforce` writes no state besides the TTL. |
 | Events | `enforce` emits none on purpose: x402 facilitators reject a payment whose simulation shows any event besides the token transfer (`enforce_emits_no_events`). `install`, `set_cap` and `uninstall` emit. |
 | Funds | The contract never holds funds and has no function that moves any. |
+
+### Tools run on 2026-12-18
+
+| Tool | Result |
+| ---- | ------ |
+| `cargo clippy -p kyp-policy --all-targets -- -D warnings` | Clean: no warnings. |
+| `cargo audit` 0.23.0 over `Cargo.lock` | 2 vulnerabilities and 11 warnings, all in dependencies. Read below before trusting the count either way. |
+| `pnpm audit --prod` | 3 moderate advisories, all for `css-what` below 8.1.0. It arrives through `@agentpos/site` and its page scanner, which only the example stores in `examples/` use. The verifier, the evaluator, the facilitator and the Fystack apps do not depend on it. |
+
+What `cargo audit` reported, and whether it reaches the contract that is deployed
+(`cargo tree -p kyp-policy -e normal --target wasm32v1-none`):
+
+| Advisory | Crate | In the deployed contract? |
+| -------- | ----- | ------------------------- |
+| RUSTSEC-2026-0387, timing variability | `crypto-bigint` 0.5.5 | No. It comes with the Soroban test host, used only by `cargo test`. |
+| RUSTSEC-2026-0620, arithmetic bug in the AVX-512 backend | `curve25519-dalek` 4.1.3 | No. Same: test host only. |
+| RUSTSEC-2026-0543 and RUSTSEC-2024-0436, unmaintained | `chrono`, `paste` | No. Test host and build time only. |
+| RUSTSEC-2026-0574 to 0582, unsound (nine) | `heapless` 0.8.0 | Yes, through `soroban-sdk` 28 and `stellar-strkey` 0.0.16, which use its `String` and `Vec`. The nine advisories are about `Deque`, `IndexMap`, `Spsc`, the Treiber stack, `SortedLinkedList` and `FindMutView`, none of which that code uses. The fix is an upstream upgrade to `heapless` 0.9.4, not available to this repository. |
+
+So nothing reported is known to be reachable from the contract, and the two vulnerabilities
+are in code that never runs on chain. That is the author's reading of the dependency tree, not
+a guarantee.
 
 ### Known limits
 
@@ -86,8 +109,7 @@ Each one is pinned by a test so that a change in behaviour is noticed.
 ## Not done
 
 - An audit by a third party. None is scheduled or funded.
-- A static analyzer over the contract (for example Scout) and a dependency advisory scan
-  (`cargo audit`, `pnpm audit`).
+- A result from Scout, the static analyzer for Soroban contracts.
 - Fuzzing or property tests of the USD valuation.
 - A build of the deployed contract that anyone can reproduce and match to this source (SEP-55).
 - A review of the evaluator's HTTP surface by anyone other than the author.

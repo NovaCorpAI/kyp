@@ -49,8 +49,9 @@ en cada push.
 
 Una revisión propia del autor, asistida por un modelo de IA, hecha el 2026-12-18 sobre
 `contracts/kyp-policy/src/lib.rs` (324 líneas), contra las clases de falla que se repiten en
-contratos de Soroban. No es una auditoría y no la reemplaza. Todavía no se ha corrido un
-analizador estático ni un escaneo de avisos de dependencias: ambos están en "Lo que falta".
+contratos de Soroban. No es una auditoría y no la reemplaza. El linter y el escaneo de avisos de
+dependencias se corrieron y se informan más abajo; Scout, el analizador estático para Soroban,
+todavía no entrega un resultado y está en "Lo que falta".
 
 | Clase | Hallazgo |
 | ----- | -------- |
@@ -64,6 +65,28 @@ analizador estático ni un escaneo de avisos de dependencias: ambos están en "L
 | Llamadas entre contratos | Dos llamadas de solo lectura al oráculo (`lastprice`, `decimals`). El oráculo lo elige el dueño al instalar. El host impide la reentrada y `enforce` no escribe estado aparte de la vigencia. |
 | Eventos | `enforce` no emite ninguno, a propósito: los facilitadores x402 rechazan un pago cuya simulación muestra cualquier evento aparte de la transferencia del token (`enforce_emits_no_events`). `install`, `set_cap` y `uninstall` sí emiten. |
 | Fondos | El contrato nunca guarda fondos y no tiene ninguna función que los mueva. |
+
+### Herramientas corridas el 2026-12-18
+
+| Herramienta | Resultado |
+| ----------- | --------- |
+| `cargo clippy -p kyp-policy --all-targets -- -D warnings` | Limpio: sin advertencias. |
+| `cargo audit` 0.23.0 sobre `Cargo.lock` | 2 vulnerabilidades y 11 advertencias, todas en dependencias. Lee lo que sigue antes de confiar en ese número, para bien o para mal. |
+| `pnpm audit --prod` | 3 avisos moderados, todos de `css-what` bajo 8.1.0. Llega por `@agentpos/site` y su lector de páginas, que solo usan las tiendas de ejemplo en `examples/`. El verificador, el evaluador, el facilitador y las apps de Fystack no dependen de él. |
+
+Lo que informó `cargo audit` y si llega al contrato desplegado
+(`cargo tree -p kyp-policy -e normal --target wasm32v1-none`):
+
+| Aviso | Paquete | ¿Está en el contrato desplegado? |
+| ----- | ------- | -------------------------------- |
+| RUSTSEC-2026-0387, variación de tiempos | `crypto-bigint` 0.5.5 | No. Viene con el host de pruebas de Soroban, que solo usa `cargo test`. |
+| RUSTSEC-2026-0620, error aritmético en el backend AVX-512 | `curve25519-dalek` 4.1.3 | No. Lo mismo: solo el host de pruebas. |
+| RUSTSEC-2026-0543 y RUSTSEC-2024-0436, sin mantención | `chrono`, `paste` | No. Solo host de pruebas y tiempo de compilación. |
+| RUSTSEC-2026-0574 a 0582, no sólido (nueve) | `heapless` 0.8.0 | Sí, a través de `soroban-sdk` 28 y `stellar-strkey` 0.0.16, que usan su `String` y su `Vec`. Los nueve avisos tratan de `Deque`, `IndexMap`, `Spsc`, la pila de Treiber, `SortedLinkedList` y `FindMutView`, y ese código no usa ninguno. La corrección es una actualización aguas arriba a `heapless` 0.9.4, que este repositorio no puede hacer. |
+
+Entonces, nada de lo informado se sabe alcanzable desde el contrato, y las dos vulnerabilidades
+están en código que nunca corre en cadena. Esa es la lectura del autor sobre el árbol de
+dependencias, no una garantía.
 
 ### Límites conocidos
 
@@ -90,8 +113,7 @@ Cada uno queda fijado por una prueba, para que un cambio de comportamiento se no
 ## Lo que falta
 
 - Una auditoría de un tercero. No hay ninguna agendada ni financiada.
-- Un analizador estático sobre el contrato (por ejemplo Scout) y un escaneo de avisos de
-  dependencias (`cargo audit`, `pnpm audit`).
+- Un resultado de Scout, el analizador estático para contratos de Soroban.
 - Fuzzing o pruebas de propiedades de la valoración en USD.
 - Una compilación del contrato desplegado que cualquiera pueda reproducir y calzar con este
   código (SEP-55).
