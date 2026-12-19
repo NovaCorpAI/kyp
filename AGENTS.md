@@ -19,8 +19,9 @@ continues from `examples/testnet-probe/.state.demo.json`.
 
 ```bash
 pnpm typecheck
-pnpm test                  # 206 tests, no network
+pnpm test                  # 218 tests, no network
 pnpm conformance           # the vectors against the reference verifier; --cmd "<command>" for another one
+pnpm conformance:python    # the same vectors against implementations/python (Python 3 + cryptography)
 cargo test -p kyp-policy   # needs Rust; on Windows: cargo +stable-x86_64-pc-windows-msvc
 ```
 
@@ -29,6 +30,7 @@ cargo test -p kyp-policy   # needs Rust; on Windows: cargo +stable-x86_64-pc-win
 | Path | What |
 | ---- | ---- |
 | `spec/kyp-v0.md`, `spec/schema/`, `vectors/` | The verdict format, its JSON Schema and its conformance vectors |
+| `implementations/python/` | A second verifier, written from the specification alone. Keep it independent: settle a disagreement in the spec first, then in each implementation |
 | `SECURITY.md` | Threat model, the contract's self-review and its known limits |
 | `packages/kyp` | Issuer and verifier (WebCrypto only) |
 | `contracts/kyp-policy` | Policy for OpenZeppelin smart accounts: evaluator co-signature and a USD cap priced by Reflector |

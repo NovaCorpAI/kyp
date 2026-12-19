@@ -1,6 +1,6 @@
 # KYP: Know Your Payment
 
-**Version:** `kyp-verdict-0` · **Status:** working draft, reference implementation unaudited · **Date:** 2026-12-10
+**Version:** `kyp-verdict-0` · **Status:** working draft, reference implementation unaudited · **Date:** 2026-12-19
 
 KYP specifies a signed verdict that an independent evaluator issues **before** an AI agent pays,
 and the rules by which a wallet, a merchant, a facilitator or a smart contract checks that verdict.
@@ -89,6 +89,12 @@ was handed, not from a field the issuer chose.
 | `hold`       | no       | Required when `decision` is `hold` (4.2)                                        |
 | `supersedes` | no       | `hash` of an earlier `hold` verdict this one resolves                           |
 
+A body carries these fields and no others: a verifier rejects a verdict with a field it does not
+know, in the envelope, the body or any object inside it. Timestamps are written exactly as
+`YYYY-MM-DDThh:mm:ssZ`, with an optional fraction of one to nine digits, uppercase `T` and `Z` and
+no numeric offset; they MUST name a date that exists, and `expiresAt` MUST be later than
+`issuedAt`. `id` is at least 22 characters of `A-Z a-z 0-9 _ -` and is unique per evaluator key.
+
 ### 4.2 Decisions
 
 | Decision | Meaning for a relying party                                                         |
@@ -107,7 +113,7 @@ or unverifiable verdict as `block`.
 ### 4.3 Checks
 
 Each entry is `{ "type": "<name>", "result": "pass" | "flag" | "fail", "code"?: "<machine code>" }`.
-`code` is REQUIRED when `result` is not `pass`.
+`code` is REQUIRED when `result` is not `pass`. A type MUST NOT appear twice in one verdict.
 
 Registered types in v0:
 
@@ -135,6 +141,12 @@ signature = Sign( "kyp-verdict-0" ‖ LF ‖ hash )     base64
 ```
 
 The version prefix domain separates the signature from any other message the key might sign.
+
+The signed message is the UTF-8 bytes of the literal text `kyp-verdict-0`, one byte `0x0A`, then
+the 64 ASCII characters of `hash` as written in the envelope: the hexadecimal text, not the 32 raw
+bytes of the digest. `signature` and `evaluator.key` are base64 with the standard alphabet and
+padding (RFC 4648, section 4). A signature or a key that does not decode, or decodes to the wrong
+length, fails step 3 of section 6 like any other signature that does not verify.
 
 ### 4.5 Evaluator
 
@@ -164,7 +176,8 @@ networks by rounding.
 ### 4.8 Offer binding
 
 When the payee publishes a signed offer or payment demand (an x402 `PaymentRequired`, a signed
-quote, a cart with a hash), `offerHash` MUST be the SHA-256 of that document as received, and the
+quote, a cart with a hash), `offerHash` MUST be the SHA-256, in lowercase hex, of the bytes of that
+document as received, with no parsing or canonicalization in between, and the
 `offer.match` check MUST be present. This is what stops a price that changes between quote and
 payment, which is where most of the loss from genuine merchants comes from.
 
@@ -186,21 +199,33 @@ A relying party MUST, in order:
 1. Recompute `hash` from `body` and compare.
 2. Check `v` is a version it supports.
 3. Check the evaluator key is one it trusts (4.5), then verify `signature`.
-4. Check the current time is before `expiresAt`, allowing at most 60 seconds of clock skew.
-5. Check `payer`, `payee.account`, `amount` and `rail` equal the payment actually presented.
-6. If it holds the payee's offer, check `offerHash`.
-7. Check `level` meets its minimum.
-8. Act on `decision` as in 4.2.
-9. Reject a verdict `id` it has already seen settle.
+4. Check the time, allowing 60 seconds of clock skew. With `now` the verifier's clock, the
+   verdict is not yet valid when `issuedAt` is later than `now` + 60 s, and has expired when `now`
+   is at or after `expiresAt` + 60 s.
+5. Stop on a `block`, and on a `hold` with `route: "human"`: neither authorizes anything, whatever
+   payment it is shown with.
+6. Check `payer`, the destination, `amount` and `rail` equal the payment actually presented.
+7. If it holds the payee's offer, check `offerHash`. A verdict without `offerHash` fails this step.
+8. Check `level` meets its minimum.
+9. Reject a verdict it has already seen settle, identified by evaluator key and `id`.
 
-Any failure is treated as `block` and SHOULD be reported with a machine readable code.
+The first step that fails decides the result. Any failure is treated as `block` and SHOULD be
+reported with a machine readable code. A verdict that passes every step authorizes the payment
+described, to the destination of step 6, and nothing else.
 
-Before step 1 a verifier rejects a verdict that is malformed (4.1) or inconsistent with itself:
-an `allow` that lists a failed check, a `level` without the checks section 5 requires, an
-`offerHash` without `offer.match`, a `hold` decision without `hold` or the reverse.
+Before step 1 a verifier rejects a verdict that is malformed, and then one that is inconsistent
+with itself. Malformed is everything sections 4.1 to 4.7 state about a field on its own or about
+the shape of the verdict: a missing, unknown or wrongly typed field, a timestamp that is not one,
+`expiresAt` not later than `issuedAt`, a check type listed twice, a check that is not `pass` and
+carries no `code`, an escrow hold without `hold.account`. Inconsistent is exactly these four: an
+`allow` that lists a failed check, a `level` of 1 or 2 without `payee.verify`, or of 2 without
+`intent.match`, an `offerHash` without `offer.match`, a `hold` decision without `hold` or the
+reverse. A `v` the verifier does not implement is neither: it is reported at step 2.
 
-Under a `hold` with `route: "escrow"`, step 5 compares the presented destination with
-`hold.account` instead of `payee.account`. A `hold` with `route: "human"` authorizes nothing.
+In step 6 the destination is `payee.account`, or `hold.account` under a `hold` with
+`route: "escrow"`. Equal means the same text for accounts, `asset`, `rail.protocol` and
+`rail.network`, the same integer for `amount.value` and the same `decimals`: a verifier never
+rescales an amount to compare it. `payee.domain` is not compared.
 
 ### 6.1 Codes
 
@@ -214,23 +239,44 @@ Under a `hold` with `route: "escrow"`, step 5 compares the presented destination
 | `KYP_BAD_SIGNATURE`       | 3    | The signature does not verify                        |
 | `KYP_NOT_YET_VALID`       | 4    | `issuedAt` is in the future beyond the skew          |
 | `KYP_EXPIRED`             | 4    | Past `expiresAt` beyond the skew                     |
-| `KYP_PAYMENT_MISMATCH`    | 5    | Payer, destination, amount, asset or rail differs    |
-| `KYP_OFFER_MISMATCH`      | 6    | The offer held does not hash to `offerHash`          |
-| `KYP_LEVEL_TOO_LOW`       | 7    | Below the relying party's minimum level              |
-| `KYP_BLOCKED`             | 8    | The decision is `block`                              |
-| `KYP_HOLD_PENDING`        | 8    | Held for a human; no superseding `allow` yet         |
+| `KYP_BLOCKED`             | 5    | The decision is `block`                              |
+| `KYP_HOLD_PENDING`        | 5    | Held for a human. Only a later `allow` that supersedes it authorizes |
+| `KYP_PAYMENT_MISMATCH`    | 6    | Payer, destination, amount, asset or rail differs    |
+| `KYP_OFFER_MISMATCH`      | 7    | The offer held does not hash to `offerHash`          |
+| `KYP_LEVEL_TOO_LOW`       | 8    | Below the relying party's minimum level              |
 | `KYP_REPLAYED`            | 9    | The verdict id has already settled                   |
 
 The vectors in `/vectors` fix the expected code for each case. `pnpm conformance` runs them
 against the reference verifier, and `pnpm conformance -- --cmd "<command>"` against any other
-implementation: the command gets one JSON request on stdin and answers on stdout
-(`packages/kyp/scripts/conformance.ts` states the two request kinds). An implementation conforms
-to v0 when every vector passes.
+implementation. The command is started once per vector, reads one JSON request on stdin and
+writes one JSON answer on stdout:
+
+```
+{ "kind": "canonicalize", "input": <any JSON> }
+  -> { "canonical": "<RFC 8785 text>", "sha256": "<lowercase hex of its UTF-8 bytes>" }
+
+{ "kind": "verify", "verdict": <any JSON>, "context": {
+    "now": "<RFC 3339 time to verify at>",
+    "trustedKeys": ["<base64 evaluator key>"],
+    "payment": { "payer": "<account>", "payee": "<destination account>",
+                 "amount": { "value", "asset", "decimals" }, "rail": { "protocol", "network" } },
+    "minLevel"?: 0 | 1 | 2,
+    "offer"?: "<the offer held, as the text that was received>",
+    "settledIds"?: ["<id of a verdict that already settled>"] } }
+  -> { "ok": true, "decision": "allow" | "hold", "destination": "<account>" }
+  or { "ok": false, "code": "KYP_…" }
+```
+
+An implementation conforms to v0 when every vector passes. Two do today: the reference verifier
+in TypeScript (`packages/kyp`) and a second one in Python (`implementations/python`), written
+from this document without sight of the first or of the vectors.
 
 `spec/schema/kyp-verdict-0.schema.json` is a JSON Schema (draft 2020-12) of the envelope and body
 in section 4, with the consistency rules above that a schema can state. It is a convenience for
 tooling and never a substitute for this section: a verdict that passes the schema is well formed,
-not valid.
+not valid. Three rules of 4.1 and 4.3 compare two fields or need a calendar, and a schema cannot
+state them: `expiresAt` later than `issuedAt`, no check type twice, a date that exists. The schema
+also fixes `v` to this version, where a verifier reports another `v` at step 2.
 
 ## 7. Transports and enforcement
 

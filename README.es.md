@@ -74,7 +74,7 @@ especificación está en v0 y va a cambiar.
 | Pieza | Estado |
 | ----- | ------ |
 | Especificación v0 (`spec/kyp-v0.md`) | Borrador |
-| Vectores de conformidad (`vectors/`) | 29 casos |
+| Vectores de conformidad (`vectors/`) | 35 casos, que pasan dos implementaciones |
 | Verificador y emisor en TypeScript (`packages/kyp`) | 51 pruebas, incluidos todos los vectores |
 | Contrato de política Soroban (`contracts/kyp-policy`) | 23 pruebas unitarias; desplegado en testnet y mainnet |
 | Facilitador KYP (`apps/facilitator`) | Servicio x402 (`/verify`, `/settle`, `/supported`); 37 pruebas; liquidó en testnet y mainnet |
@@ -117,6 +117,7 @@ consola del dueño con passkey y la demo alojada en testnet.
 | 12-18 | El dueño aprueba o rechaza un pago retenido y el agente recibe el veredicto que lo reemplaza | `apps/evaluator-mcp/src/reviews.ts` |
 | 12-18 | Una página local para esas decisiones y un webhook cuando un pago queda retenido | `apps/evaluator-mcp/src/owner.ts` |
 | 12-18 | JSON Schema del veredicto, un comando de conformidad para otras implementaciones y una tabla de amenazas en la especificación | `spec/schema`, `packages/kyp/scripts/conformance.ts`, `spec/kyp-v0.md` sección 9.1 |
+| 12-19 | Un segundo verificador, en Python, escrito solo desde la especificación. Pasó 32 de 33 vectores en su primera corrida; las diferencias que dejó a la vista se resolvieron en la especificación y se agregaron seis vectores | `implementations/python`, `spec/kyp-v0.md`, `vectors/` |
 | 12-18 | Revisión propia del contrato de política, con sus límites conocidos fijados por pruebas | `SECURITY.es.md`, `contracts/kyp-policy/src/test.rs` |
 
 ## Cómo correrlo
@@ -174,6 +175,7 @@ El resto de las pruebas:
 ```bash
 pnpm test                  # verificador contra los vectores, facilitador, evaluador MCP, gate y aprobador de Fystack
 pnpm conformance           # los vectores contra el verificador de referencia; --cmd "<comando>" para otra implementación
+pnpm conformance:python    # los mismos vectores contra el verificador en Python (requiere Python 3 y el paquete cryptography)
 cargo test -p kyp-policy   # en Windows usa la cadena MSVC: cargo +stable-x86_64-pc-windows-msvc
 ```
 

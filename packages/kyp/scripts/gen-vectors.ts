@@ -136,7 +136,7 @@ export async function buildVectors(): Promise<unknown> {
   });
   add({
     name: "expired",
-    description: "Presented more than 60 seconds after expiresAt.",
+    description: "Presented exactly 60 seconds after expiresAt: the skew ends there, and the verdict has expired.",
     verdict: allow,
     context: { ...ctx, now: "2026-12-10T15:11:00Z" },
     expect: { ok: false, code: "KYP_EXPIRED" },
@@ -287,6 +287,45 @@ export async function buildVectors(): Promise<unknown> {
     context: ctx,
     expect: { ok: false, code: "KYP_HOLD_PENDING" },
   });
+  const blocked = await signVerdict(
+    {
+      ...base,
+      id: id(8),
+      decision: "block",
+      checks: [{ type: "policy.limits", result: "fail", code: "OVER_LIMIT" }, base.checks[2]!],
+    },
+    seed,
+  );
+  add({
+    name: "block-for-another-payment",
+    description: "A block shown with a payment it does not describe is still reported as a block (6, step 5).",
+    verdict: blocked,
+    context: { ...ctx, payment: { ...payment, payee: ESCROW } },
+    expect: { ok: false, code: "KYP_BLOCKED" },
+  });
+  add({
+    name: "block-below-minimum-level",
+    description: "A block below the relying party's minimum level is still reported as a block.",
+    verdict: blocked,
+    context: { ...ctx, minLevel: 2 },
+    expect: { ok: false, code: "KYP_BLOCKED" },
+  });
+  add({
+    name: "hold-human-for-another-payment",
+    description: "A hold waiting for a human authorizes nothing, whatever payment it is shown with.",
+    verdict: await signVerdict(
+      {
+        ...base,
+        id: id(9),
+        decision: "hold",
+        checks: [{ type: "policy.limits", result: "flag", code: "ABOVE_REVIEW_THRESHOLD" }, base.checks[2]!],
+        hold: { route: "human", ref: "approval-0002" },
+      },
+      seed,
+    ),
+    context: { ...ctx, payment: { ...payment, payee: ESCROW } },
+    expect: { ok: false, code: "KYP_HOLD_PENDING" },
+  });
   add({
     name: "replayed",
     description: "The verdict id has already settled a payment.",
@@ -334,6 +373,27 @@ export async function buildVectors(): Promise<unknown> {
     description: "A verdict that lists no checks says nothing and is rejected.",
     verdict: await rawSign({ ...noOfferBody, checks: [] }),
     context: ctx,
+    expect: { ok: false, code: "KYP_MALFORMED" },
+  });
+  add({
+    name: "expires-not-after-issued",
+    description: "expiresAt equal to issuedAt: a verdict with no validity window is not a verdict.",
+    verdict: await rawSign({ ...base, id: id(10), expiresAt: base.issuedAt }),
+    context: ctx,
+    expect: { ok: false, code: "KYP_MALFORMED" },
+  });
+  add({
+    name: "duplicate-check-type",
+    description: "The same check type listed twice: which result counts would be the reader's guess.",
+    verdict: await rawSign({ ...base, id: id(11), checks: [...base.checks, { type: "policy.limits", result: "pass" }] }),
+    context: ctx,
+    expect: { ok: false, code: "KYP_MALFORMED" },
+  });
+  add({
+    name: "impossible-date",
+    description: "issuedAt on 30 February. Well formed text, but not a moment in time.",
+    verdict: await rawSign({ ...base, id: id(12), issuedAt: "2026-02-30T15:00:00Z", expiresAt: "2026-03-02T15:10:00Z" }),
+    context: { ...ctx, now: "2026-03-02T15:05:00Z" },
     expect: { ok: false, code: "KYP_MALFORMED" },
   });
   add({

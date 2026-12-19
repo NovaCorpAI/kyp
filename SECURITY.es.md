@@ -37,7 +37,7 @@ La misma sección lista lo que v0 no resuelve.
 
 | Pieza | Evidencia | Cómo correrlo |
 | ----- | --------- | ------------- |
-| Formato del veredicto y verificador (`packages/kyp`) | 29 vectores de verificación y 4 de canonicalización con resultado esperado fijo; el JSON Schema coincide con el verificador en todos los vectores | `pnpm conformance`, `pnpm --filter kyp-protocol test` |
+| Formato del veredicto y verificador (`packages/kyp`) | 35 vectores de verificación y 4 de canonicalización con resultado esperado fijo, que pasan el verificador de referencia y un segundo en Python escrito solo desde la especificación; el JSON Schema coincide con el verificador en todos los vectores que un esquema puede decidir | `pnpm conformance`, `pnpm conformance:python`, `pnpm --filter kyp-protocol test` |
 | Evaluador (`apps/evaluator-mcp`) | Pruebas unitarias de la política, la revisión de la autorización, la segunda firma, los pagos retenidos, la página del dueño y el webhook | `pnpm --filter @kyp/evaluator-mcp test` |
 | Contrato de política (`contracts/kyp-policy`) | 28 pruebas unitarias contra el host de pruebas de Soroban, incluidas las que fijan los límites de más abajo | `cargo test -p kyp-policy` |
 | El camino completo, en una red | Un agente, dos tiendas (una hostil) y un facilitador en Stellar testnet; una corrida en mainnet | `pnpm demo`, `pnpm demo:agent` |

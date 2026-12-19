@@ -25,7 +25,9 @@ function onlyKeys(obj: Record<string, unknown>, allowed: readonly string[], wher
 function timeOf(value: unknown): number | undefined {
   if (typeof value !== "string" || !RFC3339_UTC.test(value)) return undefined;
   const ms = Date.parse(value);
-  return Number.isNaN(ms) ? undefined : ms;
+  if (Number.isNaN(ms)) return undefined;
+  // Date.parse rolls 02-30 over to March: a date that does not exist is not a timestamp.
+  return new Date(ms).toISOString().slice(0, 19) === value.slice(0, 19) ? ms : undefined;
 }
 
 /**

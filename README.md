@@ -72,7 +72,7 @@ at v0 and will change.
 | Piece | State |
 | ----- | ----- |
 | Specification v0 (`spec/kyp-v0.md`) | Draft |
-| Conformance vectors (`vectors/`) | 29 cases |
+| Conformance vectors (`vectors/`) | 35 cases, passed by two implementations |
 | TypeScript verifier and issuer (`packages/kyp`) | 51 tests, including every vector |
 | Soroban policy contract (`contracts/kyp-policy`) | 23 unit tests; deployed on testnet and mainnet |
 | KYP facilitator (`apps/facilitator`) | x402 service (`/verify`, `/settle`, `/supported`); 37 tests; settled on testnet and mainnet |
@@ -114,6 +114,7 @@ Work, the AgentPOS store demo, and the owner console with a passkey and the host
 | 12-18 | The owner approves or rejects a held payment and the agent gets the verdict that supersedes it | `apps/evaluator-mcp/src/reviews.ts` |
 | 12-18 | A local page for those decisions and a webhook when a payment is held | `apps/evaluator-mcp/src/owner.ts` |
 | 12-18 | JSON Schema of the verdict, a conformance command for other implementations and a threat table in the specification | `spec/schema`, `packages/kyp/scripts/conformance.ts`, `spec/kyp-v0.md` section 9.1 |
+| 12-19 | A second verifier, in Python, written from the specification alone. It passed 32 of 33 vectors on its first run; the differences it exposed were settled in the specification and six vectors were added | `implementations/python`, `spec/kyp-v0.md`, `vectors/` |
 | 12-18 | Self-review of the policy contract, with its known limits pinned by tests | `SECURITY.md`, `contracts/kyp-policy/src/test.rs` |
 
 ## How to run
@@ -169,6 +170,7 @@ The rest of the checks:
 ```bash
 pnpm test                  # verifier against the conformance vectors, facilitator, MCP evaluator, Fystack gate and approver
 pnpm conformance           # the vectors against the reference verifier; --cmd "<command>" for another implementation
+pnpm conformance:python    # the same vectors against the Python verifier (needs Python 3 and the cryptography package)
 cargo test -p kyp-policy   # on Windows use the MSVC toolchain: cargo +stable-x86_64-pc-windows-msvc
 ```
 

@@ -36,7 +36,7 @@ same section lists what v0 does not answer.
 
 | Piece | Evidence | Run it |
 | ----- | -------- | ------ |
-| Verdict format and verifier (`packages/kyp`) | 29 verification vectors and 4 canonicalization vectors with fixed expected results; the JSON Schema agrees with the verifier on every vector | `pnpm conformance`, `pnpm --filter kyp-protocol test` |
+| Verdict format and verifier (`packages/kyp`) | 35 verification vectors and 4 canonicalization vectors with fixed expected results, passed by the reference verifier and by a second one in Python written from the specification alone; the JSON Schema agrees with the verifier on every vector a schema can decide | `pnpm conformance`, `pnpm conformance:python`, `pnpm --filter kyp-protocol test` |
 | Evaluator (`apps/evaluator-mcp`) | Unit tests for the policy, the authorization check, co-signing, held payments, the owner's page and the webhook | `pnpm --filter @kyp/evaluator-mcp test` |
 | Policy contract (`contracts/kyp-policy`) | 28 unit tests against the Soroban test host, including the ones that pin the limits below | `cargo test -p kyp-policy` |
 | The whole path, on a network | An agent, two stores (one hostile) and a facilitator on Stellar testnet; one run on mainnet | `pnpm demo`, `pnpm demo:agent` |

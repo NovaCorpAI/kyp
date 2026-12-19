@@ -91,8 +91,8 @@ export async function verifyVerdict(input: unknown, options: VerifyOptions): Pro
   if (now >= Date.parse(body.expiresAt) + skew) {
     return fail("KYP_EXPIRED", "the verdict has expired", "request a new verdict and pay before it expires");
   }
-  // 8 (first half). A block or a hold waiting for a human authorizes nothing,
-  // whatever payment it is shown with.
+  // 5. A block or a hold waiting for a human authorizes nothing, whatever
+  // payment it is shown with.
   if (body.decision === "block") {
     const failed = body.checks.find((c) => c.result === "fail");
     return fail(
@@ -108,7 +108,7 @@ export async function verifyVerdict(input: unknown, options: VerifyOptions): Pro
       `wait for an allow verdict that supersedes ${verdict.hash} (ref ${body.hold.ref})`,
     );
   }
-  // 5. the verdict is about this payment. Under an escrow hold the only
+  // 6. the verdict is about this payment. Under an escrow hold the only
   // destination permitted is the escrow account.
   const destination = body.decision === "hold" ? (body.hold?.account ?? "") : body.payee.account;
   const mismatch = (field: string): VerifyResult =>
@@ -128,7 +128,7 @@ export async function verifyVerdict(input: unknown, options: VerifyOptions): Pro
   if (BigInt(payment.amount.value) !== BigInt(body.amount.value)) return mismatch("amount");
   if (payment.rail.protocol !== body.rail.protocol) return mismatch("rail.protocol");
   if (payment.rail.network !== body.rail.network) return mismatch("rail.network");
-  // 6. offer
+  // 7. offer
   if (options.offer !== undefined) {
     const offerHash = await sha256Hex(options.offer);
     if (body.offerHash !== offerHash) {
@@ -139,7 +139,7 @@ export async function verifyVerdict(input: unknown, options: VerifyOptions): Pro
       );
     }
   }
-  // 7. level
+  // 8. level
   const minLevel = options.minLevel ?? 0;
   if (body.level < minLevel) {
     return fail("KYP_LEVEL_TOO_LOW", `level ${body.level} is below the required level ${minLevel}`);

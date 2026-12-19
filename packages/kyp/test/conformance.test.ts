@@ -40,8 +40,16 @@ describe("published JSON Schema", () => {
   // What a verifier refuses before it looks at hash, key, time or payment (spec 6, step 0 and 2).
   const SHAPE = new Set(["KYP_MALFORMED", "KYP_INCONSISTENT", "KYP_UNSUPPORTED_VERSION"]);
 
-  it.each(vectors.cases)("agrees with the verifier on the shape of $name", (c) => {
+  // Rules of section 4 that compare two fields or need a calendar: a schema cannot state them.
+  const BEYOND_SCHEMA = new Set(["expires-not-after-issued", "duplicate-check-type", "impossible-date"]);
+
+  it.each(vectors.cases.filter((c) => !BEYOND_SCHEMA.has(c.name)))("agrees with the verifier on the shape of $name", (c) => {
     expect(valid(c.verdict)).toBe(!SHAPE.has(c.expect.code ?? ""));
+  });
+
+  it.each(vectors.cases.filter((c) => BEYOND_SCHEMA.has(c.name)))("passes $name, which only a verifier can refuse", (c) => {
+    expect(valid(c.verdict)).toBe(true);
+    expect(c.expect.code).toBe("KYP_MALFORMED");
   });
 
   it("covers the x402 extension shapes the package emits", () => {
