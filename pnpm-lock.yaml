@@ -269,6 +269,9 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.4
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
       typescript:
         specifier: ^5.9.0
         version: 5.9.3

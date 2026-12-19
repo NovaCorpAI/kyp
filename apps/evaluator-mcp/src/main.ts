@@ -14,6 +14,9 @@
  * verifier contract of the accounts) and KYP_STELLAR_RPC_URL (read only, for the ledger number).
  * To let the owner resolve holds: KYP_REVIEWS_FILE, a file this process and the three review
  * commands share. The commands are the owner's door: there is no MCP tool that approves.
+ * KYP_OWNER_PORT adds a page for the same decisions, on 127.0.0.1 only and behind a token
+ * printed at start. KYP_HOLD_WEBHOOK_URL (and optionally KYP_HOLD_WEBHOOK_SECRET) makes the
+ * evaluator call that address when it holds a payment.
  *
  * Run it over HTTP, on a machine the agent does not control. Over stdio the
  * agent's host starts this process and can read its key, which makes every
@@ -27,6 +30,7 @@ import { rpc } from "@stellar/stellar-sdk";
 import { publicKeyFromSeed } from "kyp-protocol";
 import type { EvaluatorConfig } from "./check.ts";
 import { parsePolicy } from "./policy.ts";
+import { holdWebhook, newOwnerToken, ownerConsole } from "./owner.ts";
 import { decide, fileReviews, ReviewError, type ReviewStore } from "./reviews.ts";
 import { createEvaluatorServer } from "./server.ts";
 
@@ -77,10 +81,17 @@ async function config(): Promise<EvaluatorConfig> {
   if ((verifier === undefined) !== (rpcUrl === undefined)) {
     return fail("CONFIG_MISSING", "co-signing needs both KYP_STELLAR_ED25519_VERIFIER and KYP_STELLAR_RPC_URL", "set both, or neither to issue verdicts only");
   }
+  const log = (event: Record<string, unknown>): void => console.error(JSON.stringify(event));
+  const webhook = process.env.KYP_HOLD_WEBHOOK_URL;
+  if (webhook !== undefined) {
+    if (!process.env.KYP_REVIEWS_FILE) return fail("CONFIG_MISSING", "KYP_HOLD_WEBHOOK_URL needs KYP_REVIEWS_FILE", "holds are only recorded, and announced, with a reviews file");
+    if (!URL.canParse(webhook) || !/^https?:$/.test(new URL(webhook).protocol)) return fail("CONFIG_INVALID", "KYP_HOLD_WEBHOOK_URL must be an http or https address", "for example https://hooks.example/kyp");
+  }
   const ledgers = rpcUrl ? new rpc.Server(rpcUrl, { allowHttp: rpcUrl.startsWith("http://") }) : undefined;
   try {
     return {
       ...(process.env.KYP_REVIEWS_FILE && { reviews: fileReviews(process.env.KYP_REVIEWS_FILE) }),
+      ...(webhook && { onHold: holdWebhook(webhook, { ...(process.env.KYP_HOLD_WEBHOOK_SECRET && { secret: process.env.KYP_HOLD_WEBHOOK_SECRET }), log }) }),
       ...(verifier && ledgers && { stellar: { ed25519Verifier: verifier, latestLedger: async () => (await ledgers.getLatestLedger()).sequence } }),
       policy: parsePolicy(policyText),
       policyText,
@@ -88,7 +99,7 @@ async function config(): Promise<EvaluatorConfig> {
       key: await publicKeyFromSeed(seed),
       id: process.env.KYP_EVALUATOR_ID ?? "urn:kyp:evaluator:local",
       // stdout belongs to the protocol under stdio: logs go to stderr.
-      log: (event) => console.error(JSON.stringify(event)),
+      log,
     };
   } catch (error) {
     return fail("POLICY_INVALID", (error as Error).message, "see policy.example.json");
@@ -110,6 +121,17 @@ if (command === "keygen") {
   const settings = await config();
   const host = process.env.KYP_MCP_HOST ?? "127.0.0.1";
   const port = Number(process.env.KYP_MCP_PORT ?? 4810);
+  if (process.env.KYP_OWNER_PORT !== undefined) {
+    const ownerPort = Number(process.env.KYP_OWNER_PORT);
+    if (!settings.reviews) fail("CONFIG_MISSING", "KYP_OWNER_PORT needs KYP_REVIEWS_FILE", "the page shows the holds that file records");
+    if (!Number.isInteger(ownerPort) || ownerPort < 1 || ownerPort > 65535 || ownerPort === port) fail("CONFIG_INVALID", "KYP_OWNER_PORT must be a port of its own", "for example 4811");
+    const token = newOwnerToken();
+    // Loopback always, whatever KYP_MCP_HOST says: the owner's page is never exposed with the tool.
+    createServer(ownerConsole(settings.reviews!, { token, ...(settings.log && { log: settings.log }) })).listen(ownerPort, "127.0.0.1", () => {
+      // The address carries the owner's token: whoever reads this line can approve.
+      console.error(JSON.stringify({ process: "evaluator-mcp", event: "owner.listening", url: `http://127.0.0.1:${ownerPort}/#${token}` }));
+    });
+  }
   createServer(async (req, res) => {
     if (req.url !== "/mcp") {
       res.writeHead(404, { "content-type": "application/json" }).end(JSON.stringify({ code: "NOT_FOUND", message: "the MCP endpoint is /mcp", hint: "POST to /mcp" }));

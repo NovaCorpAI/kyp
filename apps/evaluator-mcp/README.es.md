@@ -89,6 +89,48 @@ No hay una herramienta MCP que apruebe. La única puerta del agente es `kyp_chec
 aprobar fuera una herramienta del mismo servidor, el agente podría aprobar sus propios pagos. Sin
 `KYP_REVIEWS_FILE` un hold es definitivo.
 
+### Una página en vez de la línea de comandos
+
+Con `KYP_OWNER_PORT` (por ejemplo `4811`) el evaluador sirve además una página con lo que está
+esperando y dos botones por pago. Al iniciar imprime una línea en stderr:
+
+```json
+{ "process": "evaluator-mcp", "event": "owner.listening", "url": "http://127.0.0.1:4811/#<token>" }
+```
+
+Abre esa dirección en la máquina donde corre el evaluador. Lo que la mantiene como puerta del
+dueño:
+
+- Escucha solo en `127.0.0.1`, diga lo que diga `KYP_MCP_HOST`, y en un puerto propio. Nada bajo
+  `/mcp` llega a ella.
+- Cada solicitud necesita el token como `Authorization: Bearer`. El token es nuevo en cada inicio,
+  viaja en el fragmento de la dirección (que el navegador nunca envía) y no se acepta en la query.
+- Una solicitud cuyo `Host` no es la interfaz local se rechaza (`HOST_NOT_LOCAL`), así una página
+  web no puede alcanzarla reasignando un nombre.
+- Quien pueda leer esa línea de stderr puede aprobar. Trátala como el archivo de la semilla: un
+  agente que lee la salida o los archivos del evaluador ya está fuera de lo que KYP puede proteger
+  (spec 9).
+
+Para verla desde un teléfono, reenvía el puerto por algo en que confíes (un túnel SSH, una red
+privada). El evaluador no la expone.
+
+### Enterarse cuando un pago queda retenido
+
+Con `KYP_HOLD_WEBHOOK_URL` el evaluador envía un `POST` a esa dirección cada vez que retiene un
+pago:
+
+```json
+{ "event": "payment.held", "ref": "review-…", "hold": "<hash del veredicto hold>",
+  "payer": "…", "payee": "…", "amount": { "value": "30000000", "asset": "…", "decimals": 7 },
+  "rail": { "protocol": "x402", "network": "stellar:testnet" }, "openedAt": "2026-12-18T12:00:00.000Z" }
+```
+
+Con `KYP_HOLD_WEBHOOK_SECRET`, la solicitud lleva `x-kyp-signature: sha256=<hex>`, el HMAC-SHA256
+del cuerpo exacto con ese secreto: verifícalo antes de confiar en la llamada. La llamada sale
+después de que el hold está firmado y registrado, vence a los cinco segundos y no se reintenta. Un
+fallo queda en el log (`review.webhook_failed`) y no cambia nada del veredicto. El cuerpo no puede
+aprobar nada: la decisión sigue pasando por la página o por la línea de comandos.
+
 ## La política
 
 Un archivo JSON. El `policyHash` del veredicto es el SHA-256 de su texto exacto.

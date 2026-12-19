@@ -255,3 +255,45 @@ footer p { margin: 0; }
 .parties p { margin: 10px 0 0; color: var(--soft); }
 .quiet { justify-self: start; font: 500 14px/1 var(--body); color: var(--soft); background: none; border: 0; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (max-width: 900px) { .console { grid-template-columns: 1fr; } }
+
+/* The same listing, with and without a verdict. */
+.twice .lede { margin-bottom: 28px; max-width: 40em; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; background: var(--sheet); box-shadow: 8px 8px 0 var(--ink); }
+.run-col { display: grid; grid-template-rows: auto 1fr auto; padding: 24px 26px 0; }
+.run-col + .run-col { border-left: 1.5px solid var(--ink); }
+.run-col h3 { font: 700 20px/1.25 var(--display); margin: 0 0 14px; }
+.run-col ol { margin: 0 0 20px; padding: 0 0 0 1.3em; }
+.run-col li { padding: 4px 0 4px 4px; }
+.run-col li::marker { font: 600 14px var(--mono); color: var(--soft); }
+.run-col code { display: inline-block; font: 600 13px/1.5 var(--mono); color: var(--block); overflow-wrap: anywhere; }
+.run-col .end { margin: 0 -26px; padding: 14px 26px; font: 600 17px/1.4 var(--body); color: var(--sheet); }
+.run-col.off .end { background: var(--block); }
+.run-col.on .end { background: var(--allow); }
+.facts { margin: 28px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 28px; }
+.facts div { border-top: 1.5px solid var(--ink); padding-top: 12px; }
+.facts dt { font: 800 30px/1.1 var(--display); letter-spacing: -0.01em; }
+.facts dd { margin: 6px 0 0; font-size: 15px; color: var(--soft); }
+.facts a { display: block; margin-top: 4px; font: 400 13px/1.6 var(--mono); }
+
+/* Three ways in, one per side of the payment. */
+.start .lede { margin-bottom: 28px; max-width: 40em; }
+.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.ways article { display: grid; grid-template-rows: auto auto auto 1fr auto; border-top: 1.5px solid var(--ink); padding-top: 14px; }
+.ways .who { margin: 0 0 6px; font-size: 14.5px; color: var(--soft); }
+.ways h3 { font: 700 22px/1.2 var(--display); margin: 0 0 8px; }
+.ways p { margin: 0 0 14px; }
+.ways pre { margin: 0 0 12px; background: var(--ink); color: #dfe6ff; border-radius: 12px; padding: 16px; overflow-x: auto; font: 400 12.5px/1.6 var(--mono); }
+.ways a { font-weight: 600; }
+
+.works { font: 700 20px/1.25 var(--display); margin: 0 0 12px; }
+.proofs tr.group th { padding: 9px 18px; background: var(--paper); border-bottom: 1px solid var(--ink); border-top: 0; font: 600 13.5px/1.4 var(--body); color: var(--ink); width: auto; }
+.proofs tbody tr.group:not(:first-child) th { border-top: 1px solid var(--ink); }
+
+@media (max-width: 900px) {
+  .pair, .ways { grid-template-columns: 1fr; }
+  .pair { box-shadow: 5px 5px 0 var(--ink); }
+  .run-col + .run-col { border-left: 0; border-top: 1.5px solid var(--ink); }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
+  .proofs tr.group { padding: 0; }
+  .proofs tr.group th { padding: 9px 18px; }
+}

@@ -92,6 +92,33 @@ Lo que falta:
   retenido, y otro se rechazó y se devolvió (2026-12-15).
 - Las passkeys no se han probado en mainnet.
 
+## Qué se construyó y cuándo
+
+Cada commit tiene su fecha en el historial (`git log --date=iso`). Las horas de abajo son UTC-3.
+
+**Antes del 2026-12-14 13:00** (del 2026-12-01 al 2026-12-13, 15 commits): el borrador v0 de la
+especificación, el verificador en TypeScript y los vectores de conformidad, el contrato Soroban de
+política, la sonda de testnet, la compuerta del facilitador x402 y su servicio HTTP, las
+retenciones en un depósito en garantía de Trustless Work, la demo con una tienda AgentPOS, y la
+consola del dueño con passkey y la demo alojada en testnet.
+
+**Desde el 2026-12-14 13:00** (`git log --since="2026-12-14T13:00:00-03:00"`):
+
+| Fecha | Qué | Dónde |
+|---|---|---|
+| 12-14 | La corrida en mainnet con 6 USDC, registrada con sus transacciones | `examples/testnet-probe/README.md` |
+| 12-14 | Límite de uso en la demo alojada; pagos retenidos en ella, aprobados o rechazados por el dueño | `apps/site/src/api` |
+| 12-14 | El revisor como servidor MCP, herramienta `kyp_check_payment` | `apps/evaluator-mcp` |
+| 12-15 | Pagos retenidos aprobados y rechazados desde una cuenta creada con passkey; guía para conectar una billetera o una tienda | `docs/` |
+| 12-16 al 12-18 | Fystack: un agente que le pregunta a KYP antes de pagar, el aprobador del cofirmante y la compuerta de pagos, corridos en el sandbox de Fystack sobre testnet | `apps/fystack-approver`, `apps/fystack-gate`, `examples/fystack-pay` |
+| 12-18 | La página de piezas conectadas con comprobaciones en vivo contra la red | `apps/site` |
+| 12-18 | Demo de un comando desde un clon limpio, e integración continua | `examples/testnet-probe/demo.ts`, `.github/workflows/ci.yml` |
+| 12-18 | El revisor MCP agrega la segunda firma al pago que permitió; el monedero de un agente, la tienda de un atacante y Claude Code como agente | `apps/evaluator-mcp/src/stellar.ts`, `examples/agent-mcp` |
+| 12-18 | El dueño aprueba o rechaza un pago retenido y el agente recibe el veredicto que lo reemplaza | `apps/evaluator-mcp/src/reviews.ts` |
+| 12-18 | Una página local para esas decisiones y un webhook cuando un pago queda retenido | `apps/evaluator-mcp/src/owner.ts` |
+| 12-18 | JSON Schema del veredicto, un comando de conformidad para otras implementaciones y una tabla de amenazas en la especificación | `spec/schema`, `packages/kyp/scripts/conformance.ts`, `spec/kyp-v0.md` sección 9.1 |
+| 12-18 | Revisión propia del contrato de política, con sus límites conocidos fijados por pruebas | `SECURITY.es.md`, `contracts/kyp-policy/src/test.rs` |
+
 ## Cómo correrlo
 
 Un comando, desde un clon limpio. Necesita Node 22.18 o superior, pnpm y conexión a internet.
@@ -146,6 +173,7 @@ El resto de las pruebas:
 
 ```bash
 pnpm test                  # verificador contra los vectores, facilitador, evaluador MCP, gate y aprobador de Fystack
+pnpm conformance           # los vectores contra el verificador de referencia; --cmd "<comando>" para otra implementación
 cargo test -p kyp-policy   # en Windows usa la cadena MSVC: cargo +stable-x86_64-pc-windows-msvc
 ```
 
@@ -157,6 +185,8 @@ evaluador y un agente corriendo como procesos separados, ver
 [`examples/agent-store`](examples/agent-store/README.md).
 
 ## Leer la especificación
+
+Modelo de amenazas, qué se revisó y los límites conocidos: [`SECURITY.es.md`](SECURITY.es.md).
 
 [`spec/kyp-v0.md`](spec/kyp-v0.md) (en inglés)
 

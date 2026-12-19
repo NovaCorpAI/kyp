@@ -307,6 +307,64 @@ fn enforce_requires_the_smart_account_auth() {
     assert!(f.policy.try_enforce(&f.transfer(USDC), &f.both(), &f.rule, &f.account).is_err());
 }
 
+// ---------- behaviour pinned by the security review (SECURITY.md) ----------
+
+/// "At least one other signer of the rule": the second signature does not have
+/// to be the agent's. An operator who adds a third signer to the payment rule
+/// lets that signer pay together with the evaluator.
+#[test]
+fn evaluator_and_any_other_signer_of_the_rule_are_enough() {
+    let f = setup();
+    let third = Signer::Delegated(Address::generate(&f.e));
+    let rule = rule(&f.e, &f.token, vec![&f.e, f.agent.clone(), f.evaluator.clone(), third.clone()]);
+    f.policy.install(&f.params(), &rule, &f.account);
+    let signers = vec![&f.e, f.evaluator.clone(), third];
+    f.policy.enforce(&f.transfer(USDC), &signers, &rule, &f.account);
+}
+
+/// Known limit: a price dated after the ledger's own time counts as fresh.
+/// The policy trusts the oracle the operator chose for the timestamp as it
+/// does for the price.
+#[test]
+fn accepts_a_price_dated_after_the_ledger_time() {
+    let f = setup();
+    f.install();
+    f.oracle.set(&Some(PriceData { price: ONE_USD_PRICE, timestamp: NOW + 86_400 }));
+    f.policy.enforce(&f.transfer(USDC), &f.both(), &f.rule, &f.account);
+}
+
+#[test]
+fn rejects_a_negative_price() {
+    let f = setup();
+    f.install();
+    f.oracle.set(&Some(PriceData { price: -ONE_USD_PRICE, timestamp: NOW }));
+    assert_err!(
+        f.policy.try_enforce(&f.transfer(USDC), &f.both(), &f.rule, &f.account),
+        KypPolicyError::PriceUnavailable
+    );
+}
+
+/// The cap is per payment, not per period: the same capped payment passes
+/// again and again. Nothing in `enforce` remembers what was already paid.
+#[test]
+fn the_cap_does_not_add_up_across_payments() {
+    let f = setup();
+    f.install();
+    for _ in 0..3 {
+        f.policy.enforce(&f.transfer(5 * USDC), &f.both(), &f.rule, &f.account);
+    }
+}
+
+#[test]
+fn set_cap_and_uninstall_require_the_smart_account_auth() {
+    let f = setup();
+    f.install();
+    f.e.set_auths(&[]);
+    assert!(f.policy.try_set_cap(&(100 * CAP_5_USD), &f.rule, &f.account).is_err());
+    assert!(f.policy.try_uninstall(&f.rule, &f.account).is_err());
+    assert_eq!(f.policy.get_config(&f.rule.id, &f.account).cap_usd, CAP_5_USD);
+}
+
 // ---------- install, set_cap, uninstall ----------
 
 #[test]

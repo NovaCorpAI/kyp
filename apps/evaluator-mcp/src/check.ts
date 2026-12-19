@@ -64,6 +64,8 @@ export interface EvaluatorConfig {
   stellar?: StellarConfig;
   /** Set to record holds so that the owner can resolve them. Without it a hold is final. */
   reviews?: ReviewStore;
+  /** Called once a hold is signed and recorded, to tell the owner. It must not throw and is not awaited. */
+  onHold?: (review: Review) => void;
   /** Minutes a review stays open to be decided and used. Default: one day. */
   reviewTtlMinutes?: number;
   now?: () => Date;
@@ -212,7 +214,9 @@ export async function evaluatePayment(input: unknown, config: EvaluatorConfig): 
   }
   if (outcome.decision === "hold" && !review && config.reviews) {
     const { payer, payee, amount, rail } = asked;
-    config.reviews.put({ ref: body.hold!.ref, hold: verdict.hash, status: "pending", openedAt: body.issuedAt, payer, payee, amount, rail });
+    const opened: Review = { ref: body.hold!.ref, hold: verdict.hash, status: "pending", openedAt: body.issuedAt, payer, payee, amount, rail };
+    config.reviews.put(opened);
+    config.onHold?.(opened);
     config.log?.({ process: "evaluator-mcp", event: "review.opened", ref: body.hold!.ref, verdict: verdict.hash });
   }
   config.log?.({

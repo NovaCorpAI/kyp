@@ -19,7 +19,8 @@ continues from `examples/testnet-probe/.state.demo.json`.
 
 ```bash
 pnpm typecheck
-pnpm test                  # 165 tests, no network
+pnpm test                  # 206 tests, no network
+pnpm conformance           # the vectors against the reference verifier; --cmd "<command>" for another one
 cargo test -p kyp-policy   # needs Rust; on Windows: cargo +stable-x86_64-pc-windows-msvc
 ```
 
@@ -27,11 +28,12 @@ cargo test -p kyp-policy   # needs Rust; on Windows: cargo +stable-x86_64-pc-win
 
 | Path | What |
 | ---- | ---- |
-| `spec/kyp-v0.md`, `vectors/` | The verdict format and its conformance vectors |
+| `spec/kyp-v0.md`, `spec/schema/`, `vectors/` | The verdict format, its JSON Schema and its conformance vectors |
+| `SECURITY.md` | Threat model, the contract's self-review and its known limits |
 | `packages/kyp` | Issuer and verifier (WebCrypto only) |
 | `contracts/kyp-policy` | Policy for OpenZeppelin smart accounts: evaluator co-signature and a USD cap priced by Reflector |
 | `apps/facilitator` | x402 facilitator that settles only payments carrying a valid verdict |
-| `apps/evaluator-mcp` | Evaluator as an MCP server, tool `kyp_check_payment`; co-signs smart account transfers; holds the owner resolves with `approve` and `reject` |
+| `apps/evaluator-mcp` | Evaluator as an MCP server, tool `kyp_check_payment`; co-signs smart account transfers; holds the owner resolves with `approve` and `reject`, or from a page on 127.0.0.1 |
 | `examples/agent-mcp` | An agent's wallet, two stores and that evaluator: `pnpm demo:agent` |
 | `apps/fystack-gate`, `apps/fystack-approver` | KYP in front of a Fystack custody wallet |
 | `apps/site` | Public site, owner console with a passkey, live test bench |

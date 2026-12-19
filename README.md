@@ -90,6 +90,32 @@ Not done yet:
   and another was rejected and refunded (2026-12-15).
 - Passkeys have not been tried on mainnet.
 
+## What was built when
+
+Every commit is dated in the history (`git log --date=iso`). Times below are UTC-3.
+
+**Before 2026-12-14 13:00** (2026-12-01 to 2026-12-13, 15 commits): the v0 draft of the
+specification, the TypeScript verifier and the conformance vectors, the Soroban policy contract,
+the testnet probe, the x402 facilitator gate and its HTTP service, escrow holds through Trustless
+Work, the AgentPOS store demo, and the owner console with a passkey and the hosted demo on testnet.
+
+**From 2026-12-14 13:00** (`git log --since="2026-12-14T13:00:00-03:00"`):
+
+| Date | What | Where |
+|---|---|---|
+| 12-14 | The mainnet run with 6 USDC, recorded with its transactions | `examples/testnet-probe/README.md` |
+| 12-14 | Rate limit on the hosted demo; held payments in it, approved or rejected by the owner | `apps/site/src/api` |
+| 12-14 | The evaluator as an MCP server, tool `kyp_check_payment` | `apps/evaluator-mcp` |
+| 12-15 | Held payments approved and rejected from a passkey-created account; guide for connecting a wallet or a store | `docs/` |
+| 12-16 to 12-18 | Fystack: an agent that asks KYP before paying, the cosigner approver and the payment gate, run in Fystack's sandbox on testnet | `apps/fystack-approver`, `apps/fystack-gate`, `examples/fystack-pay` |
+| 12-18 | The page of connected pieces with live checks against the network | `apps/site` |
+| 12-18 | One-command demo from a fresh clone, and CI | `examples/testnet-probe/demo.ts`, `.github/workflows/ci.yml` |
+| 12-18 | The MCP evaluator co-signs the payment it allowed; an agent's wallet, an attacker's store and Claude Code as the agent | `apps/evaluator-mcp/src/stellar.ts`, `examples/agent-mcp` |
+| 12-18 | The owner approves or rejects a held payment and the agent gets the verdict that supersedes it | `apps/evaluator-mcp/src/reviews.ts` |
+| 12-18 | A local page for those decisions and a webhook when a payment is held | `apps/evaluator-mcp/src/owner.ts` |
+| 12-18 | JSON Schema of the verdict, a conformance command for other implementations and a threat table in the specification | `spec/schema`, `packages/kyp/scripts/conformance.ts`, `spec/kyp-v0.md` section 9.1 |
+| 12-18 | Self-review of the policy contract, with its known limits pinned by tests | `SECURITY.md`, `contracts/kyp-policy/src/test.rs` |
+
 ## How to run
 
 One command, from a fresh clone. It needs Node 22.18 or newer, pnpm and a network connection.
@@ -142,6 +168,7 @@ The rest of the checks:
 
 ```bash
 pnpm test                  # verifier against the conformance vectors, facilitator, MCP evaluator, Fystack gate and approver
+pnpm conformance           # the vectors against the reference verifier; --cmd "<command>" for another implementation
 cargo test -p kyp-policy   # on Windows use the MSVC toolchain: cargo +stable-x86_64-pc-windows-msvc
 ```
 
@@ -153,6 +180,8 @@ evaluator and an agent running as separate processes, see
 [`examples/agent-store`](examples/agent-store/README.md).
 
 ## Read the spec
+
+Threat model, what was reviewed and the known limits: [`SECURITY.md`](SECURITY.md).
 
 [`spec/kyp-v0.md`](spec/kyp-v0.md)
 

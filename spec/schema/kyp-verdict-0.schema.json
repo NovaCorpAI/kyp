@@ -1,0 +1,425 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kyp.agentposhq.com/schema/kyp-verdict-0.schema.json",
+  "title": "KYP verdict, version 0",
+  "description": "A signed pre-payment verdict (KYP specification v0, section 4). This schema covers the shape of a verdict and the consistency rules a schema can state. Two rules it cannot state are checked by a verifier before step 1 of section 6: expiresAt is after issuedAt, and no check type appears twice. A verdict that passes this schema is well formed; it is not thereby valid. Validity is section 6.",
+  "type": "object",
+  "required": [
+    "body",
+    "hash",
+    "signature"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "body": {
+      "$ref": "#/$defs/body"
+    },
+    "hash": {
+      "$ref": "#/$defs/sha256",
+      "description": "Lowercase hex SHA-256 of the canonical (RFC 8785) body."
+    },
+    "signature": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Base64 signature over \"kyp-verdict-0\" + LF + hash."
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$",
+      "description": "RFC 3339, UTC."
+    },
+    "amount": {
+      "type": "object",
+      "required": [
+        "value",
+        "asset",
+        "decimals"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "description": "Integer in the asset's minor units, as a decimal string. Never a JSON number."
+        },
+        "asset": {
+          "$ref": "#/$defs/text",
+          "description": "CAIP-19 asset id, or iso4217:CODE."
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 38,
+          "description": "Decimals of the asset on that network."
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "required": [
+        "type",
+        "result"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/text"
+        },
+        "result": {
+          "enum": [
+            "pass",
+            "flag",
+            "fail"
+          ]
+        },
+        "code": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "if": {
+        "properties": {
+          "result": {
+            "enum": [
+              "flag",
+              "fail"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "code"
+        ]
+      }
+    },
+    "body": {
+      "type": "object",
+      "required": [
+        "v",
+        "id",
+        "issuedAt",
+        "expiresAt",
+        "decision",
+        "level",
+        "checks",
+        "evaluator",
+        "payer",
+        "payee",
+        "amount",
+        "rail",
+        "policyHash"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": "kyp-verdict-0"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{22,}$",
+          "description": "Unique per evaluator: at least 128 bits of entropy, base64url."
+        },
+        "issuedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "decision": {
+          "enum": [
+            "allow",
+            "hold",
+            "block"
+          ]
+        },
+        "level": {
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/check"
+          }
+        },
+        "evaluator": {
+          "type": "object",
+          "required": [
+            "id",
+            "alg",
+            "key"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/text",
+              "description": "URL or CAIP-10 account."
+            },
+            "alg": {
+              "const": "ed25519"
+            },
+            "key": {
+              "$ref": "#/$defs/text",
+              "description": "Base64 of the 32 byte public key."
+            }
+          }
+        },
+        "payer": {
+          "$ref": "#/$defs/text",
+          "description": "CAIP-10 account, or <rail>:sha256:<hex> on fiat rails."
+        },
+        "payee": {
+          "type": "object",
+          "required": [
+            "account"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "account": {
+              "$ref": "#/$defs/text"
+            },
+            "domain": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        "amount": {
+          "$ref": "#/$defs/amount"
+        },
+        "rail": {
+          "type": "object",
+          "required": [
+            "protocol",
+            "network"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "protocol": {
+              "$ref": "#/$defs/text"
+            },
+            "network": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        "policyHash": {
+          "$ref": "#/$defs/sha256"
+        },
+        "offerHash": {
+          "$ref": "#/$defs/sha256"
+        },
+        "mandateRef": {
+          "$ref": "#/$defs/text"
+        },
+        "binding": {
+          "type": "object",
+          "required": [
+            "type",
+            "payloadHash"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "$ref": "#/$defs/text"
+            },
+            "payloadHash": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "hold": {
+          "type": "object",
+          "required": [
+            "route",
+            "ref"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "route": {
+              "enum": [
+                "human",
+                "escrow"
+              ]
+            },
+            "ref": {
+              "$ref": "#/$defs/text"
+            },
+            "account": {
+              "$ref": "#/$defs/text",
+              "description": "The only account the funds may move to."
+            }
+          },
+          "if": {
+            "properties": {
+              "route": {
+                "const": "escrow"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "account"
+            ]
+          }
+        },
+        "supersedes": {
+          "$ref": "#/$defs/sha256",
+          "description": "Hash of the hold verdict this one resolves."
+        }
+      },
+      "allOf": [
+        {
+          "$comment": "4.2: hold is present exactly when the decision is hold.",
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "hold"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "hold"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "hold"
+              ]
+            }
+          }
+        },
+        {
+          "$comment": "4.3: a verdict that lists a failed check cannot allow.",
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "allow"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "checks": {
+                "not": {
+                  "type": "array",
+                  "contains": {
+                    "type": "object",
+                    "properties": {
+                      "result": {
+                        "const": "fail"
+                      }
+                    },
+                    "required": [
+                      "result"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "$comment": "4.8: offerHash requires an offer.match check.",
+          "if": {
+            "required": [
+              "offerHash"
+            ]
+          },
+          "then": {
+            "properties": {
+              "checks": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "offer.match"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "$comment": "5: level 1 and above require payee.verify.",
+          "if": {
+            "properties": {
+              "level": {
+                "enum": [
+                  1,
+                  2
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "checks": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "payee.verify"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "$comment": "5: level 2 requires intent.match.",
+          "if": {
+            "properties": {
+              "level": {
+                "const": 2
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "checks": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "intent.match"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

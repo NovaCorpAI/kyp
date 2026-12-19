@@ -87,6 +87,45 @@ There is no MCP tool that approves. The agent's only door is `kyp_check_payment`
 were a tool on the same server, the agent could approve its own payments. Without
 `KYP_REVIEWS_FILE` a hold is final.
 
+### A page instead of the command line
+
+Set `KYP_OWNER_PORT` (for example `4811`) and the evaluator also serves a page with what is
+waiting and two buttons per payment. When it starts it prints one line to stderr:
+
+```json
+{ "process": "evaluator-mcp", "event": "owner.listening", "url": "http://127.0.0.1:4811/#<token>" }
+```
+
+Open that address on the machine the evaluator runs on. What keeps it the owner's door:
+
+- It listens on `127.0.0.1` only, whatever `KYP_MCP_HOST` says, on a port of its own. Nothing
+  under `/mcp` reaches it.
+- Every request needs the token as `Authorization: Bearer`. The token is new on every start,
+  lives in the address's fragment (which a browser never sends) and is not accepted in the query.
+- A request whose `Host` is not the loopback interface is refused (`HOST_NOT_LOCAL`), so a web
+  page cannot reach it by rebinding a name.
+- Whoever can read that stderr line can approve. Treat it like the seed file: an agent that reads
+  the evaluator's output or files is already outside what KYP can protect (spec 9).
+
+To reach it from a phone, forward the port yourself over something you trust (an SSH tunnel, a
+private network). The evaluator does not expose it.
+
+### Being told when a payment is held
+
+Set `KYP_HOLD_WEBHOOK_URL` and the evaluator sends a `POST` there each time it holds a payment:
+
+```json
+{ "event": "payment.held", "ref": "review-…", "hold": "<hash of the hold verdict>",
+  "payer": "…", "payee": "…", "amount": { "value": "30000000", "asset": "…", "decimals": 7 },
+  "rail": { "protocol": "x402", "network": "stellar:testnet" }, "openedAt": "2026-12-18T12:00:00.000Z" }
+```
+
+With `KYP_HOLD_WEBHOOK_SECRET` set, the request carries `x-kyp-signature: sha256=<hex>`, the
+HMAC-SHA256 of the exact body under that secret: check it before trusting the call. The call is
+sent after the hold is signed and recorded, times out after five seconds and is not retried. A
+failure is logged (`review.webhook_failed`) and changes nothing about the verdict. The body
+cannot approve anything: the decision still goes through the page or the command line.
+
 ## The policy
 
 One JSON file. The verdict's `policyHash` is the SHA-256 of its exact text.

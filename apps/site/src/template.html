@@ -28,6 +28,7 @@
         <a href="#how">{{nav.how}}</a>
         <a href="#connected">{{nav.connected}}</a>
         <a href="#agent">{{nav.agent}}</a>
+        <a href="#start">{{nav.start}}</a>
         <a href="#status">{{nav.status}}</a>
         <a class="try" href="{{ownerHref}}">{{nav.owner}}</a>
         <a class="lang" href="{{other.href}}" hreflang="{{other.lang}}" lang="{{other.lang}}">{{other.label}}</a>
@@ -91,6 +92,38 @@
         </div>
       </section>
 
+      <section class="wrap twice" id="why">
+        <h2>{{tw.h2}}</h2>
+        <p class="lede">{{tw.lede}}</p>
+        <div class="pair">
+          <div class="run-col off">
+            <h3>{{tw.off.t}}</h3>
+            <ol>
+              <li>{{tw.off.a}}</li>
+              <li>{{tw.off.b}}</li>
+              <li>{{tw.off.c}}</li>
+            </ol>
+            <p class="end">{{tw.off.end}}</p>
+          </div>
+          <div class="run-col on">
+            <h3>{{tw.on.t}}</h3>
+            <ol>
+              <li>{{tw.on.a}}</li>
+              <li>{{tw.on.b}} <code>{{tw.on.bCode}}</code></li>
+              <li>{{tw.on.c}}</li>
+            </ol>
+            <p class="end">{{tw.on.end}}</p>
+          </div>
+        </div>
+        <p class="aside">{{tw.note}}</p>
+        <dl class="facts">
+          <div><dt>{{tw.f1}}</dt><dd>{{tw.f1l}}</dd></div>
+          <div><dt>{{tw.f2}}</dt><dd>{{tw.f2l}}</dd></div>
+          <div><dt>{{tw.f3}}</dt><dd>{{tw.f3l}}</dd></div>
+          <div><dt>{{tw.f4}}</dt><dd>{{tw.f4l}} <a href="https://stellar.expert/explorer/public/tx/985349bf758baf7371f78cebfe9baa651db8f1f2cf87640551d3dc663c9e0a80" rel="noopener">{{tw.f4tx}}</a></dd></div>
+        </dl>
+      </section>
+
       <section class="wrap outcomes">
         <h2>{{out.h2}}</h2>
         <div class="exits">
@@ -135,6 +168,55 @@
         </div>
       </section>
 
+      <section class="wrap start" id="start">
+        <h2>{{go.h2}}</h2>
+        <p class="lede">{{go.lede}}</p>
+        <div class="ways">
+          <article>
+            <p class="who">{{go.a.who}}</p>
+            <h3>{{go.a.t}}</h3>
+            <p>{{go.a.p}}</p>
+            <pre>kyp_check_payment({
+  payer, payee,
+  amount: { value: "5000000",
+            asset, decimals: 7 },
+  rail: { protocol: "x402",
+          network: "stellar:pubnet" }
+})
+// { decision: "allow", verdict }</pre>
+            <a href="https://github.com/NovaCorpAI/kyp/blob/main/docs/CONNECT{{go.docSuffix}}.md" rel="noopener">{{go.a.l}}</a>
+          </article>
+          <article>
+            <p class="who">{{go.b.who}}</p>
+            <h3>{{go.b.t}}</h3>
+            <p>{{go.b.p}}</p>
+            <pre>import { verifyVerdict }
+  from "kyp-protocol";
+
+const r = await verifyVerdict(verdict, {
+  trustedKeys: [EVALUATOR_KEY],
+  payment: { payer, payee,
+             amount, rail },
+});
+if (!r.ok) refuse(r.error.code);</pre>
+            <a href="https://github.com/NovaCorpAI/kyp/tree/main/packages/kyp" rel="noopener">{{go.b.l}}</a>
+          </article>
+          <article>
+            <p class="who">{{go.c.who}}</p>
+            <h3>{{go.c.t}}</h3>
+            <p>{{go.c.p}}</p>
+            <pre>node src/main.ts keygen evaluator.seed
+cp policy.example.json policy.json
+
+KYP_EVALUATOR_SEED_FILE=evaluator.seed \
+KYP_POLICY_FILE=policy.json \
+node src/main.ts</pre>
+            <a href="https://github.com/NovaCorpAI/kyp/tree/main/apps/evaluator-mcp" rel="noopener">{{go.c.l}}</a>
+          </article>
+        </div>
+        <p class="aside">{{go.note}}</p>
+      </section>
+
       <section class="wrap connected" id="connected">
         <h2>{{cx.h2}}</h2>
         <p class="lede">{{cx.lede}}</p>
@@ -176,19 +258,24 @@
           <button type="button" class="go" id="bench-all">{{bench.all}}</button>
           <p id="bench-sum" aria-live="polite"></p>
         </div>
+        <h3 class="works">{{cx.works}}</h3>
         <table class="proofs">
           <thead><tr><th scope="col">{{cx.th.n}}</th><th scope="col">{{cx.th.d}}</th><th scope="col">{{cx.th.w}}</th><th scope="col">{{cx.th.l}}</th></tr></thead>
           <tbody>
+          <tr class="group"><th colspan="4" scope="colgroup">{{cx.g.ask}}</th></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/mcp.png" alt="" width="156" height="26" loading="lazy" /></span><span>{{cx.mcp.n}}</span></div></th><td>{{cx.mcp.d}}</td><td><span class="dot on"></span>{{cx.mcp.w}}</td><td class="link"><button type="button" class="run" data-verdict="allow">{{bench.v.allow}}</button><button type="button" class="run" data-verdict="hold">{{bench.v.hold}}</button><button type="button" class="run" data-verdict="block">{{bench.v.block}}</button></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/fystack.svg" alt="" width="107" height="26" loading="lazy" /></span><span>{{cx.fystack.n}}</span></div></th><td>{{cx.fystack.d}}</td><td><span class="dot on"></span>{{cx.fystack.w}}</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/d594cff811834a9e50722cc2434c1dd02751f6ecbd4b7ac0c11424e25f812c47" rel="noopener">{{cx.fystack.l}}</a><button type="button" class="run" data-check="fystack">{{bench.run}}</button></td></tr>
+          <tr class="group"><th colspan="4" scope="colgroup">{{cx.g.enforce}}</th></tr>
           <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/stellar.png" alt="" width="104" height="26" loading="lazy" /></span><span>{{cx.soroban.n}}</span></div></th><td>{{cx.soroban.d}}</td><td><span class="dot on"></span>{{cx.soroban.w}}</td><td class="link"><a href="https://stellar.expert/explorer/public/contract/CDV4TBUAMTG62VGGDPWLDH23YNHU5RSIEMTM46XWQMO2WGOOEOLQQB2F" rel="noopener">{{cx.soroban.l}}</a><button type="button" class="run" data-check="soroban">{{bench.run}}</button></td></tr>
           <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/openzeppelin.png" alt="" width="26" height="26" loading="lazy" /></span><span>{{cx.oz.n}}</span></div></th><td>{{cx.oz.d}}</td><td><span class="dot on"></span>{{cx.oz.w}}</td><td class="link"><a href="https://stellar.expert/explorer/public/contract/CCWQOVMC64DN742I3UQQWBWUSA4MTWSAAIU2PCVWP2ECOI6JLYO647TD" rel="noopener">{{cx.oz.l}}</a><button type="button" class="run" data-check="oz">{{bench.run}}</button></td></tr>
-          <tr><th scope="row"><div class="piece"><span class="mark" data-piece="reflector" aria-hidden="true">Re</span><span>{{cx.reflector.n}}</span></div></th><td>{{cx.reflector.d}}</td><td><span class="dot on"></span>{{cx.reflector.w}}</td><td class="link"><a href="https://stellar.expert/explorer/public/contract/CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN" rel="noopener">{{cx.reflector.l}}</a><button type="button" class="run" data-check="reflector">{{bench.run}}</button></td></tr>
           <tr><th scope="row"><div class="piece"><span class="mark" data-piece="x402" aria-hidden="true">402</span><span>{{cx.x402.n}}</span></div></th><td>{{cx.x402.d}}</td><td><span class="dot on"></span>{{cx.x402.w}}</td><td class="link"><a href="https://stellar.expert/explorer/public/tx/985349bf758baf7371f78cebfe9baa651db8f1f2cf87640551d3dc663c9e0a80" rel="noopener">{{cx.x402.l}}</a><button type="button" class="run" data-check="x402">{{bench.run}}</button></td></tr>
           <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/openzeppelin.png" alt="" width="26" height="26" loading="lazy" /></span><span>{{cx.ozfac.n}}</span></div></th><td>{{cx.ozfac.d}}</td><td><span class="dot on"></span>{{cx.ozfac.w}}</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/593c8c7730f4d2e1221e55a4a84423cb093485b9092c4bea7d8084ded389d439" rel="noopener">{{cx.ozfac.l}}</a><button type="button" class="run" data-check="ozfac">{{bench.run}}</button></td></tr>
+          <tr class="group"><th colspan="4" scope="colgroup">{{cx.g.lean}}</th></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark" data-piece="reflector" aria-hidden="true">Re</span><span>{{cx.reflector.n}}</span></div></th><td>{{cx.reflector.d}}</td><td><span class="dot on"></span>{{cx.reflector.w}}</td><td class="link"><a href="https://stellar.expert/explorer/public/contract/CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN" rel="noopener">{{cx.reflector.l}}</a><button type="button" class="run" data-check="reflector">{{bench.run}}</button></td></tr>
           <tr><th scope="row"><div class="piece"><span class="mark" data-piece="passkey" aria-hidden="true">Pk</span><span>{{cx.passkey.n}}</span></div></th><td>{{cx.passkey.d}}</td><td><span class="dot on"></span>{{cx.passkey.w}}</td><td class="link"><a href="{{ownerHref}}" rel="noopener">{{cx.passkey.l}}</a></td></tr>
-          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/mcp.png" alt="" width="156" height="26" loading="lazy" /></span><span>{{cx.mcp.n}}</span></div></th><td>{{cx.mcp.d}}</td><td><span class="dot on"></span>{{cx.mcp.w}}</td><td class="link"><button type="button" class="run" data-verdict="allow">{{bench.v.allow}}</button><button type="button" class="run" data-verdict="hold">{{bench.v.hold}}</button><button type="button" class="run" data-verdict="block">{{bench.v.block}}</button></td></tr>
           <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/trustless-work.png" alt="" width="29" height="26" loading="lazy" /></span><span>{{cx.tw.n}}</span></div></th><td>{{cx.tw.d}}</td><td><span class="dot on"></span>{{cx.tw.w}}</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/f5f88daf755fad1893509f68ce0e57d0a57f80a0513521f5d2d291297e04748e" rel="noopener">{{cx.tw.l}}</a><button type="button" class="run" data-check="tw">{{bench.run}}</button></td></tr>
+          <tr class="group"><th colspan="4" scope="colgroup">{{cx.g.land}}</th></tr>
           <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/agentpos.svg" alt="" width="26" height="26" loading="lazy" /></span><span>{{cx.agentpos.n}}</span></div></th><td>{{cx.agentpos.d}}</td><td><span class="dot on"></span>{{cx.agentpos.w}}</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/1dc4e897ce2e83287c15120a017a0224484e5c25e9946dc0361f2e4a55c80192" rel="noopener">{{cx.agentpos.l}}</a><button type="button" class="run" data-check="agentpos">{{bench.run}}</button></td></tr>
-          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/fystack.svg" alt="" width="107" height="26" loading="lazy" /></span><span>{{cx.fystack.n}}</span></div></th><td>{{cx.fystack.d}}</td><td><span class="dot on"></span>{{cx.fystack.w}}</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/d594cff811834a9e50722cc2434c1dd02751f6ecbd4b7ac0c11424e25f812c47" rel="noopener">{{cx.fystack.l}}</a><button type="button" class="run" data-check="fystack">{{bench.run}}</button></td></tr>
           </tbody>
         </table>
         <p class="aside">{{cx.note}}</p>
@@ -290,6 +377,7 @@
           <tr><td>{{st.r9}}</td><td><span class="dot on"></span>{{st.v9}}</td></tr>
           <tr><td>{{st.r11}}</td><td><span class="dot on"></span>{{st.v11}}</td></tr>
           <tr><td>{{st.r10}}</td><td><span class="dot on"></span>{{st.v10}}</td></tr>
+          <tr><td>{{st.r12}}</td><td><span class="dot draft"></span>{{st.v12}}</td></tr>
         </table>
         <p class="warn"><strong>{{st.warnStrong}}</strong> {{st.warn}}</p>
       </section>

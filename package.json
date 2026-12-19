@@ -12,6 +12,7 @@
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "vectors": "pnpm --filter kyp-protocol vectors"
+    "vectors": "pnpm --filter kyp-protocol vectors",
+    "conformance": "pnpm --filter kyp-protocol conformance"
   }
 }

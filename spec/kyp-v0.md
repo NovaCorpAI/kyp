@@ -221,7 +221,16 @@ Under a `hold` with `route: "escrow"`, step 5 compares the presented destination
 | `KYP_HOLD_PENDING`        | 8    | Held for a human; no superseding `allow` yet         |
 | `KYP_REPLAYED`            | 9    | The verdict id has already settled                   |
 
-The vectors in `/vectors` fix the expected code for each case.
+The vectors in `/vectors` fix the expected code for each case. `pnpm conformance` runs them
+against the reference verifier, and `pnpm conformance -- --cmd "<command>"` against any other
+implementation: the command gets one JSON request on stdin and answers on stdout
+(`packages/kyp/scripts/conformance.ts` states the two request kinds). An implementation conforms
+to v0 when every vector passes.
+
+`spec/schema/kyp-verdict-0.schema.json` is a JSON Schema (draft 2020-12) of the envelope and body
+in section 4, with the consistency rules above that a schema can state. It is a convenience for
+tooling and never a substitute for this section: a verdict that passes the schema is well formed,
+not valid.
 
 ## 7. Transports and enforcement
 
@@ -254,7 +263,7 @@ KYP rides in the x402 v2 `extensions` map under the key `kyp`.
 - A facilitator that implements KYP lists `kyp` in `GET /supported` and runs section 6 during
   `verify`.
 
-A JSON Schema for both shapes will be published with the first implementation.
+`spec/schema/kyp-x402-extension-0.schema.json` is the JSON Schema of both shapes.
 
 ### 7.3 Stellar profile (provisional)
 
@@ -331,6 +340,50 @@ After settlement, any party MAY issue a record `kyp-settlement-0` in the same en
   a second evaluator may sign.
 - **What a verdict is not.** It is not proof that the payee is honest, and not a guarantee against
   loss. It is a signed statement of which checks ran and what they concluded.
+
+### 9.1 Threats and the control that answers each
+
+Each row names who stops the attack and the code a party sees. "Verifier" is section 6,
+"evaluator" the reference evaluator (`apps/evaluator-mcp`), "facilitator" the reference x402
+facilitator (`apps/facilitator`) and "account" the Stellar profile (7.3). The rows marked
+*testnet* were exercised end to end with a real agent on 2026-12-18 (`examples/agent-mcp`); the
+others by the conformance vectors or the unit tests of the component named.
+
+| Threat | Control | Stopped by | Code |
+| ------ | ------- | ---------- | ---- |
+| The agent is talked into paying a payee the operator never chose (prompt injection in a listing) | Payee allow list in the operator's policy | Evaluator | `PAYEE_NOT_ALLOWED` *testnet* |
+| The agent describes one payment to the evaluator and signs another | The evaluator reads the signed authorization, not the description | Evaluator | `AUTHORIZATION_DIFFERS_FROM_PAYMENT` *testnet* |
+| The agent pays without asking the evaluator, at a payee that requires nothing | The account needs the evaluator's signature on the transfer | Account | Transaction rejected (`EvaluatorSignatureMissing`) *testnet* |
+| The agent pays without a verdict at a payee that requires one | The facilitator refuses to verify or settle | Facilitator | `KYP_VERDICT_MISSING` *testnet* |
+| A verdict is edited after signing (amount, payee, decision) | Hash of the canonical body, then the signature over it | Verifier | `KYP_HASH_MISMATCH`, `KYP_BAD_SIGNATURE` |
+| Someone other than the trusted evaluator signs a verdict, or a verdict names a trusted key it was not signed with | Trust comes from the relying party's own key list | Verifier | `KYP_UNTRUSTED_EVALUATOR`, `KYP_BAD_SIGNATURE` |
+| A valid `allow` is presented for another payer, payee, amount, asset or network | Comparison with the payment actually presented | Verifier | `KYP_PAYMENT_MISMATCH` |
+| A valid `allow` is attached to a different transaction for the same payment | `binding.payloadHash` equals the auth digest of the transaction | Facilitator, account | `KYP_BINDING_MISMATCH`; on chain the signature does not verify |
+| A verdict is used twice, or after it expired | Verdict ids already settled; `expiresAt` with 60 seconds of skew | Verifier | `KYP_REPLAYED`, `KYP_EXPIRED` |
+| The payee raises the price between the quote and the payment | `offerHash` and the `offer.match` check | Evaluator, verifier | `PAYMENT_DIFFERS_FROM_OFFER`, `KYP_OFFER_MISMATCH` |
+| A `block` or a `hold` for a person is presented as permission | Only `allow`, or `hold` to its escrow account, authorizes | Verifier | `KYP_BLOCKED`, `KYP_HOLD_PENDING` |
+| A held payment is redirected from the escrow to the payee | Under an escrow hold the only destination is `hold.account` | Verifier | `KYP_PAYMENT_MISMATCH` |
+| The agent approves its own held payment | The operator's decision arrives by a channel that is not a tool of the server the agent calls (7.1) | Evaluator | No such tool exists |
+| An approval is used for another payment, twice, or after it lapsed | An approval covers one payment, once, for a limited time | Evaluator | `REVIEW_DIFFERS`, `REVIEW_ALREADY_USED`, `REVIEW_EXPIRED` |
+| The evaluator's signature outlives its verdict | No co-signature on an authorization that expires after the verdict | Evaluator | `AUTHORIZATION_OUTLIVES_VERDICT` |
+| The evaluator key is stolen, or the evaluator approves too much | A cap in the account that the evaluator cannot waive, valued by an oracle | Account | Transaction rejected (`CapExceeded`, `StalePrice`, `PriceUnavailable`) |
+| The agent uses its rule for something other than a transfer (an allowance) | The policy admits `transfer` only | Account | Transaction rejected (`OnlyTransferAllowed`) |
+| The evaluator signs a transfer alone | The policy needs a second signer of the rule | Account | Transaction rejected (`AgentSignatureMissing`) |
+| A verdict claims a level whose checks it does not list, or allows with a failed check | Consistency rules before step 1 of section 6 | Verifier | `KYP_INCONSISTENT` |
+
+What v0 does not answer, stated so that nobody relies on it:
+
+- **A payee on the allow list that is itself dishonest.** Level 0 checks that the payment is the
+  one the operator's policy permits, not that the payee delivers. That is `payee.verify` (level 1)
+  and it has no reference implementation yet.
+- **Many payments, each under the cap.** The cap of the Stellar profile is per payment. With a
+  stolen evaluator key and a compromised agent, an account can be drained one capped payment at a
+  time until the operator removes the rule. A cap per period is not in the reference contract.
+- **The oracle.** The cap is as good as the price feed the operator chose. A feed that reports a
+  lower price raises the cap in practice; a feed that stops reporting stops payments.
+- **An agent that can read the evaluator's key, files or output.** Nothing in this protocol
+  survives that (the second bullet of this section).
+- **Loss of the operator's own key.** Out of scope: it is the account's root of authority.
 
 ## 10. Relationship to other work
 
