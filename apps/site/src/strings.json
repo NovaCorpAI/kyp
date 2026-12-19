@@ -524,7 +524,7 @@
       "note": "The right-hand column ran on Stellar testnet on 2026-12-18, with Claude Code as the agent in one of the runs. The left-hand column is what any wallet does with a valid signature.",
       "f1": "218",
       "f1l": "automated tests, and 28 more on the contract",
-      "f2": "29",
+      "f2": "35",
       "f2l": "conformance vectors any implementation can run",
       "f3": "12 of 12",
       "f3l": "purchase and attack scenes on testnet",
@@ -555,6 +555,14 @@
       },
       "note": "The links open the repository, which becomes public with the hackathon submission.",
       "docSuffix": ""
+    },
+    "dir": {
+      "h2": "Where to look next",
+      "how": "The three steps of a verdict, and what a signed one looks like.",
+      "connected": "Every system KYP is wired to, with a check you can run from the page.",
+      "agent": "A real agent paying two stores on testnet, one of them hostile, and a custody wallet that asks before it sends.",
+      "start": "Three ways in: as an agent, as a store, or running your own evaluator.",
+      "status": "What is built, what is a draft and what has not been audited."
     }
   },
   "es": {
@@ -1082,7 +1090,7 @@
       "note": "La columna derecha corrió en Stellar testnet el 2026-12-18, con Claude Code como agente en una de las corridas. La columna izquierda es lo que hace cualquier billetera con una firma válida.",
       "f1": "218",
       "f1l": "pruebas automáticas, y 28 más sobre el contrato",
-      "f2": "29",
+      "f2": "35",
       "f2l": "vectores de conformidad que cualquier implementación puede correr",
       "f3": "12 de 12",
       "f3l": "escenas de compra y de ataque en testnet",
@@ -1113,6 +1121,14 @@
       },
       "note": "Los enlaces abren el repositorio, que se hace público con la postulación a la hackathon.",
       "docSuffix": ".es"
+    },
+    "dir": {
+      "h2": "Dónde seguir",
+      "how": "Los tres pasos de un veredicto, y cómo se ve uno firmado.",
+      "connected": "Cada sistema al que KYP está conectado, con una prueba que puedes correr desde la página.",
+      "agent": "Un agente real pagando a dos tiendas en testnet, una de ellas hostil, y una billetera de custodia que pregunta antes de enviar.",
+      "start": "Tres entradas: como agente, como tienda o con tu propio evaluador.",
+      "status": "Qué está construido, qué es borrador y qué no ha sido auditado."
     }
   }
 }

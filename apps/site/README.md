@@ -1,14 +1,16 @@
 # KYP site
 
-Static page for `kyp.agentposhq.com` (English at `/`, Spanish at `/es`). The two pages are generated:
-edit `src/template.html` and `src/strings.json`, run `node build.mjs` (no dependencies) and
-commit the output. Vercel serves the folder as is. `app.js` drives the hero demo, which is an
+Static site for `kyp.agentposhq.com` (English at `/`, Spanish under `/es`): a home page and one
+page per topic (`/how`, `/integrations`, `/agent`, `/connect`, `/status`), plus `/owner`. The
+pages are generated: every section lives in `src/template.html`, the `PAGES` list in `build.mjs`
+says which sections make each page, and the text is in `src/strings.json`. Edit those, run
+`node build.mjs` (no dependencies) and commit the output. Vercel serves the folder as is. `app.js` drives the hero demo, which is an
 illustration that runs in the browser and sends nothing. Every claim in the "What exists today" table must match the
 repository's README before a deploy.
 
 ## Test bench (`/api/probe`, `bench.js`)
 
-The "connected pieces" section of the landing page has a button per piece. Each one asks
+The "What it connects" page (`/integrations`) has a button per piece. Each one asks
 `/api/probe` (source in `src/api/probe.ts`) to question the public network right now, and prints
 the steps under its row:
 

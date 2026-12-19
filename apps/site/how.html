@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KYP: How it works</title>
+    <meta name="description" content="The three steps of a verdict, and what a signed one looks like." />
+    <link rel="canonical" href="https://kyp.agentposhq.com/how" />
+    <link rel="alternate" hreflang="en" href="https://kyp.agentposhq.com/how" />
+    <link rel="alternate" hreflang="es" href="https://kyp.agentposhq.com/es/how" />
+    <meta property="og:title" content="KYP: How it works" />
+    <meta property="og:description" content="A signed verdict before an AI agent pays: allow, hold or block." />
+    <meta property="og:url" content="https://kyp.agentposhq.com/how" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top wrap">
+      <a class="brand" href="/" aria-label="KYP">
+        <img src="/logo.svg" width="40" height="40" alt="" />
+        <span>KYP</span>
+      </a>
+      <nav>
+        <a href="/how" aria-current="page">How it works</a>
+        <a href="/integrations">What it connects</a>
+        <a href="/agent">Agent run</a>
+        <a href="/connect">Connect</a>
+        <a href="/status">What exists</a>
+        <a class="try" href="/owner">Try it with a passkey</a>
+        <a class="lang" href="/es/how" hreflang="es" lang="es">Español</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="wrap how" id="how">
+        <h1 class="title">Three pieces, in the order a payment meets them</h1>
+        <ol>
+          <li><h3>A verdict format</h3><p>The evaluator signs its decision for one exact payment: payer, payee, amount, asset and expiry. Anyone can verify it offline with the evaluator's public key.</p></li>
+          <li><h3>A way to carry it</h3><p>The verdict travels with the payment as an x402 extension. A facilitator that speaks KYP refuses a payment that carries no valid verdict.</p></li>
+          <li><h3>Enforcement on chain</h3><p>On Stellar, a smart account requires the evaluator's signature on the transfer. Without it the network rejects the payment, even if the agent is compromised.</p></li>
+        </ol>
+        <div class="envelope">
+          <pre>{
+  "body": {
+    "v": "kyp-verdict-0",
+    "decision": "allow",
+    "issuedAt": "2026-12-10T15:00:00Z",
+    "expiresAt": "2026-12-10T15:10:00Z",
+    "checks": [
+      { "type": "policy.limits", "result": "pass" },
+      { "type": "policy.payee",  "result": "pass" },
+      { "type": "offer.match",   "result": "pass" }
+    ],
+    "evaluator": {
+      "id": "https://evaluator.example",
+      "alg": "ed25519", "key": "…"
+    }
+    // payer, payee, amount and asset of the exact payment
+  },
+  "hash": "…",
+  "signature": "…"
+}</pre>
+          <div>
+            <p>KYP does not say how an evaluator decides. A rules engine and a system that also verifies the merchant and reviews intent emit the same format.</p>
+            <p>The example is abridged from the conformance vectors. Amounts are integers in minor units, never floats.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap principles">
+        <h2>What KYP will not do</h2>
+        <ul>
+          <li>Hold funds. Evaluator keys sign statements and nothing else.</li>
+          <li>Use floating point for money. Amounts are integers in minor units.</li>
+          <li>Charge a fee or issue a token.</li>
+          <li>Pick the evaluator for you. Whoever relies on a verdict chooses whom to trust.</li>
+        </ul>
+        <p>The code is Apache-2.0 and the specification text is CC BY 4.0. The repository opens with the Build Your Bridge hackathon submission in December 2026.</p>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <img src="/logo.svg" width="28" height="28" alt="" />
+      <p>Started by NovaCorpAI SpA as KYP Labs. Part of the <a href="https://agentposhq.com/en">AgentPOS</a> family. Competing implementations are welcome.</p>
+    </footer>
+
+  </body>
+</html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KYP: Qué conecta</title>
+    <meta name="description" content="Cada sistema al que KYP está conectado, con una prueba que puedes correr desde la página." />
+    <link rel="canonical" href="https://kyp.agentposhq.com/es/integrations" />
+    <link rel="alternate" hreflang="en" href="https://kyp.agentposhq.com/integrations" />
+    <link rel="alternate" hreflang="es" href="https://kyp.agentposhq.com/es/integrations" />
+    <meta property="og:title" content="KYP: Qué conecta" />
+    <meta property="og:description" content="Un veredicto firmado antes de que un agente de IA pague: permitir, retener o bloquear." />
+    <meta property="og:url" content="https://kyp.agentposhq.com/es/integrations" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Saltar al contenido</a>
+    <header class="top wrap">
+      <a class="brand" href="/es" aria-label="KYP">
+        <img src="/logo.svg" width="40" height="40" alt="" />
+        <span>KYP</span>
+      </a>
+      <nav>
+        <a href="/es/how">Cómo funciona</a>
+        <a href="/es/integrations" aria-current="page">Qué conecta</a>
+        <a href="/es/agent">Agente real</a>
+        <a href="/es/connect">Conectar</a>
+        <a href="/es/status">Qué existe</a>
+        <a class="try" href="/es/owner">Pruébalo con una passkey</a>
+        <a class="lang" href="/integrations" hreflang="en" lang="en">English</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="wrap connected" id="connected">
+        <h1 class="title">Todo lo que toca un pago, y la prueba de que corrió</h1>
+        <p class="lede">KYP no es un producto cerrado. Se conecta a piezas del ecosistema Stellar que ya existen. Esta es la ruta de un pago y qué está conectado en cada parada.</p>
+        <ol class="route">
+          <li>
+            <h3>El dueño pone la regla</h3>
+            <p>Una passkey crea la cuenta y le da al agente un solo permiso con tope.</p>
+            <span class="plug">Passkeys</span>
+            <span class="plug">Cuenta inteligente OpenZeppelin</span>
+          </li>
+          <li>
+            <h3>El agente pregunta</h3>
+            <p>Antes de pagar, llama a un evaluador que no controla.</p>
+            <span class="plug">Herramienta MCP kyp_check_payment</span>
+          </li>
+          <li>
+            <h3>El veredicto viaja</h3>
+            <p>Va con el pago como una extensión de x402.</p>
+            <span class="plug">x402 en Stellar</span>
+            <span class="plug">Facilitador de OpenZeppelin</span>
+          </li>
+          <li>
+            <h3>La billetera lo exige</h3>
+            <p>Una cuenta inteligente rechaza la transferencia en la cadena. Una billetera MPC paga a través de una compuerta que exige el veredicto.</p>
+            <span class="plug">Contrato de política Soroban</span>
+            <span class="plug">Precios de Reflector</span>
+            <span class="plug">Billetera MPC Fystack</span>
+          </li>
+          <li>
+            <h3>El dinero llega</h3>
+            <p>A uno de tres lugares.</p>
+            <span class="plug allow"><b>allow</b> Tienda AgentPOS</span>
+            <span class="plug hold"><b>hold</b> Escrow de Trustless Work</span>
+            <span class="plug block"><b>block</b> a ninguna parte</span>
+          </li>
+        </ol>
+        <div class="bench-bar">
+          <p>No hay que creerle a la tabla. Cada botón le pregunta a la red pública en este momento y escribe la respuesta debajo de su fila.</p>
+          <button type="button" class="go" id="bench-all">Correr todas las pruebas</button>
+          <p id="bench-sum" aria-live="polite"></p>
+        </div>
+        <h3 class="works">Funciona con</h3>
+        <table class="proofs">
+          <thead><tr><th scope="col">Pieza conectada</th><th scope="col">Qué hace por el pago</th><th scope="col">Dónde corrió</th><th scope="col">Compruébalo tú</th></tr></thead>
+          <tbody>
+          <tr class="group"><th colspan="4" scope="colgroup">Dónde se pide el veredicto</th></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/mcp.png" alt="" width="156" height="26" loading="lazy" /></span><span>Model Context Protocol</span></div></th><td>Cualquier agente pide un veredicto con una sola herramienta, kyp_check_payment. Aquí responde el mismo código del evaluador, y tu navegador verifica la firma. En Stellar además cofirma el pago que permitió.</td><td><span class="dot on"></span>En vivo en este sitio</td><td class="link"><button type="button" class="run" data-verdict="allow">1 USDC a la tienda</button><button type="button" class="run" data-verdict="hold">3 USDC a la tienda</button><button type="button" class="run" data-verdict="block">1 USDC a un desconocido</button></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/fystack.svg" alt="" width="107" height="26" loading="lazy" /></span><span>Billetera MPC de Fystack</span></div></th><td>Una billetera de nivel custodia que paga solo lo que un veredicto permite.</td><td><span class="dot on"></span>Testnet</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/d594cff811834a9e50722cc2434c1dd02751f6ecbd4b7ac0c11424e25f812c47" rel="noopener">Transacción d594cff8…2c47</a><button type="button" class="run" data-check="fystack">Correr prueba</button></td></tr>
+          <tr class="group"><th colspan="4" scope="colgroup">Dónde se hace cumplir</th></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/stellar.png" alt="" width="104" height="26" loading="lazy" /></span><span>Contratos inteligentes de Stellar (Soroban)</span></div></th><td>El contrato de política que exige la firma del evaluador en cada transferencia.</td><td><span class="dot on"></span>Mainnet y testnet</td><td class="link"><a href="https://stellar.expert/explorer/public/contract/CDV4TBUAMTG62VGGDPWLDH23YNHU5RSIEMTM46XWQMO2WGOOEOLQQB2F" rel="noopener">Contrato CDV4TB…QB2F</a><button type="button" class="run" data-check="soroban">Correr prueba</button></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/openzeppelin.png" alt="" width="26" height="26" loading="lazy" /></span><span>Cuentas inteligentes de OpenZeppelin</span></div></th><td>La cuenta del dueño y la regla con tope del agente.</td><td><span class="dot on"></span>Mainnet y testnet</td><td class="link"><a href="https://stellar.expert/explorer/public/contract/CCWQOVMC64DN742I3UQQWBWUSA4MTWSAAIU2PCVWP2ECOI6JLYO647TD" rel="noopener">Cuenta CCWQOV…47TD</a><button type="button" class="run" data-check="oz">Correr prueba</button></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark" data-piece="x402" aria-hidden="true">402</span><span>x402 en Stellar</span></div></th><td>Lleva el veredicto con el pago. El facilitador de KYP rechaza un pago que no lo trae.</td><td><span class="dot on"></span>Mainnet y testnet</td><td class="link"><a href="https://stellar.expert/explorer/public/tx/985349bf758baf7371f78cebfe9baa651db8f1f2cf87640551d3dc663c9e0a80" rel="noopener">Transacción 985349bf…0a80</a><button type="button" class="run" data-check="x402">Correr prueba</button></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/openzeppelin.png" alt="" width="26" height="26" loading="lazy" /></span><span>Facilitador alojado de OpenZeppelin</span></div></th><td>Liquida un pago de una cuenta que exige el veredicto, sin cambios de su lado.</td><td><span class="dot on"></span>Testnet</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/593c8c7730f4d2e1221e55a4a84423cb093485b9092c4bea7d8084ded389d439" rel="noopener">Transacción 593c8c77…d439</a><button type="button" class="run" data-check="ozfac">Correr prueba</button></td></tr>
+          <tr class="group"><th colspan="4" scope="colgroup">En qué se apoya</th></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark" data-piece="reflector" aria-hidden="true">Re</span><span>Oráculo Reflector</span></div></th><td>Valora el pago en USD, para que el tope del dueño valga en cualquier activo.</td><td><span class="dot on"></span>Mainnet y testnet</td><td class="link"><a href="https://stellar.expert/explorer/public/contract/CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN" rel="noopener">Feed CAFJZQ…4DLN</a><button type="button" class="run" data-check="reflector">Correr prueba</button></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark" data-piece="passkey" aria-hidden="true">Pk</span><span>Passkeys (smart-account-kit)</span></div></th><td>El dueño crea la cuenta, delega en el agente y revoca, cada paso con su passkey.</td><td><span class="dot on"></span>Testnet</td><td class="link"><a href="/es/owner" rel="noopener">Pruébalo en este sitio</a></td></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/trustless-work.png" alt="" width="29" height="26" loading="lazy" /></span><span>Escrow de Trustless Work</span></div></th><td>Un pago retenido espera en un escrow hasta que el dueño lo aprueba o lo rechaza.</td><td><span class="dot on"></span>Testnet</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/f5f88daf755fad1893509f68ce0e57d0a57f80a0513521f5d2d291297e04748e" rel="noopener">Transacción f5f88daf…748e</a><button type="button" class="run" data-check="tw">Correr prueba</button></td></tr>
+          <tr class="group"><th colspan="4" scope="colgroup">Dónde llega el dinero</th></tr>
+          <tr><th scope="row"><div class="piece"><span class="mark logo"><img src="/logos/agentpos.svg" alt="" width="26" height="26" loading="lazy" /></span><span>Tienda AgentPOS</span></div></th><td>Una tienda sin modificar le vende al agente y crea la orden cuando el pago se liquida.</td><td><span class="dot on"></span>Testnet</td><td class="link"><a href="https://stellar.expert/explorer/testnet/tx/1dc4e897ce2e83287c15120a017a0224484e5c25e9946dc0361f2e4a55c80192" rel="noopener">Transacción 1dc4e897…0192</a><button type="button" class="run" data-check="agentpos">Correr prueba</button></td></tr>
+          </tbody>
+        </table>
+        <p class="aside">Cada enlace abre un explorador público de bloques. Mainnet corrió una vez, el 2026-12-14, con 6 USDC de fondos del propio dueño.</p>
+        <p class="aside">Los nombres y logos pertenecen a sus dueños. KYP no está afiliado ni respaldado por ellos.</p>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <img src="/logo.svg" width="28" height="28" alt="" />
+      <p>Iniciado por NovaCorpAI SpA como KYP Labs. Parte de la familia <a href="https://agentposhq.com/">AgentPOS</a>. Las implementaciones que compitan son bienvenidas.</p>
+    </footer>
+
+    <script type="application/json" id="kyp-bench">{"run":"Correr prueba","again":"Correr de nuevo","running":"Preguntando…","summary":"{ok} de {n} pruebas respondieron lo esperado","unreachable":"El servicio de pruebas no respondió. Usa el enlace al explorador de esta fila.","askEvaluator":"Pedirle un veredicto al evaluador","verifyHere":"Verificar la firma en este navegador (WebCrypto, Ed25519)","verified":"Hash y firma válidos, pago autorizado","refusedAsExpected":"Firma válida, y el verificador se niega a pagar","tamper":"Editar el monto a diez veces más y verificar de nuevo","tamperRefused":"Copia editada rechazada","tamperAccepted":"La copia editada fue aceptada, y eso nunca debe pasar"}</script>
+    <script type="module" src="/bench.js"></script>
+  </body>
+</html>

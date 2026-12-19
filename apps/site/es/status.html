@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KYP: Qué existe</title>
+    <meta name="description" content="Qué está construido, qué es borrador y qué no ha sido auditado." />
+    <link rel="canonical" href="https://kyp.agentposhq.com/es/status" />
+    <link rel="alternate" hreflang="en" href="https://kyp.agentposhq.com/status" />
+    <link rel="alternate" hreflang="es" href="https://kyp.agentposhq.com/es/status" />
+    <meta property="og:title" content="KYP: Qué existe" />
+    <meta property="og:description" content="Un veredicto firmado antes de que un agente de IA pague: permitir, retener o bloquear." />
+    <meta property="og:url" content="https://kyp.agentposhq.com/es/status" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Saltar al contenido</a>
+    <header class="top wrap">
+      <a class="brand" href="/es" aria-label="KYP">
+        <img src="/logo.svg" width="40" height="40" alt="" />
+        <span>KYP</span>
+      </a>
+      <nav>
+        <a href="/es/how">Cómo funciona</a>
+        <a href="/es/integrations">Qué conecta</a>
+        <a href="/es/agent">Agente real</a>
+        <a href="/es/connect">Conectar</a>
+        <a href="/es/status" aria-current="page">Qué existe</a>
+        <a class="try" href="/es/owner">Pruébalo con una passkey</a>
+        <a class="lang" href="/status" hreflang="en" lang="en">English</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="wrap status" id="status">
+        <h1 class="title">Qué existe hoy</h1>
+        <table>
+          <tr><td>Especificación v0</td><td><span class="dot draft"></span>Borrador, con JSON Schema y tabla de amenazas</td></tr>
+          <tr><td>Vectores de conformidad</td><td><span class="dot on"></span>35 casos, que pasan dos implementaciones independientes (TypeScript y Python)</td></tr>
+          <tr><td>Verificador y emisor en TypeScript</td><td><span class="dot on"></span>Probado contra los vectores</td></tr>
+          <tr><td>Contrato Soroban de política para cuentas inteligentes de OpenZeppelin, con tope en USD valorado por Reflector</td><td><span class="dot on"></span>Desplegado en testnet</td></tr>
+          <tr><td>Facilitador x402 que exige el veredicto</td><td><span class="dot on"></span>Liquida en testnet</td></tr>
+          <tr><td>Pagos retenidos en un escrow de Trustless Work</td><td><span class="dot on"></span>Aprobar y rechazar corren en testnet</td></tr>
+          <tr><td>Demo: un agente compra en una tienda AgentPOS sin modificar</td><td><span class="dot on"></span>Permitir, retener y bloquear corren en testnet</td></tr>
+          <tr><td>Passkey como llave del dueño</td><td><span class="dot draft"></span>Crear, delegar y revocar corren en testnet</td></tr>
+          <tr><td>Billetera MPC de Fystack que paga solo lo que un veredicto permite</td><td><span class="dot on"></span>Pagó en testnet</td></tr>
+          <tr><td>Evaluador MCP que cofirma el pago que permitió y deja al dueño aprobar o rechazar uno retenido, desde una página local o la línea de comandos, con un agente real conectado</td><td><span class="dot on"></span>Compró y fue frenado en testnet, el 2026-12-18</td></tr>
+          <tr><td>Mainnet</td><td><span class="dot on"></span>Corrió una vez con 6 USDC, el 2026-12-14</td></tr>
+          <tr><td>Revisión de seguridad del contrato</td><td><span class="dot draft"></span>Hecha por el autor, escrita con sus límites conocidos. Sin auditoría de terceros</td></tr>
+        </table>
+        <p class="warn"><strong>Nada de esto está auditado.</strong> La especificación está en v0 y va a cambiar. No lo uses con fondos que no puedas perder.</p>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <img src="/logo.svg" width="28" height="28" alt="" />
+      <p>Iniciado por NovaCorpAI SpA como KYP Labs. Parte de la familia <a href="https://agentposhq.com/">AgentPOS</a>. Las implementaciones que compitan son bienvenidas.</p>
+    </footer>
+
+  </body>
+</html>

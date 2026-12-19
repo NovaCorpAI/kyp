@@ -3,14 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>KYP: Know Your Payment</title>
-    <meta name="description" content="{{meta.description}}" />
-    <link rel="canonical" href="https://kyp.agentposhq.com{{path}}" />
-    <link rel="alternate" hreflang="en" href="https://kyp.agentposhq.com/" />
-    <link rel="alternate" hreflang="es" href="https://kyp.agentposhq.com/es" />
-    <meta property="og:title" content="KYP: Know Your Payment" />
+    <title>{{page.title}}</title>
+    <meta name="description" content="{{page.description}}" />
+    <link rel="canonical" href="https://kyp.agentposhq.com{{page.path}}" />
+    <link rel="alternate" hreflang="en" href="https://kyp.agentposhq.com{{page.en}}" />
+    <link rel="alternate" hreflang="es" href="https://kyp.agentposhq.com{{page.es}}" />
+    <meta property="og:title" content="{{page.title}}" />
     <meta property="og:description" content="{{meta.og}}" />
-    <meta property="og:url" content="https://kyp.agentposhq.com{{path}}" />
+    <meta property="og:url" content="https://kyp.agentposhq.com{{page.path}}" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,13 +25,13 @@
         <span>KYP</span>
       </a>
       <nav>
-        <a href="#how">{{nav.how}}</a>
-        <a href="#connected">{{nav.connected}}</a>
-        <a href="#agent">{{nav.agent}}</a>
-        <a href="#start">{{nav.start}}</a>
-        <a href="#status">{{nav.status}}</a>
+        <a href="{{href.how}}"{{cur.how}}>{{nav.how}}</a>
+        <a href="{{href.connected}}"{{cur.connected}}>{{nav.connected}}</a>
+        <a href="{{href.agent}}"{{cur.agent}}>{{nav.agent}}</a>
+        <a href="{{href.start}}"{{cur.start}}>{{nav.start}}</a>
+        <a href="{{href.status}}"{{cur.status}}>{{nav.status}}</a>
         <a class="try" href="{{ownerHref}}">{{nav.owner}}</a>
-        <a class="lang" href="{{other.href}}" hreflang="{{other.lang}}" lang="{{other.lang}}">{{other.label}}</a>
+        <a class="lang" href="{{page.other}}" hreflang="{{other.lang}}" lang="{{other.lang}}">{{other.label}}</a>
       </nav>
     </header>
 
@@ -131,6 +131,17 @@
           <div class="exit hold"><h3>hold</h3><p>{{out.hold}}</p></div>
           <div class="exit block"><h3>block</h3><p>{{out.block}}</p></div>
         </div>
+      </section>
+
+      <section class="wrap dir" id="more">
+        <h2>{{dir.h2}}</h2>
+        <ul>
+          <li><a href="{{href.how}}">{{nav.how}}</a><p>{{dir.how}}</p></li>
+          <li><a href="{{href.connected}}">{{nav.connected}}</a><p>{{dir.connected}}</p></li>
+          <li><a href="{{href.agent}}">{{nav.agent}}</a><p>{{dir.agent}}</p></li>
+          <li><a href="{{href.start}}">{{nav.start}}</a><p>{{dir.start}}</p></li>
+          <li><a href="{{href.status}}">{{nav.status}}</a><p>{{dir.status}}</p></li>
+        </ul>
       </section>
 
       <section class="wrap how" id="how">

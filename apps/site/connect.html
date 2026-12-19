@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KYP: Connect</title>
+    <meta name="description" content="Three ways in: as an agent, as a store, or running your own evaluator." />
+    <link rel="canonical" href="https://kyp.agentposhq.com/connect" />
+    <link rel="alternate" hreflang="en" href="https://kyp.agentposhq.com/connect" />
+    <link rel="alternate" hreflang="es" href="https://kyp.agentposhq.com/es/connect" />
+    <meta property="og:title" content="KYP: Connect" />
+    <meta property="og:description" content="A signed verdict before an AI agent pays: allow, hold or block." />
+    <meta property="og:url" content="https://kyp.agentposhq.com/connect" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top wrap">
+      <a class="brand" href="/" aria-label="KYP">
+        <img src="/logo.svg" width="40" height="40" alt="" />
+        <span>KYP</span>
+      </a>
+      <nav>
+        <a href="/how">How it works</a>
+        <a href="/integrations">What it connects</a>
+        <a href="/agent">Agent run</a>
+        <a href="/connect" aria-current="page">Connect</a>
+        <a href="/status">What exists</a>
+        <a class="try" href="/owner">Try it with a passkey</a>
+        <a class="lang" href="/es/connect" hreflang="es" lang="es">Español</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="wrap start" id="start">
+        <h1 class="title">Connect on the side of the payment you own</h1>
+        <p class="lede">KYP has two connection points, asking and requiring, and one role that decides. None of them needs a change to KYP.</p>
+        <div class="ways">
+          <article>
+            <p class="who">You build an agent or a wallet</p>
+            <h3>Ask before paying</h3>
+            <p>One MCP tool. The answer is a signed verdict for that exact payment, never a bare yes.</p>
+            <pre>kyp_check_payment({
+  payer, payee,
+  amount: { value: "5000000",
+            asset, decimals: 7 },
+  rail: { protocol: "x402",
+          network: "stellar:pubnet" }
+})
+// { decision: "allow", verdict }</pre>
+            <a href="https://github.com/NovaCorpAI/kyp/blob/main/docs/CONNECT.md" rel="noopener">Connection guide</a>
+          </article>
+          <article>
+            <p class="who">You sign, settle or receive payments</p>
+            <h3>Require the verdict</h3>
+            <p>Verify it offline against the keys you trust. Anything that is not ok is a refusal.</p>
+            <pre>import { verifyVerdict }
+  from "kyp-protocol";
+
+const r = await verifyVerdict(verdict, {
+  trustedKeys: [EVALUATOR_KEY],
+  payment: { payer, payee,
+             amount, rail },
+});
+if (!r.ok) refuse(r.error.code);</pre>
+            <a href="https://github.com/NovaCorpAI/kyp/tree/main/packages/kyp" rel="noopener">Verifier package</a>
+          </article>
+          <article>
+            <p class="who">You write the rules</p>
+            <h3>Run an evaluator</h3>
+            <p>Your key, your policy file, on a machine the agent cannot reach.</p>
+            <pre>node src/main.ts keygen evaluator.seed
+cp policy.example.json policy.json
+
+KYP_EVALUATOR_SEED_FILE=evaluator.seed \
+KYP_POLICY_FILE=policy.json \
+node src/main.ts</pre>
+            <a href="https://github.com/NovaCorpAI/kyp/tree/main/apps/evaluator-mcp" rel="noopener">Evaluator over MCP</a>
+          </article>
+        </div>
+        <p class="aside">The links open the repository, which becomes public with the hackathon submission.</p>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <img src="/logo.svg" width="28" height="28" alt="" />
+      <p>Started by NovaCorpAI SpA as KYP Labs. Part of the <a href="https://agentposhq.com/en">AgentPOS</a> family. Competing implementations are welcome.</p>
+    </footer>
+
+  </body>
+</html>
