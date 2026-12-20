@@ -19,28 +19,37 @@
   </head>
   <body>
     <h1>KYP owner console</h1>
-    <p class="note">Stellar testnet. The owner key of this account is a passkey: it never leaves your device.</p>
+    <p class="note"><span id="network">Stellar</span>. The owner key of this account is a passkey: it never leaves your device.</p>
+    <p class="note" id="real" hidden>Real funds, unaudited contract. The account starts with your own USDC; take the balance back when you are done.</p>
     <dl>
       <dt>Account</dt><dd id="account">loading</dd>
       <dt>USDC</dt><dd id="usdc">loading</dd>
       <dt>Agent rule</dt><dd id="rule">loading</dd>
     </dl>
+    <dl><dt>Your wallet</dt><dd id="wallet">loading</dd></dl>
     <button id="create">Create account with a passkey</button>
     <button id="delegate">Let the agent pay (up to 5 USD, evaluator co-signs)</button>
     <button id="revoke" class="danger">Revoke the agent</button>
+    <button id="withdraw">Take the balance back to your wallet</button>
+    <p><button id="confirm" hidden>Confirm with your passkey</button></p>
     <div id="log" role="status"></div>
     <script src="/webauthn.js"></script>
     <script>
       const $ = (id) => document.getElementById(id);
       const log = (text) => { $("log").textContent = text; };
-      const buttons = ["create", "delegate", "revoke"];
+      const buttons = ["create", "delegate", "revoke", "withdraw"];
 
       async function refresh() {
         const s = await (await fetch("/api/status")).json();
         $("account").textContent = s.account ?? "none yet";
         $("usdc").textContent = s.usdc ?? "none";
         $("rule").textContent = s.agentRule === null ? "none: the agent cannot pay" : "rule " + s.agentRule + ", cap " + s.capUsd + " USD";
+        const mainnet = s.network === "stellar:pubnet";
+        $("network").textContent = mainnet ? "Stellar mainnet" : "Stellar testnet";
+        $("real").hidden = !mainnet;
+        $("wallet").textContent = s.ownerWallet;
         $("create").disabled = Boolean(s.account);
+        $("withdraw").disabled = !s.account || !s.usdc || s.usdc === "0";
         $("delegate").disabled = !s.account || s.agentRule !== null;
         $("revoke").disabled = s.agentRule === null;
       }
@@ -59,6 +68,24 @@
       }
       buttons.forEach((b) => $(b).addEventListener("click", () => act(b)));
 
+      // A browser only offers a saved passkey when the request starts from a click.
+      // The console asks for a prompt some seconds after the action's click, when that
+      // click no longer counts, so every prompt gets a click of its own.
+      function confirmed(what) {
+        return new Promise((resolve) => {
+          const button = $("confirm");
+          button.hidden = false;
+          button.focus();
+          log(what);
+          button.onclick = () => {
+            button.hidden = true;
+            button.onclick = null;
+            log("Waiting for your passkey, then for the network…");
+            resolve();
+          };
+        });
+      }
+
       // Passkey prompts requested by the console run here, in the browser.
       async function ceremonies() {
         for (;;) {
@@ -66,6 +93,9 @@
             const { ceremony } = await (await fetch("/webauthn/next")).json();
             if (!ceremony) continue;
             const result = { id: ceremony.id };
+            await confirmed(ceremony.kind === "register"
+              ? "Press the button to create your passkey."
+              : "Press the button to sign with your passkey.");
             try {
               result.response = ceremony.kind === "register"
                 ? await SimpleWebAuthnBrowser.startRegistration({ optionsJSON: ceremony.optionsJSON })

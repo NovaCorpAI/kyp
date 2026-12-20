@@ -142,13 +142,13 @@
       "r7": "Demo: an agent buys at an unmodified AgentPOS store",
       "v7": "Allow, hold and block run on testnet",
       "r8": "Passkey as the owner's key",
-      "v8": "Create, delegate and revoke run on testnet",
+      "v8": "Create, delegate, revoke and take the balance back run on testnet, and ran once on mainnet from the local console, on 2026-12-20",
       "r9": "Fystack MPC wallet that pays only what a verdict allows",
       "v9": "Paid on testnet",
       "warnStrong": "Nothing here is audited.",
       "warn": "The specification is at v0 and will change. Do not use it with funds you cannot afford to lose.",
       "r10": "Mainnet",
-      "v10": "Ran once with 6 USDC, on 2026-12-14",
+      "v10": "Ran twice with the owner's own funds: 6 USDC on 2026-12-14, and 5 USDC from a passkey-created account on 2026-12-20",
       "r11": "MCP evaluator that co-signs the payment it allowed and lets the owner approve or reject a held one, from a local page or the command line, with a real agent connected",
       "v11": "Bought and was stopped on testnet, on 2026-12-18",
       "r12": "Security review of the contract",
@@ -385,7 +385,7 @@
       "passkey": {
         "n": "Passkeys (smart-account-kit)",
         "d": "The owner creates the account, delegates to the agent and revokes, each with a passkey prompt.",
-        "w": "Testnet",
+        "w": "Testnet here, mainnet from the local console",
         "l": "Try it on this site"
       },
       "mcp": {
@@ -411,7 +411,7 @@
         "w": "Testnet",
         "l": "Transaction d594cff8…2c47"
       },
-      "note": "Every link opens a public block explorer. Mainnet ran once, on 2026-12-14, with 6 USDC of the owner's own funds.",
+      "note": "Every link opens a public block explorer. Mainnet ran twice with the owner's own funds: on 2026-12-14 with 6 USDC, and on 2026-12-20 with 5 USDC from an account created with a passkey.",
       "marks": "Names and logos belong to their owners. KYP is not affiliated with or endorsed by them.",
       "g": {
         "ask": "Where the verdict is asked for",
@@ -708,13 +708,13 @@
       "r7": "Demo: un agente compra en una tienda AgentPOS sin modificar",
       "v7": "Permitir, retener y bloquear corren en testnet",
       "r8": "Passkey como llave del dueño",
-      "v8": "Crear, delegar y revocar corren en testnet",
+      "v8": "Crear, delegar, revocar y retirar el saldo corren en testnet, y corrieron una vez en mainnet desde la consola local, el 2026-12-20",
       "r9": "Billetera MPC de Fystack que paga solo lo que un veredicto permite",
       "v9": "Pagó en testnet",
       "warnStrong": "Nada de esto está auditado.",
       "warn": "La especificación está en v0 y va a cambiar. No lo uses con fondos que no puedas perder.",
       "r10": "Mainnet",
-      "v10": "Corrió una vez con 6 USDC, el 2026-12-14",
+      "v10": "Corrió dos veces con fondos del propio dueño: 6 USDC el 2026-12-14, y 5 USDC desde una cuenta creada con passkey el 2026-12-20",
       "r11": "Evaluador MCP que cofirma el pago que permitió y deja al dueño aprobar o rechazar uno retenido, desde una página local o la línea de comandos, con un agente real conectado",
       "v11": "Compró y fue frenado en testnet, el 2026-12-18",
       "r12": "Revisión de seguridad del contrato",
@@ -951,7 +951,7 @@
       "passkey": {
         "n": "Passkeys (smart-account-kit)",
         "d": "El dueño crea la cuenta, delega en el agente y revoca, cada paso con su passkey.",
-        "w": "Testnet",
+        "w": "Testnet aquí, mainnet desde la consola local",
         "l": "Pruébalo en este sitio"
       },
       "mcp": {
@@ -977,7 +977,7 @@
         "w": "Testnet",
         "l": "Transacción d594cff8…2c47"
       },
-      "note": "Cada enlace abre un explorador público de bloques. Mainnet corrió una vez, el 2026-12-14, con 6 USDC de fondos del propio dueño.",
+      "note": "Cada enlace abre un explorador público de bloques. Mainnet corrió dos veces con fondos del propio dueño: el 2026-12-14 con 6 USDC, y el 2026-12-20 con 5 USDC desde una cuenta creada con passkey.",
       "marks": "Los nombres y logos pertenecen a sus dueños. KYP no está afiliado ni respaldado por ellos.",
       "g": {
         "ask": "Dónde se pide el veredicto",

@@ -6,9 +6,14 @@
  * evaluator's signature, capped in USD), and can take that rule away again.
  * The agent never holds the owner's key: it only has the key of its rule.
  *
- * Testnet only. `node owner.ts`, then open http://localhost:4024.
- * Needs the deployment of `examples/testnet-probe` (operator, agent,
- * evaluator and policy contract).
+ * `node owner.ts`, then open http://localhost:4024. Needs the deployment of
+ * `examples/testnet-probe` (operator, agent, evaluator and policy contract).
+ *
+ * Testnet by default. KYP_NETWORK=mainnet with KYP_ALLOW_MAINNET=yes runs on
+ * mainnet with real funds: the contract is unaudited, the account is funded
+ * from the owner's own wallet and the owner takes the balance back with the
+ * passkey when done. The passkey belongs to `localhost`, so this account is for
+ * a demonstration, not for keeping funds.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type ServerResponse } from "node:http";
@@ -22,35 +27,76 @@ import {
   Operation,
   rpc,
   scValToNative,
+  StrKey,
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
 import {
+  buildDirectTokenTransfer,
   createCallContractContext,
   createEd25519Signer,
   MemoryStorage,
   signerToScVal,
   SmartAccountKit,
+  type StoredCredential,
+  type StoredSession,
   type TransactionResult,
 } from "smart-account-kit";
 import { createWebAuthnBridge, readJson } from "./webauthn-bridge.ts";
 
 const PORT = 4024;
 const ORIGIN = `http://localhost:${PORT}`;
-const PASSPHRASE = Networks.TESTNET;
-const RPC_URL = "https://soroban-testnet.stellar.org";
-// stellar-accounts v0.8.0 and its verifiers, as published by stellar/smart-account-kit for testnet.
+const MAINNET = process.env.KYP_NETWORK === "mainnet";
+if (MAINNET && process.env.KYP_ALLOW_MAINNET !== "yes") {
+  throw new Error("mainnet moves real funds and this contract is unaudited: set KYP_ALLOW_MAINNET=yes to go on");
+}
+// The verifiers are the ones stellar/smart-account-kit publishes for stellar-accounts v0.8.0.
+// The mainnet WebAuthn verifier runs the same code as the testnet one (WASM e63a030d...2b76).
+const NET = MAINNET
+  ? {
+      caip2: "stellar:pubnet",
+      rpcUrl: process.env.KYP_RPC_URL ?? "https://mainnet.sorobanrpc.com",
+      horizonUrl: "https://horizon.stellar.org",
+      passphrase: Networks.PUBLIC,
+      webauthnVerifier: "CB7HENHJ7NF34I5FFXQK7D5I3WWQRGB5O5XO77D3NXMT7LM7LOKRQ5YR",
+      ed25519Verifier: "CBOOZV2BK5OETGL4Q4KGEBESPRLJFN7DOFWDT7OZGLD7EQEZUVOWUEMC",
+      usdcSac: "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+      reflector: "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+      probeState: "../testnet-probe/.state.mainnet.json",
+      ownerState: "./.state.passkey.mainnet.json",
+    }
+  : {
+      caip2: "stellar:testnet",
+      rpcUrl: "https://soroban-testnet.stellar.org",
+      horizonUrl: "https://horizon-testnet.stellar.org",
+      passphrase: Networks.TESTNET,
+      webauthnVerifier: "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F",
+      ed25519Verifier: "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4",
+      usdcSac: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      reflector: "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+      probeState: "../testnet-probe/.state.json",
+      ownerState: "./.state.passkey.json",
+    };
+const PASSPHRASE = NET.passphrase;
+const RPC_URL = NET.rpcUrl;
+// stellar-accounts v0.8.0, same hash on both networks.
 const ACCOUNT_WASM_HASH = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
-const WEBAUTHN_VERIFIER = "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F";
-const ED25519_VERIFIER = "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4";
-const USDC_SAC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
-const REFLECTOR = "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63";
+const WEBAUTHN_VERIFIER = NET.webauthnVerifier;
+const ED25519_VERIFIER = NET.ed25519Verifier;
+const USDC_SAC = NET.usdcSac;
+const REFLECTOR = NET.reflector;
 const NULL_ACCOUNT = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 const UNITS_PER_USDC = 10_000_000n;
 /** USD cap of the agent's rule, 7 decimals. The oracle prices it, so 5 USDC can be a little over 5 USD. */
 const CAP_USD = 5n * 10_000_000n;
-/** Testnet USDC the demo store sends to a new account so the agent has something to spend. */
-const FUND_USDC = 6n;
+/**
+ * USDC a new account starts with, so the agent has something to spend. On
+ * testnet the demo store sends play money; on mainnet it is the owner's own
+ * USDC, sent to the operator beforehand.
+ */
+const FUND_USDC = BigInt(process.env.KYP_FUND_USDC ?? (MAINNET ? "5" : "6"));
+/** XLM the operator must hold on mainnet before an account is created: it pays every fee of the run. */
+const MAINNET_MIN_XLM = 10;
 
 /** A refusal an agent or a page can act on. */
 class OwnerError extends Error {
@@ -69,7 +115,10 @@ interface ProbeState {
   operator: string;
   agent: string;
   evaluator: string;
-  payee: string;
+  /** Testnet: the demo store's key. */
+  payee?: string;
+  /** Mainnet: the owner's own wallet, which receives payments and the balance at the end. */
+  payeeAddress?: string;
   policy: string;
 }
 /** Public values only: the passkey itself never leaves the authenticator. */
@@ -77,22 +126,105 @@ interface OwnerState {
   contractId?: string;
   credentialId?: string;
   ruleId?: number;
+  /** The rule the agent had before it was revoked, so a later payment attempt can show the refusal. */
+  revokedRuleId?: number;
 }
 
-const PROBE_STATE = fileURLToPath(new URL("../testnet-probe/.state.json", import.meta.url));
-const OWNER_STATE = fileURLToPath(new URL("./.state.passkey.json", import.meta.url));
+const PROBE_STATE = fileURLToPath(new URL(NET.probeState, import.meta.url));
+const OWNER_STATE = fileURLToPath(new URL(NET.ownerState, import.meta.url));
+const KIT_STATE = OWNER_STATE.replace(/\.json$/, ".kit.json");
+
+/**
+ * The kit's record of the account (public values only), kept on disk. Without
+ * it, a restarted console can only reconnect by asking an indexer how the
+ * account was created, and the account is out of reach while the indexer lags.
+ */
+class FileStorage extends MemoryStorage {
+  private loaded = false;
+  private async load(): Promise<void> {
+    if (this.loaded) return;
+    this.loaded = true;
+    if (!existsSync(KIT_STATE)) return;
+    const saved = JSON.parse(readFileSync(KIT_STATE, "utf8")) as {
+      credentials: (Omit<StoredCredential, "publicKey"> & { publicKey: string })[];
+      session: StoredSession | null;
+    };
+    for (const c of saved.credentials) {
+      await super.save({ ...c, publicKey: new Uint8Array(Buffer.from(c.publicKey, "base64")) });
+    }
+    if (saved.session) await super.saveSession(saved.session);
+  }
+  private async persist(): Promise<void> {
+    const credentials = (await super.getAll()).map((c) => ({ ...c, publicKey: Buffer.from(c.publicKey).toString("base64") }));
+    writeFileSync(KIT_STATE, JSON.stringify({ credentials, session: await super.getSession() }, null, 2));
+  }
+  override async save(credential: StoredCredential): Promise<void> {
+    await this.load();
+    await super.save(credential);
+    await this.persist();
+  }
+  override async get(credentialId: string): Promise<StoredCredential | null> {
+    await this.load();
+    return super.get(credentialId);
+  }
+  override async getByContract(contractId: string): Promise<StoredCredential[]> {
+    await this.load();
+    return super.getByContract(contractId);
+  }
+  override async getAll(): Promise<StoredCredential[]> {
+    await this.load();
+    return super.getAll();
+  }
+  override async delete(credentialId: string): Promise<void> {
+    await this.load();
+    await super.delete(credentialId);
+    await this.persist();
+  }
+  override async update(
+    credentialId: string,
+    updates: Partial<Omit<StoredCredential, "credentialId" | "publicKey">>,
+  ): Promise<void> {
+    await this.load();
+    await super.update(credentialId, updates);
+    await this.persist();
+  }
+  override async clear(): Promise<void> {
+    await super.clear();
+    await this.persist();
+  }
+  override async saveSession(session: StoredSession): Promise<void> {
+    await this.load();
+    await super.saveSession(session);
+    await this.persist();
+  }
+  override async getSession(): Promise<StoredSession | null> {
+    await this.load();
+    return super.getSession();
+  }
+  override async clearSession(): Promise<void> {
+    await this.load();
+    await super.clearSession();
+    await this.persist();
+  }
+}
 
 if (!existsSync(PROBE_STATE)) {
-  throw new Error("no testnet deployment found: run `node probe.ts setup` in examples/testnet-probe first");
+  throw new Error(`no ${MAINNET ? "mainnet" : "testnet"} deployment found: run \`node probe.ts setup\` in examples/testnet-probe first`);
 }
 const probe = JSON.parse(readFileSync(PROBE_STATE, "utf8")) as ProbeState;
-for (const key of ["operator", "agent", "evaluator", "payee", "policy"] as const) {
+for (const key of ["operator", "agent", "evaluator", "policy", MAINNET ? "payeeAddress" : "payee"] as const) {
   if (!probe[key]) throw new Error(`the probe state has no ${key}: run \`node probe.ts setup\` first`);
 }
 const operator = Keypair.fromSecret(probe.operator);
 const agent = Keypair.fromSecret(probe.agent);
 const evaluator = Keypair.fromSecret(probe.evaluator);
-const store = Keypair.fromSecret(probe.payee);
+/** Testnet only: the demo store, which hands out play money. */
+const store = MAINNET ? undefined : Keypair.fromSecret(probe.payee!);
+/** Where the owner's balance goes back to: their own wallet on mainnet, the demo store on testnet. */
+const ownerWallet = MAINNET ? probe.payeeAddress! : store!.publicKey();
+if (!StrKey.isValidEd25519PublicKey(ownerWallet)) throw new Error("the probe state names no valid wallet to return funds to");
+/** Who sends the first USDC to a new account. */
+const funder = store ?? operator;
 
 const state: OwnerState = existsSync(OWNER_STATE) ? (JSON.parse(readFileSync(OWNER_STATE, "utf8")) as OwnerState) : {};
 const save = (): void => writeFileSync(OWNER_STATE, JSON.stringify(state, null, 2));
@@ -108,7 +240,7 @@ const kit = new SmartAccountKit({
   // The operator pays the network fees of the owner's actions. It signs nothing
   // on the owner's behalf: every change to the account needs the passkey.
   deployerSecret: probe.operator,
-  storage: new MemoryStorage(),
+  storage: new FileStorage(),
   rpId: "localhost",
   rpName: "KYP owner console",
   allowedOrigins: [ORIGIN],
@@ -133,9 +265,9 @@ async function usdcBalance(address: string): Promise<bigint> {
   return scValToNative(sim.result!.retval) as bigint;
 }
 
-/** Signs and submits one contract call with a plain testnet key, and waits for it. */
+/** Signs and submits one contract call with a plain key (never the owner's), and waits for it. */
 async function submitWith(signer: Keypair, op: xdr.Operation): Promise<string> {
-  const tx = new TransactionBuilder(await server.getAccount(signer.publicKey()), { fee: "100", networkPassphrase: PASSPHRASE })
+  const tx = new TransactionBuilder(await server.getAccount(signer.publicKey()), { fee: MAINNET ? "100000" : "100", networkPassphrase: PASSPHRASE })
     .addOperation(op)
     .setTimeout(120)
     .build();
@@ -162,6 +294,32 @@ function mustSucceed(result: TransactionResult, what: string): string {
   );
 }
 
+/**
+ * Mainnet: before the passkey deploys anything, the operator must hold the
+ * USDC the account starts with and the XLM for the fees. Both come from the
+ * owner's own wallet; nothing is created here.
+ */
+async function requireMainnetFunds(): Promise<void> {
+  const res = await fetch(`${NET.horizonUrl}/accounts/${operator.publicKey()}`);
+  if (!res.ok) throw new OwnerError("RPC_READ_FAILED", "could not read the operator's balances", "try again", 502);
+  const { balances } = (await res.json()) as { balances: { asset_type: string; asset_code?: string; balance: string }[] };
+  // Horizon prints balances with 7 decimals: compare them as integers, never as floats.
+  const units = (text: string): bigint => {
+    const [whole = "0", fraction = ""] = text.split(".");
+    return BigInt(whole) * UNITS_PER_USDC + BigInt(fraction.padEnd(7, "0").slice(0, 7));
+  };
+  const xlm = units(balances.find((b) => b.asset_type === "native")?.balance ?? "0");
+  const usdc = units(balances.find((b) => b.asset_code === "USDC")?.balance ?? "0");
+  if (xlm < BigInt(MAINNET_MIN_XLM) * UNITS_PER_USDC || usdc < FUND_USDC * UNITS_PER_USDC) {
+    throw new OwnerError(
+      "OPERATOR_NEEDS_FUNDS",
+      `the operator holds ${formatUsdc(xlm)} XLM and ${formatUsdc(usdc)} USDC; it needs ${MAINNET_MIN_XLM} XLM and ${FUND_USDC} USDC`,
+      `send the difference from your own wallet to ${operator.publicKey()}, then try again; nothing was created`,
+      409,
+    );
+  }
+}
+
 let connected = false;
 /** Proves the passkey controls the account (one prompt) before the first action after a restart. */
 async function connect(): Promise<void> {
@@ -175,7 +333,8 @@ async function connect(): Promise<void> {
 
 /** One prompt: creates the passkey and deploys the account with it as the only owner. */
 async function create(): Promise<unknown> {
-  if (state.contractId) throw new OwnerError("ACCOUNT_EXISTS", "this console already has an account", "use it, or delete .state.passkey.json to start over", 409);
+  if (state.contractId) throw new OwnerError("ACCOUNT_EXISTS", "this console already has an account", "use it, or take the balance back and delete its state file to start over", 409);
+  if (MAINNET) await requireMainnetFunds();
   const made = await kit.createWallet("KYP owner console", "owner", { autoSubmit: true, forceMethod: "rpc" });
   if (!made.submitResult) throw new OwnerError("OWNER_ACTION_FAILED", "the account was not deployed", "try again", 502);
   const deployTx = mustSucceed(made.submitResult, "deploying the account");
@@ -183,13 +342,14 @@ async function create(): Promise<unknown> {
   state.credentialId = made.credentialId;
   save();
   connected = true;
-  // Testnet play money from the demo store, so the agent has something to spend.
+  // Something for the agent to spend: play money from the demo store on testnet,
+  // the owner's own USDC (held by the operator) on mainnet.
   const fundTx = await submitWith(
-    store,
+    funder,
     Operation.invokeContractFunction({
       contract: USDC_SAC,
       function: "transfer",
-      args: [addr(store.publicKey()), addr(made.contractId), nativeToScVal(FUND_USDC * UNITS_PER_USDC, { type: "i128" })],
+      args: [addr(funder.publicKey()), addr(made.contractId), nativeToScVal(FUND_USDC * UNITS_PER_USDC, { type: "i128" })],
     }),
   );
   return { account: made.contractId, deployTx, fundTx };
@@ -217,6 +377,7 @@ async function delegate(): Promise<unknown> {
   );
   const hash = mustSucceed(await kit.signAndSubmitAdmin(tx, { forceMethod: "rpc" }), "delegating to the agent");
   state.ruleId = ruleId;
+  delete state.revokedRuleId;
   save();
   return { ruleId, tx: hash };
 }
@@ -229,21 +390,43 @@ async function revoke(): Promise<unknown> {
   const hash = mustSucceed(await kit.signAndSubmitAdmin(tx, { forceMethod: "rpc" }), "revoking the agent");
   const removed = state.ruleId;
   delete state.ruleId;
+  state.revokedRuleId = removed;
   save();
   return { removedRuleId: removed, tx: hash };
 }
 
+/**
+ * One prompt: the owner takes the whole USDC balance back to their wallet. The
+ * passkey needs nobody else for this; the agent cannot move a unit without the evaluator.
+ */
+async function withdraw(): Promise<unknown> {
+  await connect();
+  const balance = await usdcBalance(state.contractId!);
+  if (balance === 0n) throw new OwnerError("NOTHING_TO_WITHDRAW", "the account holds no USDC", "nothing to take back", 409);
+  const tx = await buildDirectTokenTransfer(
+    { rpc: server, networkPassphrase: PASSPHRASE, timeoutInSeconds: 120 },
+    USDC_SAC,
+    state.contractId!,
+    ownerWallet,
+    balance,
+  );
+  const hash = mustSucceed(await kit.signAndSubmit(tx, { forceMethod: "rpc" }), "taking the balance back");
+  return { usdc: formatUsdc(balance), to: ownerWallet, tx: hash };
+}
+
 async function status(): Promise<unknown> {
   return {
-    network: "stellar:testnet",
+    network: NET.caip2,
     account: state.contractId ?? null,
     agentRule: state.ruleId ?? null,
     capUsd: "5",
+    fundUsdc: String(FUND_USDC),
+    ownerWallet,
     usdc: state.contractId ? formatUsdc(await usdcBalance(state.contractId)) : null,
   };
 }
 
-const actions: Record<string, () => Promise<unknown>> = { create, delegate, revoke };
+const actions: Record<string, () => Promise<unknown>> = { create, delegate, revoke, withdraw };
 let busy = false;
 
 const send = (res: ServerResponse, statusCode: number, body: unknown): void => {
@@ -297,5 +480,5 @@ createServer(async (req, res) => {
     if (!res.headersSent) send(res, typeof known.status === "number" ? known.status : 500, body);
   }
 }).listen(PORT, "127.0.0.1", () => {
-  console.log(JSON.stringify({ level: "info", message: "owner console listening", url: ORIGIN, network: "stellar:testnet" }));
+  console.log(JSON.stringify({ level: "info", message: "owner console listening", url: ORIGIN, network: NET.caip2 }));
 });

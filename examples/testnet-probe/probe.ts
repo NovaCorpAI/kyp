@@ -148,7 +148,31 @@ if (state.ruleId !== undefined) {
   state.rules = { xlm: state.ruleId, ...state.rules };
   delete state.ruleId;
 }
-const save = (): void => writeFileSync(STATE_PATH, `${JSON.stringify(state, null, 2)}\n`);
+/**
+ * KYP_OWNER=passkey pays from the account whose owner key is a passkey
+ * (examples/owner-passkey). The agent, the evaluator and the payee stay the
+ * same. After the owner revokes the agent, the rule it used to have is tried,
+ * so the refusal can be seen.
+ */
+const PASSKEY_OWNER = process.env.KYP_OWNER === "passkey";
+const deployed = { account: state.account, rules: state.rules };
+if (PASSKEY_OWNER) {
+  const ownerPath = fileURLToPath(
+    new URL(`../owner-passkey/.state.passkey${MAINNET ? ".mainnet" : ""}.json`, import.meta.url),
+  );
+  const owner = existsSync(ownerPath)
+    ? (JSON.parse(readFileSync(ownerPath, "utf8")) as { contractId?: string; ruleId?: number; revokedRuleId?: number })
+    : {};
+  const ruleId = owner.ruleId ?? owner.revokedRuleId;
+  if (!owner.contractId || ruleId === undefined) {
+    throw new Error("KYP_OWNER=passkey needs an account with a delegated rule: run `node owner.ts` in examples/owner-passkey");
+  }
+  state.account = owner.contractId;
+  state.rules = { usdc: ruleId };
+}
+// The passkey account is never written into the probe's own state.
+const save = (): void =>
+  writeFileSync(STATE_PATH, `${JSON.stringify(PASSKEY_OWNER ? { ...state, ...deployed } : state, null, 2)}\n`);
 const log = (step: string, detail: unknown = ""): void => console.log(`[probe] ${step}`, detail);
 /** Hash of the last transaction this process submitted, for the explorer link. */
 let lastHash = "";
@@ -860,8 +884,10 @@ const flags = new Set(rest.filter((a) => a.startsWith("--")));
 const amountIndex = rest.indexOf("--amount");
 const units = amountIndex >= 0 ? BigInt(rest[amountIndex + 1] ?? "1") : 1n;
 const assetIndex = rest.indexOf("--asset");
-const assetKey = (assetIndex >= 0 ? rest[assetIndex + 1] : ACTIVE_ASSETS[0]) as AssetKey;
+const assetKey = (assetIndex >= 0 ? rest[assetIndex + 1] : PASSKEY_OWNER ? "usdc" : ACTIVE_ASSETS[0]) as AssetKey;
 if (!ACTIVE_ASSETS.includes(assetKey)) throw new Error(`--asset must be one of ${ACTIVE_ASSETS.join(", ")}`);
+if (PASSKEY_OWNER && command !== "pay") throw new Error("with KYP_OWNER=passkey only `pay` runs: the owner console does the rest");
+if (PASSKEY_OWNER) log("paying from the passkey account", state.account);
 if (command === "setup") await setup();
 else if (command === "pay") await pay(flags, units, assetKey);
 else if (command === "sweep") await sweep();

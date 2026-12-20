@@ -63,7 +63,7 @@ y revisa la intención emiten el mismo formato, en distintos niveles de conformi
 | Cuentas inteligentes de OpenZeppelin (`stellar-accounts` 0.8.0) | La cuenta del dueño y sus reglas por agente | Mainnet y testnet |
 | Oráculo Reflector | Valorar el pago en USD para el tope | Mainnet y testnet |
 | x402 en Stellar | Llevar el veredicto junto al pago | Mainnet y testnet |
-| Passkeys (`smart-account-kit`) | El dueño crea, delega y revoca con una passkey | Testnet, en la demo en vivo |
+| Passkeys (`smart-account-kit`) | El dueño crea, delega y revoca con una passkey | Testnet, en la demo en vivo; mainnet, desde la consola local |
 | Custodia en garantía de Trustless Work | Un veredicto `hold` envía los fondos a una garantía que una persona libera o devuelve | Testnet: por script y en la demo alojada |
 
 ## Estado
@@ -90,7 +90,14 @@ Lo que falta:
 - Pagos retenidos en la demo alojada: retener, liberar y devolver corrieron en el servicio en
   vivo sobre testnet (2026-12-14). Desde una cuenta creada con passkey se aprobó y liberó un pago
   retenido, y otro se rechazó y se devolvió (2026-12-15).
-- Las passkeys no se han probado en mainnet.
+- Las passkeys corrieron una vez en mainnet, desde la consola local del dueño (2026-12-20), con
+  fondos del propio dueño y tope de 5 USD: cuenta `CCTI7IKCYPQ6SXG56VU4DAUBJUO42NVMTMQFEMU2BPO3KD3IODI2UX4T`
+  creada con passkey y fondeada con 5 USDC, una regla delegada al agente, 1 USDC pagado con un
+  veredicto `allow`, el agente solo rechazado (`#4205`), la regla revocada, el mismo pago rechazado
+  después de revocar (`#3000`) y los 4 USDC restantes retirados por la passkey. Comisiones de red
+  de toda la corrida: 0,5377744 XLM, pagadas por la operadora. Hashes en `docs/BUILDING-BLOCKS.md`.
+  La demo alojada sigue en testnet, y la cuenta tiene una sola passkey y ningún firmante de
+  recuperación.
 
 ## Qué se construyó y cuándo
 

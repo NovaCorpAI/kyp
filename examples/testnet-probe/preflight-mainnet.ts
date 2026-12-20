@@ -25,6 +25,8 @@ const NULL_ACCOUNT = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 // stellar/smart-account-kit, docs/deployments-stellar-accounts-0.8-2026-10-25.md
 const ACCOUNT_WASM_HASH = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
 const ED25519_VERIFIER_WASM = "60e8798db610bdaf3370d39ebda56ee1dc2c15ce1c3a9e28b528bfa24a06b477";
+// The code of the WebAuthn (passkey) verifier the owner console uses on testnet.
+const WEBAUTHN_VERIFIER_WASM = "e63a030d0f1a1481e36059a4837c433083b33e704c1f9625b7314795b6d72b76";
 const VERIFIER_CANDIDATES = [
   "CB7HENHJ7NF34I5FFXQK7D5I3WWQRGB5O5XO77D3NXMT7LM7LOKRQ5YR",
   "CBOOZV2BK5OETGL4Q4KGEBESPRLJFN7DOFWDT7OZGLD7EQEZUVOWUEMC",
@@ -77,7 +79,9 @@ log("smart account WASM uploaded", code.entries.length === 1);
 
 for (const verifier of VERIFIER_CANDIDATES) {
   const wasm = await wasmHashOf(verifier);
-  log(`verifier ${verifier}`, wasm === ED25519_VERIFIER_WASM ? "Ed25519 verifier" : `other (${wasm})`);
+  const kind =
+    wasm === ED25519_VERIFIER_WASM ? "Ed25519 verifier" : wasm === WEBAUTHN_VERIFIER_WASM ? "WebAuthn (passkey) verifier" : `other (${wasm})`;
+  log(`verifier ${verifier}`, kind);
 }
 
 log("native SAC", Asset.native().contractId(Networks.PUBLIC));

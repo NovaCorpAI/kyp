@@ -61,7 +61,7 @@ merchant and reviews intent emit the same format at different conformance levels
 | OpenZeppelin smart accounts (`stellar-accounts` 0.8.0) | The owner's account and its per-agent rules | Mainnet and testnet |
 | Reflector oracle | Pricing the payment in USD for the cap | Mainnet and testnet |
 | x402 on Stellar | Carrying the verdict with the payment | Mainnet and testnet |
-| Passkeys (`smart-account-kit`) | The owner creates, delegates and revokes with a passkey | Testnet, on the live demo |
+| Passkeys (`smart-account-kit`) | The owner creates, delegates and revokes with a passkey | Testnet, on the live demo; mainnet, from the local console |
 | Trustless Work escrow | A `hold` verdict sends the funds to an escrow a human releases or refunds | Testnet: by script, and in the hosted demo |
 
 ## Status
@@ -88,7 +88,13 @@ Not done yet:
 - Held payments in the hosted demo: hold, release and refund ran on the live service on testnet
   (2026-12-14). From a passkey-created account, one held payment was approved and released
   and another was rejected and refunded (2026-12-15).
-- Passkeys have not been tried on mainnet.
+- Passkeys ran on mainnet once, from the local owner console (2026-12-20), with the owner's own
+  funds and a 5 USD cap: account `CCTI7IKCYPQ6SXG56VU4DAUBJUO42NVMTMQFEMU2BPO3KD3IODI2UX4T` created
+  with a passkey and funded with 5 USDC, one rule delegated to the agent, 1 USDC paid under an
+  `allow` verdict, the agent alone refused (`#4205`), the rule revoked, the same payment refused
+  after the revoke (`#3000`) and the remaining 4 USDC taken back by the passkey. Network fees for
+  the whole run: 0.5377744 XLM, paid by the operator. Hashes in `docs/BUILDING-BLOCKS.md`. The
+  hosted demo stays on testnet, and the account has a single passkey and no recovery signer.
 
 ## What was built when
 
