@@ -142,7 +142,7 @@
       "r7": "Demo: an agent buys at an unmodified AgentPOS store",
       "v7": "Allow, hold and block run on testnet",
       "r8": "Passkey as the owner's key",
-      "v8": "Create, delegate, revoke and take the balance back run on testnet, and ran once on mainnet from the local console, on 2026-12-20",
+      "v8": "Create, delegate, revoke and take the balance back run on testnet and on mainnet (2026-12-20)",
       "r9": "Fystack MPC wallet that pays only what a verdict allows",
       "v9": "Paid on testnet",
       "warnStrong": "Nothing here is audited.",
@@ -385,7 +385,7 @@
       "passkey": {
         "n": "Passkeys (smart-account-kit)",
         "d": "The owner creates the account, delegates to the agent and revokes, each with a passkey prompt.",
-        "w": "Testnet here, mainnet from the local console",
+        "w": "Mainnet and testnet",
         "l": "Try it on this site"
       },
       "mcp": {
@@ -708,7 +708,7 @@
       "r7": "Demo: un agente compra en una tienda AgentPOS sin modificar",
       "v7": "Permitir, retener y bloquear corren en testnet",
       "r8": "Passkey como llave del dueño",
-      "v8": "Crear, delegar, revocar y retirar el saldo corren en testnet, y corrieron una vez en mainnet desde la consola local, el 2026-12-20",
+      "v8": "Crear, delegar, revocar y retirar el saldo corren en testnet y en mainnet (2026-12-20)",
       "r9": "Billetera MPC de Fystack que paga solo lo que un veredicto permite",
       "v9": "Pagó en testnet",
       "warnStrong": "Nada de esto está auditado.",
@@ -951,7 +951,7 @@
       "passkey": {
         "n": "Passkeys (smart-account-kit)",
         "d": "El dueño crea la cuenta, delega en el agente y revoca, cada paso con su passkey.",
-        "w": "Testnet aquí, mainnet desde la consola local",
+        "w": "Mainnet y testnet",
         "l": "Pruébalo en este sitio"
       },
       "mcp": {
