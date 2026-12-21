@@ -76,7 +76,10 @@ export const reference: Implementation = async (request) => {
 export function command(line: string): Implementation {
   return async (request) => {
     const run = spawnSync(line, { shell: true, input: JSON.stringify(request), encoding: "utf8", timeout: 30_000 });
-    if (run.error) return { error: run.error.message };
+    // A command that exits before reading its input makes the write fail with EPIPE.
+    // That is not the failure to report: its exit status and output are.
+    const closedEarly = (run.error as NodeJS.ErrnoException | undefined)?.code === "EPIPE" && run.status !== null;
+    if (run.error && !closedEarly) return { error: run.error.message };
     if (run.status !== 0) return { error: `exit ${run.status}: ${run.stderr.trim().slice(0, 200)}` };
     try {
       return JSON.parse(run.stdout) as unknown;
