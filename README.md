@@ -24,6 +24,8 @@ The owner keeps the keys. The agent holds a narrow permission the owner can remo
 
 ## Run on Stellar mainnet
 
+> **In plain words.** This is the proof that it works with real money, not only in a lab. Each row is one attempt to pay: the ones marked "settled" went through, the ones marked "refused" were stopped by the network itself. The links open a public explorer where anyone can check it. A second run, from an account created with a passkey, is described under Status.
+
 On 2026-12-14 the whole sequence ran on mainnet with the owner's own funds (6 USDC, all of it back
 in the owner's wallet at the end). **The policy contract is not audited.**
 
@@ -42,6 +44,8 @@ The commands, costs and addresses are in [`examples/testnet-probe`](examples/tes
 
 ## What it is
 
+> **In plain words.** KYP is three things that fit together: a signed note that says whether a payment may happen, a way to send that note along with the payment, and a lock on the owner's account that will not open without it.
+
 1. **A verdict format.** An independent evaluator signs `allow`, `hold` or `block` for one exact
    payment: payer, payee, amount, asset and expiry. Anyone can verify it offline with the
    evaluator's public key.
@@ -56,6 +60,8 @@ merchant and reviews intent emit the same format at different conformance levels
 
 ## Built on the Stellar ecosystem
 
+> **In plain words.** KYP does not reinvent what already exists. This table lists the existing Stellar tools it stands on and what each one does for it.
+
 | Piece | Used for | State |
 | ----- | -------- | ----- |
 | OpenZeppelin smart accounts (`stellar-accounts` 0.8.0) | The owner's account and its per-agent rules | Mainnet and testnet |
@@ -65,6 +71,8 @@ merchant and reviews intent emit the same format at different conformance levels
 | Trustless Work escrow | A `hold` verdict sends the funds to an escrow a human releases or refunds | Testnet: by script, and in the hosted demo |
 
 ## Status
+
+> **In plain words.** What is finished, what is tested and what is still missing, without rounding up. If you only read one line: it works and has moved real money, but nobody outside the team has audited it yet.
 
 Working draft with a reference implementation. **Nothing here is audited.** The specification is
 at v0 and will change.
@@ -124,6 +132,8 @@ Work, the AgentPOS store demo, and the owner console with a passkey and the host
 | 12-18 | Self-review of the policy contract, with its known limits pinned by tests | `SECURITY.md`, `contracts/kyp-policy/src/test.rs` |
 
 ## How to run
+
+> **In plain words.** For developers. Two commands start a full demonstration on Stellar's test network, with play money. If you do not write code, the live site shows the same thing with buttons.
 
 One command, from a fresh clone. It needs Node 22.18 or newer, pnpm and a network connection.
 No keys, no accounts, no Rust toolchain.
@@ -209,6 +219,38 @@ Threat model, what was reviewed and the known limits: [`SECURITY.md`](SECURITY.m
 | `examples/` | Deployment walk-through, passkey owner, multi-process demo, agent paying from a Fystack wallet |
 | `docs/BUILDING-BLOCKS.md` | The pieces that can be reused on their own |
 | `docs/CONNECT.md` | How to connect a wallet or a store; Fystack and AgentPOS; a Fystack wallet pays on testnet through an agent that asks KYP, the wallet-level and store connections are not done |
+
+## How KYP sustains itself
+
+> **In plain words.** The protocol is free and open, and it stays that way. The business is the
+> service around it: someone has to run the evaluator that signs the verdicts, and that is what
+> gets paid for.
+
+Nothing in this section exists yet as a product. It is the plan, written down so that anyone
+adopting KYP knows where it is going.
+
+**Free and open, always:** the specification, the verdict format, the verifiers, the conformance
+vectors and the policy contract. Nobody adopts a security standard they cannot read and verify,
+and there is no token and no fee inside the protocol.
+
+**Paid, around the protocol:**
+
+| Source | What is paid for | Who pays |
+| ------ | ---------------- | -------- |
+| Hosted evaluator | The service that issues verdicts, priced per verdict in volume tiers, with a free tier | Wallets, stores, companies running agents |
+| Advanced policies | Risk rules, merchant lists, fraud signals, limits per period | Companies and fintechs |
+| Owner dashboard | Approving held payments, alerts, history, reports for audits | Finance and compliance teams |
+| Certification | A "KYP compatible" mark for third-party wallets and evaluators, checked with the conformance vectors | Vendors |
+| Integration | Installing KYP in a customer's platform | Banks, processors, large merchants |
+
+Three rules keep the business from damaging the protocol:
+
+1. **A verdict costs the same whether it says allow, hold or block.** An evaluator paid only for
+   approved payments has a reason to approve. Ours does not.
+2. **No cut taken from the payment.** Pricing follows the volume a customer evaluates, billed
+   separately. The money of a payment never passes through us: no custody, no intermediation.
+3. **Other evaluators are welcome.** A verdict is worth what its signer's reputation is worth.
+   Competing evaluators make KYP a standard, and relying parties choose whom they trust.
 
 ## Principles
 

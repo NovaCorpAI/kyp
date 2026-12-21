@@ -25,6 +25,8 @@ quiera.
 
 ## Corrido en la mainnet de Stellar
 
+> **En simple.** Esta es la prueba de que funciona con dinero real y no solo en un laboratorio. Cada fila es un intento de pago: los que dicen "liquidado" pasaron, y los que dicen "rechazado" los frenó la propia red. Los enlaces abren un explorador público donde cualquiera puede comprobarlo. Una segunda corrida, desde una cuenta creada con passkey, está descrita en Estado.
+
 El 2026-12-14 la secuencia completa corrió en mainnet con fondos del propio dueño (6 USDC, todos de
 vuelta en su billetera al terminar). **El contrato de política no está auditado.**
 
@@ -44,6 +46,8 @@ Los comandos, costos y direcciones están en [`examples/testnet-probe`](examples
 
 ## Qué es
 
+> **En simple.** KYP son tres cosas que calzan entre sí: una nota firmada que dice si un pago puede ocurrir, una forma de enviar esa nota junto con el pago, y un candado en la cuenta del dueño que no se abre sin ella.
+
 1. **Un formato de veredicto.** Un revisor independiente firma `allow`, `hold` o `block` para un
    pago exacto: quién paga, a quién, monto, activo y vencimiento. Cualquiera puede verificarlo sin
    conexión con la llave pública del revisor.
@@ -58,6 +62,8 @@ y revisa la intención emiten el mismo formato, en distintos niveles de conformi
 
 ## Construido sobre el ecosistema Stellar
 
+> **En simple.** KYP no reinventa lo que ya existe. Esta tabla muestra las herramientas de Stellar sobre las que se apoya y qué hace cada una.
+
 | Pieza | Para qué | Estado |
 | ----- | -------- | ------ |
 | Cuentas inteligentes de OpenZeppelin (`stellar-accounts` 0.8.0) | La cuenta del dueño y sus reglas por agente | Mainnet y testnet |
@@ -67,6 +73,8 @@ y revisa la intención emiten el mismo formato, en distintos niveles de conformi
 | Custodia en garantía de Trustless Work | Un veredicto `hold` envía los fondos a una garantía que una persona libera o devuelve | Testnet: por script y en la demo alojada |
 
 ## Estado
+
+> **En simple.** Qué está terminado, qué está probado y qué falta, sin redondear hacia arriba. Si lees una sola línea: funciona y ya movió dinero real, pero nadie fuera del equipo lo ha auditado todavía.
 
 Borrador de trabajo con una implementación de referencia. **Nada aquí está auditado.** La
 especificación está en v0 y va a cambiar.
@@ -128,6 +136,8 @@ consola del dueño con passkey y la demo alojada en testnet.
 | 12-18 | Revisión propia del contrato de política, con sus límites conocidos fijados por pruebas | `SECURITY.es.md`, `contracts/kyp-policy/src/test.rs` |
 
 ## Cómo correrlo
+
+> **En simple.** Para desarrolladores. Dos comandos levantan una demostración completa en la red de pruebas de Stellar, con dinero de juguete. Si no programas, el sitio en vivo muestra lo mismo con botones.
 
 Un comando, desde un clon limpio. Necesita Node 22.18 o superior, pnpm y conexión a internet.
 Sin llaves, sin cuentas y sin instalar Rust.
@@ -215,6 +225,38 @@ Modelo de amenazas, qué se revisó y los límites conocidos: [`SECURITY.es.md`]
 | `examples/` | Guía de despliegue, dueño con passkey, demo de varios procesos, agente que paga desde una billetera Fystack |
 | `docs/BUILDING-BLOCKS.md` | Las piezas que se pueden reutilizar por separado |
 | `docs/CONNECT.es.md` | Cómo conectar una billetera o una tienda; Fystack y AgentPOS; una billetera Fystack paga en la red de prueba mediante un agente que le pregunta a KYP, falta la conexión a nivel de billetera y la de la tienda |
+
+## Cómo se sostiene KYP
+
+> **En simple.** El protocolo es gratis y abierto, y así se queda. El negocio es el servicio que lo
+> rodea: alguien tiene que operar el revisor que firma los veredictos, y eso es lo que se cobra.
+
+Nada de esta sección existe todavía como producto. Es el plan, escrito para que quien adopte KYP
+sepa hacia dónde va.
+
+**Gratis y abierto, siempre:** la especificación, el formato del veredicto, los verificadores, los
+vectores de conformidad y el contrato de política. Nadie adopta un estándar de seguridad que no
+puede leer ni verificar, y dentro del protocolo no hay token ni comisión.
+
+**De pago, alrededor del protocolo:**
+
+| Fuente | Qué se cobra | Quién paga |
+| ------ | ------------ | ---------- |
+| Revisor alojado | El servicio que emite los veredictos, con precio por veredicto en tramos de volumen y un tramo gratis | Billeteras, tiendas, empresas que operan agentes |
+| Políticas avanzadas | Reglas de riesgo, listas de comercios, señales de fraude, límites por período | Empresas y fintech |
+| Panel del dueño | Aprobar pagos retenidos, alertas, historial, reportes para auditoría | Equipos de finanzas y cumplimiento |
+| Certificación | Un sello "compatible con KYP" para billeteras y revisores de terceros, comprobado con los vectores de conformidad | Proveedores |
+| Integración | Instalar KYP en la plataforma de un cliente | Bancos, procesadoras, comercios grandes |
+
+Tres reglas evitan que el negocio dañe al protocolo:
+
+1. **Un veredicto cuesta lo mismo si permite, retiene o bloquea.** Un revisor que solo cobra por
+   los pagos aprobados tiene un motivo para aprobar. El nuestro no.
+2. **No se descuenta nada del pago.** El precio sigue el volumen que un cliente evalúa y se factura
+   aparte. El dinero de un pago nunca pasa por nosotros: sin custodia y sin intermediación.
+3. **Otros revisores son bienvenidos.** Un veredicto vale lo que vale la reputación de quien lo
+   firma. Los revisores que compiten vuelven a KYP un estándar, y quien recibe el pago elige en
+   quién confía.
 
 ## Principios
 
